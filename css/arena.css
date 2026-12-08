@@ -664,6 +664,7 @@ body.ar-em-jogo { overflow: hidden; }
 
 /* ═════════════ v48: Pangeia, assistir e opções ═════════════ */
 :root { --pg-1: #4f8a3f; --pg-2: #e0a24a; --pg-3: #1f4f66; }
+.n-AU { --n1: #125e58; --n2: #e7bb68; --n3: #24324c; }
 .n-TH { --n1: #a51931; --n2: #f4f5f8; --n3: #2d2a4a; }
 .n-PG { --n1: var(--pg-1); --n2: var(--pg-2); --n3: var(--pg-3); }
 .ar-palco.n-PG { background: radial-gradient(ellipse at 50% 100%, rgba(224, 162, 74, calc(.08 + var(--cap, 0) * .06)), transparent 60%), linear-gradient(0deg, rgba(79, 138, 63, calc(.12 + var(--cap, 0) * .07)), rgba(31, 79, 102, .12)); }
@@ -1686,3 +1687,8 @@ html { touch-action: manipulation; }
   .mn-jogar { padding: 10px 40px; font-size: 22px; }
   .mn-lider span { width: 36px; }
 }
+.n-MA { --n1:#923c32; --n2:#f1cf86; --n3:#124e48; }
+.ar-compra-anim { position:fixed; z-index:68; top:5%; right:calc(12% + var(--ordem)*24px); width:clamp(64px,8vw,110px); aspect-ratio:5/7; display:flex; align-items:end; justify-content:center; padding:4px; pointer-events:none; background:#193c48 center/cover; border:2px solid #e4bb6a; border-radius:8px; color:white; text-align:center; text-shadow:0 1px 3px black,0 0 4px black; font-weight:bold; animation:ar-comprar 1.55s both; }
+.ar-compra-anim.minha { top:auto; bottom:14%; }
+@keyframes ar-comprar { 0% {opacity:0;transform:translateX(55%) rotateY(85deg)} 22%,75% {opacity:1;transform:none} 100% {opacity:0;transform:scale(.72)} }
+@media (prefers-reduced-motion:reduce){.ar-compra-anim{animation:none}}

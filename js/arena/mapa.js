@@ -96,6 +96,8 @@ const AR_MAPA = (() => {
     cn: { areas: [CHINA.map(proj)], med: [6, -2] },
     ru: { areas: [RUSSIA.map(proj)], med: [-30, 14] },
     oe: { areas: [OESTE.map(proj)], med: [0, 0] },
+    ma: { areas: [[[-5.9,35.8],[-2.2,35.1],[-1.1,32.1],[-3.7,31.3],[-5.5,29.6],[-8.7,28.8],[-11.7,28],[-9.7,30.4],[-9.4,32.5],[-6.8,34.1]].map(proj)], med: [-44, 38] },
+    au: { areas: [TERRAS.find(g => g[0][0] === 114 && g[0][1] === -22).map(proj)], med: [0, -10] },
     th: { areas: [TAILANDIA.map(proj)], med: [34, 34] },
     pe: { areas: [PERU.map(proj)], med: [-12, 20] },
     dr: { areas: [ROMENIA.map(proj)], med: [10, -26] },

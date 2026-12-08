@@ -7,7 +7,7 @@
 const AR_IA = (() => {
   const ia = {};
   const fortao = p => Math.max(0, ...p.campo.map(u => AR.atk(u)));
-  const DANO = { a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
+  const DANO = { a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
     a_pt_fado: p => Math.max(1, Math.min(3, p.saudade || 0)),
     a_no_onda: p => Math.max(2, 1 + AR.crescimento(p)) };
   const danoDe = (p, id) => typeof DANO[id] === 'function' ? DANO[id](p) : DANO[id];
@@ -159,6 +159,7 @@ const AR_IA = (() => {
       case 'a_pt_astrolabio': return p.mao.length <= 7;
       case 'a_pt_mar': return r.campo.filter(u => vida(u) <= 2).length - p.campo.filter(u => vida(u) <= 2).length >= 2;
       case 'a_no_onda': return r.campo.some(u => u.d.climax || vida(u) <= danoDe(p, c.id));
+      case 'a_au_espiral': return !!p.auVeios?.length && p.campo.length < AR_AJUSTES.campoMax;
       case 'a_ie_duelo': { const k = AR.campeao(p); return !!k && r.campo.some(u => atk(k) >= vida(u) && atk(u) < vida(k)); }
       case 'a_gr_zeus': return r.campo.length >= 2 || r.campo.some(u => u.d.climax || vida(u) <= 3);
       case 'a_br_roda': return p.campo.length <= AR.CAMPO_MAX - 2;

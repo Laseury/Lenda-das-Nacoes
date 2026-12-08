@@ -31,6 +31,8 @@ const AR_MESA = (() => {
     OE: `<rect width="30" height="21" ${f('--oe-1')}/><rect y="15" width="30" height="6" ${f('--oe-3')}/><path d="M15 3.2l1.5 3.9 4.2.2-3.3 2.6 1.1 4-3.5-2.3-3.5 2.3 1.1-4-3.3-2.6 4.2-.2z" ${f('--oe-2')}/>`,
     RM: `<rect width="30" height="21" ${f('--rm-1')}/><rect y="17" width="30" height="4" ${f('--rm-3')}/><path d="M15 4.2c-1 1.3-2.7 1.8-5 1.4 1 1.1 2.2 1.6 3.4 1.6-.9.6-1.4 1.5-1.4 2.6l1.6-.8.4 3.2-1.8 1.4h5.6l-1.8-1.4.4-3.2 1.6.8c0-1.1-.5-2-1.4-2.6 1.2 0 2.4-.5 3.4-1.6-2.3.4-4 0-5-1.4z" ${f('--rm-2')}/>`,
     PE: `<rect width="30" height="21" ${f('--pe-2')}/><rect width="10" height="21" ${f('--pe-1')}/><rect x="20" width="10" height="21" ${f('--pe-1')}/><circle cx="15" cy="10.5" r="3.2" ${f('--pe-3')}/><path d="M15 4.6v1.6M15 14.8v1.6M9.1 10.5h1.6M19.3 10.5h1.6M10.8 6.3l1.1 1.1M18.1 13.6l1.1 1.1M19.2 6.3l-1.1 1.1M11.9 13.6l-1.1 1.1" stroke="var(--pe-3)" stroke-width="1.1" stroke-linecap="round"/>`,
+    AU: `<text x="0" y="18" font-size="23">🇦🇺</text>`,
+    MA: `<rect width="30" height="21" fill="#c1272d"/><path d="M15 4.5l3.6 11.3-9.5-7h11.8l-9.5 7z" fill="none" stroke="#006233" stroke-width="1.3"/>`,
     TH: `<rect width="30" height="21" fill="#a51931"/><rect y="3.5" width="30" height="14" fill="#f4f5f8"/><rect y="7" width="30" height="7" fill="#2d2a4a"/>`,
     TR: `<rect width="10" height="21" ${f('--tr-1')}/><rect x="10" width="10" height="21" ${f('--tr-2')}/><rect x="20" width="10" height="21" ${f('--tr-3')}/><path d="M15 8.6c-.8-1.2-2.4-1.7-4.6-1.2 1 .6 1.3 1.5 1 2.4-.9-.5-2-.4-2.6.4 1.6.1 2.9.9 3.5 2.2.8-.9 1.9-1 2.7-.5.8-.5 1.9-.4 2.7.5.6-1.3 1.9-2.1 3.5-2.2-.6-.8-1.7-.9-2.6-.4-.3-.9 0-1.8 1-2.4-2.2-.5-3.8 0-4.6 1.2z" fill="#1b1b22"/>`,
     RU: `<rect width="30" height="7" ${f('--ru-1')}/><rect y="7" width="30" height="7" ${f('--ru-2')}/><rect y="14" width="30" height="7" ${f('--ru-3')}/>`,
@@ -113,7 +115,7 @@ const AR_MESA = (() => {
     const est = u ? [u.romanizada ? 'romanizada' : '', u.infectado ? 'infectado' : '', G() && G().pilha.some(it => it.alvo === u && it.p !== u.dono) ? 'mirado' : '', AR.dorme(u) ? 'dorme' : '', u.atordoado ? 'atordoado' : '', AR.congelada(u) ? 'congelada' : '', AR.temKw(u, 'barreira') ? 'com-barreira' : ''].join(' ') : '';
     const selo = prev ? `<span class="ar-prev ${prev}">${prev === 'morre' ? '💀' : '✔'}</span>` : '';
     return `<div class="ar-carta tam-${tam} n-${d.nacao} k-${d.tipo} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
-      ${custo}
+      ${custo}${u && d.id === "a_ma_caravana" ? `<span class="ar-estrelas">🐪 ${u.etapas || 0}/3</span>` : ""}
       <div class="ar-arte ${foto ? 'com-foto' : ''}">${foto}<span class="ar-icone" aria-hidden="true">${d.icone}</span><span class="ar-tipo">${tipo}</span></div>
       <div class="ar-nome">${esc(d.nome)}</div>
       ${kws.length ? `<div class="ar-kws">${kws.map(k => `<span title="${AR_KW[k].nome}">${AR_KW[k].icone}${mostraTexto ? `<em>${AR_KW[k].nome}</em>` : ''}</span>`).join('')}</div>` : ''}
@@ -589,6 +591,7 @@ const AR_MESA = (() => {
       + '<div class="ar-contadores">' + chipsHeroi(p) + (AR_DECKS[p.deckId].saga === 'kraken' ? `<span class="ar-contador agitar" title="Agitado: o Tentáculo tem +${AR.crescimento(p)}/+${AR.crescimento(p)}">🐙 ${p.agitado}</span>` : '')
       + (AR_DECKS[p.deckId].saga === 'carnaval' ? `<span class="ar-contador batucada" title="Batucada: aliados que já atacaram">🥁 ${p.samba || 0}</span>` : '')
       + (AR_DECKS[p.deckId].saga === 'zodiaco' ? `<span class="ar-contador zodiaco" title="Anos celebrados: ${esc(Object.values(AR_SIGNOS).map(x => x.nome + (p.zodiaco.has(x.id) ? ' ✔' : '')).join(', '))}">🐉 ${p.zodiaco.size}/12</span>` : '')
+      + (p.deckId === 'au' ? `<span class="ar-contador" title="Veios em ordem: ${esc((p.auVeios || []).map(id => AR_CARTAS[id].nome).join(', ') || 'nenhum')}">💎 ${(p.auVeios || []).length}/5 · 🐾 ${(p.auEspecies || []).length}/7</span>` : '')
       + (AR_DECKS[p.deckId].captura ? `<span class="ar-contador provincia" title="Províncias: tudo que Roma já capturou. A Saga fecha capítulos com 2, 3, 5 e 7.">🏛️ ${AR.provincias(p)}</span>` + (AR.vagasEspolio(p) || AR.espolios(p) ? `<span class="ar-contador espolio" title="Espólios: Relíquias capturadas em jogo / Vagas de Espólio abertas">🏺 ${AR.espolios(p)}/${AR.vagasEspolio(p)}</span>` : '') : '')
       + (AR_DECKS[p.deckId].ciclo ? `<span class="ar-contador sangue" title="Sangue: dano de Vampiros à Capital rival à Noite (+1 por Mordida). Faz a Saga avançar.">🩸 ${p.sangue || 0}</span>` : '')
       + (AR.temSol(p) ? (p.deuses ? '<span class="ar-contador sol deuses" title="Era dos Deuses: o deck virou o Panteão (só deuses) até o fim da partida.">🌀 Deuses</span>' : `<span class="ar-contador sol ${p.sol <= 5 ? 'baixo' : ''}" title="Sol de Inti: começa em ${AR_AJUSTES.solInicial} e cai 1 por rodada (e mais quando acelerado). Em 0 vem o Pachakuti: o deck vira o Panteão, só deuses.">☀️ ${p.sol}</span>`) : '')
@@ -928,6 +931,17 @@ const AR_MESA = (() => {
     if (!g || !E.hist) return;
     const carta = (q, ic, verbo, def, extra = {}) => hNovo({ p: q ? q.i : null, ic, verbo, id: def.id, nome: def.nome, arte: def.arte, icone: def.icone, ...extra });
     switch (tipo) {
+      case 'log': if (d.origem) hRes(d.txt); break;
+      case 'gaeRevela':
+        hNovo({p:d.p.i, ic:'☘️', verbo:'ativou ao atacar com Cú Chulainn', nome:'Gáe Bulg Ascendida', id:'a_ie_gaebulg'});
+        hRes(d.r.nome + ' revelou ' + d.c.d.nome + (d.monstro ? ' (unidade). Destrua as unidades desse jogador.' : ' (não é unidade). O atacante recupera metade da Capital atual.'));
+        break;
+      case 'comprouDeck': {
+        const visivel = d.publica || E.assistindo || d.p.i === EU;
+        if (visivel) carta(d.p, '🃏', d.motivo, d.c.d);
+        else hNovo({p:d.p.i, ic:'🃏', verbo:d.motivo, nome:'Comprou uma carta'});
+        break;
+      }
       case 'rodada': E.hist.push({ r: d.n, rodada: true, est: g.estandarte, mundo: g.mundo ? `${g.mundo.icone} ${g.mundo.nome}` : '' }); E.histAlvo = null; break;
       case 'entrar':
         if (d.daMao) carta(g.jog[d.u.dono], '🃏', d.u.d.climax ? 'Clímax' : 'jogou', d.u.d);
@@ -998,7 +1012,7 @@ const AR_MESA = (() => {
     const el = $('#ar-log');
     if (E.logTexto) {
       el.className = 'ar-log';
-      el.innerHTML = g.log.slice(-160).map(l => `<li class="t-${l.tipo}">${esc(rv(l.txt))}</li>`).join('');
+      el.innerHTML = g.log.map(l => `<li class="t-${l.tipo}">${esc(rv(l.txt))}</li>`).join('');
     } else {
       el.className = 'ar-log ar-hist';
       el.innerHTML = E.hist.map((h, k) => {
@@ -1087,6 +1101,17 @@ const AR_MESA = (() => {
   }
   function ouvir(tipo, d) {
     historia(tipo, d);
+    if (tipo === 'comprouDeck' && E.partida && !E.replay && !document.hidden) {
+      const visivel = E.assistindo || d.publica || d.p.i === EU;
+      const painel = $('#ar-jogo');
+      const carta = document.createElement('div');
+      carta.className = 'ar-compra-anim' + (d.p.i === EU ? ' minha' : '');
+      carta.style.setProperty('--ordem', painel.querySelectorAll('.ar-compra-anim').length % 5);
+      if (visivel && temFoto(d.c.d.arte)) carta.style.backgroundImage = "url('arte/" + d.c.d.arte + ".jpg')";
+      carta.textContent = visivel ? d.c.d.nome : 'Compra rival';
+      painel.append(carta);
+      setTimeout(() => carta.remove(), 1550);
+    }
     if (tipo === 'captura' || tipo === 'saque') { if (!E.banner) E.banner = { txt: tipo === 'saque' ? '💰 Saque' : '🦅 Captura', sub: `${d.c.d.tipo === 'segredo' && d.p.i !== EU ? 'um Segredo' : d.c.d.nome} agora é de ${E.assistindo ? d.p.nome : d.p.i === EU ? 'Roma (você)' : 'Roma (CPU)'}`, cls: 'pequeno roma' }; }
     else if (tipo === 'tributo') toast(`🪙 Tributo: ${d.p.i === EU ? 'você recebe' : 'a CPU toma'} ${d.n} de Influência`);
     else if (tipo === 'infectar') { E.fx.push({ uid: d.u.uid, txt: '🦠 Peste', cls: 'neg' }); E.marcas.push({ uid: d.u.uid, cls: 'ar-golpeado' }); }
