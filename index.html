@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/estilo.css">
-<link rel="stylesheet" href="css/arena.css">
+<link rel="stylesheet" href="css/arena.css?v=3">
 <!-- Faixa de erro: se algum arquivo editado tiver um erro, ele aparece aqui em cima, com o arquivo e a linha. -->
 <style>#erro-edicao{position:fixed;z-index:99999;left:8px;right:8px;top:8px;padding:10px 40px 10px 14px;border-radius:10px;background:#5b0d12;color:#ffe9e9;font:14px/1.4 system-ui,sans-serif;white-space:pre-wrap;box-shadow:0 6px 24px #0008;max-height:45vh;overflow:auto}#erro-edicao b{color:#fff}#erro-edicao button{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}</style>
 <script>
@@ -221,7 +221,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
         <h3>Destiny Draw</h3>
         <p>Habilidade geral de todo deck, <b>uma vez por duelo</b>. No início do seu turno, antes de comprar, se os seus PV estão <b>abaixo de 4000</b>, o rival controla Personagens e você não tem resposta maior (nenhum Personagem com a face para cima, ou o seu mais forte tem menos ATK que o mais forte dele), o jogo oferece o Destiny Draw: escolha uma das <b>Cartas do Destino</b> do seu deck, ela vai para o topo e você a compra na hora. Cada deck tem as suas Cartas do Destino, que aparecem em "Ver deck completo". A barra mostra ✨ quando ele está pronto.</p>
         <h3>Modos de jogo</h3>
-        <p><b>1x1 contra a CPU</b>: o duelo de sempre. <b>2x2 em dupla</b> (Duelo em Dupla): você e um aliado CPU contra 2 CPUs; cada dupla divide o campo, o cemitério, o exílio e 8000 PV, e os dois membros revezam os turnos (você, CPU 1, seu aliado, CPU 2...), cada um com o próprio deck, mão, Deck Extra e Habilidades. <b>1x1 online</b>: crie uma sala, mande o código a um amigo e duelem em tempo real; os dois precisam abrir o jogo pelo link do claude.ai, e o amigo precisa ter acesso ao Artifact (menu Compartilhar).</p>
+        <p><b>1x1 contra a CPU</b>: o duelo de sempre. <b>2x2 em dupla</b> (Duelo em Dupla): você e um aliado CPU contra 2 CPUs; cada dupla divide o campo, o cemitério, o exílio e 8000 PV, e os dois membros revezam os turnos (você, CPU 1, seu aliado, CPU 2...), cada um com o próprio deck, mão, Deck Extra e Habilidades. <b>1x1 online</b>: crie uma sala, mande o código a um amigo e duelem em tempo real; os dois precisam usar o modo Clássico da versão atual do jogo.</p>
         <h3>Artefatos lendários</h3>
         <p>Antes do duelo, cada duelista escolhe 1 Artefato lendário (Santo Graal, Excalibur, Espada Kusanagi, Arca Perdida, Mjölnir, Pedra Filosofal ou Tridente de Poseidon). Ele fica guardado fora do deck. A <b>Habilidade de duelo</b> passa a oferecer uma escolha: invocar a Lenda (pagando o custo) <b>ou</b> pegar o Artefato na mão, sem custo e sem travar as invocações. Depois de usado, o Artefato some.</p>
       </section>
@@ -359,7 +359,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
         </ul></section>
         <section data-aba="modos" data-titulo="🌐 Modos"><ul>
           <li><b>🎮 Jogar:</b> você contra a CPU (Normal, Difícil ou Mestre). O oponente pode ser escolhido ou ficar em segredo até a abertura.</li>
-          <li><b>🌐 Online:</b> um cria a sala e manda o código; o outro entra com ele. Cada um escolhe o seu deck em segredo e o anfitrião começa. Funciona em qualquer navegador e rede, celular no 4G incluído; se a conexão cair, volta sozinha. Os dois precisam abrir o mesmo link e estar com a mesma versão do jogo. Se nada conectar, use o Convite direto (copiando e colando).</li>
+          <li><b>🌐 Online:</b> um cria a sala e manda o código; o outro entra com ele. Cada um escolhe o seu deck em segredo e o anfitrião começa. Se a conexão cair, o jogo tenta reconectar. Os dois precisam estar na Arena e usar a mesma versão do jogo. Se nada conectar, use o Convite direto (copiando e colando).</li>
           <li><b>👁 Assistir:</b> um duelo entre duas CPUs, com pausa e velocidade 1x, 2x e 4x.</li>
         </ul></section>
       </div>
@@ -455,7 +455,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <div id="banner" class="banner" hidden aria-live="assertive"></div>
 
 <!-- Comum aos dois modos: lista de artes e sons -->
-<script src="js/comum/artes.js"></script>
+<script src="js/comum/artes.js?v=2"></script>
 <script src="js/comum/som.js"></script>
 <script src="js/comum/tela-cheia.js"></script>
 
@@ -490,7 +490,8 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/classico/motor.js"></script>
 <script src="js/classico/ia.js"></script>
 <script src="js/classico/guia.js"></script>
-<script src="js/classico/interface.js"></script>
+<script src="js/arena/rede.js?v=2"></script>
+<script src="js/classico/interface.js?v=2"></script>
 
 <!-- Arena: primeiro os dados (é aqui que se edita), depois o jogo -->
 <script src="js/arena/dados/ajustes.js"></script>
@@ -508,11 +509,12 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/arena/dados/russia.js"></script>
 <script src="js/arena/dados/oeste.js"></script>
 <script src="js/arena/dados/incas.js"></script>
+<script src="js/arena/dados/tailandia.js?v=2"></script>
 <script src="js/arena/dados/dracula.js"></script>
 <script src="js/arena/dados/roma.js"></script>
 <script src="js/arena/dados/conferir.js"></script>
-<script src="js/arena/motor.js"></script>
+<script src="js/arena/motor.js?v=3"></script>
 <script src="js/arena/ia.js"></script>
-<script src="js/arena/mapa.js"></script>
-<script src="js/arena/rede.js"></script>
-<script src="js/arena/mesa.js"></script>
+<script src="js/arena/mapa.js?v=3"></script>
+
+<script src="js/arena/mesa.js?v=3"></script>

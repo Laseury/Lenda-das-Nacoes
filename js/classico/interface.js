@@ -1525,15 +1525,10 @@ const UI = (() => {
   }
 
   /* ───────── Duelo online ─────────
-   * A sala usa o recurso "room" do Artifact: cada jogador entra numa sala com código e guarda na própria presença
+   * Cada jogador entra numa sala com código e guarda na própria presença
    * as últimas jogadas ainda não confirmadas (numeradas). O outro lê, aplica em ordem e confirma (ack), e a jogada
    * sai da lista. Os dois motores rodam o mesmo duelo com a mesma semente (veja "duelo online" em motor.js). */
-  const ON = { room: null, sala: null, codigo: '', papel: null, outro: null, enviadas: [], seq: 0, recebida: 0, jogo: null, status: '', saiu: null };
-  async function usarSala() {
-    if (ON.room) return ON.room;
-    try { ON.room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { ON.room = null; }
-    return ON.room;
-  }
+  const ON = { ocupado: false, sala: null, codigo: '', papel: null, outro: null, enviadas: [], seq: 0, recebida: 0, jogo: null, status: '', saiu: null };
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   const deckOnline = () => (DECKS[est.minha] && !DECKS[est.minha].personalizado ? est.minha : PRIMEIRO_DECK);
   const presencaBase = () => ({ papel: ON.papel, deck: deckOnline(), artefato: CARTAS[est.artefato] ? est.artefato : ARTEFATOS[0] });
@@ -1545,12 +1540,24 @@ const UI = (() => {
   }
   async function acaoSala(o) {
     if (o === 'criar' || o === 'entrar') {
-      const room = await usarSala();
-      if (!room) { ON.status = 'O modo online só funciona com o jogo aberto no claude.ai, com você conectado. Abra o link do Artifact.'; renderSala(); return; }
+      if (ON.ocupado || ON.sala) return;
       const codigo = o === 'criar' ? codigoNovo() : (($('#sala-codigo') || {}).value || '').trim().toLowerCase();
       if (!/^[a-z0-9]{3,12}$/.test(codigo)) { ON.status = 'Digite o código da sala (letras e números).'; renderSala(); return; }
-      if (ON.sala) await ON.sala.leave().catch(() => {});
-      try { ON.sala = await room.join('ln-' + codigo); } catch (e) { ON.status = 'Não deu para entrar na sala agora. Tente de novo.'; renderSala(); return; }
+      ON.ocupado = true;
+      ON.status = 'Conectando à sala…';
+      renderSala();
+      try {
+        const rede = o === 'criar' ? await AR_REDE.criar(codigo, 'classico') : await AR_REDE.entrar(codigo, 'classico');
+        ON.sala = rede.sala;
+      } catch (e) {
+        ON.status = e.message === 'sem-sala' ? 'Sala não encontrada. Confira o código e se o anfitrião está com a sala do Clássico aberta.'
+          : e.message === 'ocupado' ? 'Esse código já está em uso. Crie outra sala.'
+          : 'Não foi possível conectar ao servidor de salas. Confira a conexão e tente de novo.';
+        return;
+      } finally {
+        ON.ocupado = false;
+        if (!ON.sala) renderSala();
+      }
       Object.assign(ON, { codigo, papel: o === 'criar' ? 'anfitriao' : 'convidado', outro: null, enviadas: [], seq: 0, recebida: 0, jogo: null, saiu: null,
         status: o === 'criar' ? 'Sala criada. Mande o código para o seu amigo.' : 'Você entrou na sala. Aguarde o anfitrião começar.' });
       publicar();
@@ -1567,7 +1574,7 @@ const UI = (() => {
   /* Quem é o rival na sala: o primeiro par com o papel oposto. */
   function salaMudou(ch) {
     if (!ON.sala) return;
-    const outros = ON.sala.peers().filter(p => !p.sameTab && p.presence && (p.presence.papel === 'anfitriao' || p.presence.papel === 'convidado') && p.presence.papel !== ON.papel);
+    const outros = ON.sala.peers().filter(p => !p.sameTab && p.presence && DECKS[p.presence.deck] && (p.presence.papel === 'anfitriao' || p.presence.papel === 'convidado') && p.presence.papel !== ON.papel);
     const antes = ON.outro;
     ON.outro = outros.find(p => antes && p.peer === antes.peer) || outros[0] || null;
     if (antes && !ON.outro && M.G && M.G.online && M.G.vencedor === null) {
@@ -1581,6 +1588,7 @@ const UI = (() => {
     if (pr && ON.papel === 'convidado' && pr.inicio && pr.inicio.jogo !== ON.jogo && DECKS[pr.inicio.decks[0]] && DECKS[pr.inicio.decks[1]]) iniciarOnline(pr.inicio, 1);
     /* jogadas do rival neste duelo, em ordem */
     if (pr && ON.jogo && pr.jogo === ON.jogo) {
+      const recebidaAntes = ON.recebida;
       for (const m of [].concat(pr.msgs || []).sort((a, b) => a.s - b.s)) {
         if (m.s !== ON.recebida + 1) continue;
         ON.recebida = m.s;
@@ -1590,7 +1598,7 @@ const UI = (() => {
       const ack = +pr.ack || 0;
       const antesN = ON.enviadas.length;
       ON.enviadas = ON.enviadas.filter(m => m.s > ack);
-      if (antesN !== ON.enviadas.length || true) publicar();
+      if (antesN !== ON.enviadas.length || recebidaAntes !== ON.recebida) publicar();
     }
     if (document.body.dataset.tela === 'escolha') renderEscolha();
   }
@@ -1620,9 +1628,9 @@ const UI = (() => {
     const el = $('#online-conteudo');
     if (!el) return;
     if (!ON.sala) {
-      el.innerHTML = `<p class="escolha-ajuda">Crie uma sala e mande o código para um amigo, ou entre na sala dele. Os dois precisam abrir este jogo pelo link do claude.ai (o seu amigo precisa ter acesso a ele: compartilhe pelo menu Compartilhar).</p>
-        <div class="sala-acoes"><button class="btn primario" data-sala="criar">Criar sala</button>
-        <span class="sala-ou">ou</span><input id="sala-codigo" maxlength="12" placeholder="código" aria-label="Código da sala" autocomplete="off"><button class="btn" data-sala="entrar">Entrar</button></div>
+      el.innerHTML = `<p class="escolha-ajuda">Crie uma sala e mande o código para um amigo, ou entre na sala dele. Os dois precisam estar no modo Clássico da versão atual do jogo.</p>
+        <div class="sala-acoes"><button class="btn primario" data-sala="criar" ${ON.ocupado ? 'disabled' : ''}>Criar sala</button>
+        <span class="sala-ou">ou</span><input id="sala-codigo" maxlength="12" placeholder="código" aria-label="Código da sala" autocomplete="off"><button class="btn" data-sala="entrar" ${ON.ocupado ? 'disabled' : ''}>Entrar</button></div>
         ${ON.status ? `<p class="sala-status">${ON.status}</p>` : ''}`;
       return;
     }

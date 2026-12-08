@@ -31,6 +31,7 @@ const AR_MESA = (() => {
     OE: `<rect width="30" height="21" ${f('--oe-1')}/><rect y="15" width="30" height="6" ${f('--oe-3')}/><path d="M15 3.2l1.5 3.9 4.2.2-3.3 2.6 1.1 4-3.5-2.3-3.5 2.3 1.1-4-3.3-2.6 4.2-.2z" ${f('--oe-2')}/>`,
     RM: `<rect width="30" height="21" ${f('--rm-1')}/><rect y="17" width="30" height="4" ${f('--rm-3')}/><path d="M15 4.2c-1 1.3-2.7 1.8-5 1.4 1 1.1 2.2 1.6 3.4 1.6-.9.6-1.4 1.5-1.4 2.6l1.6-.8.4 3.2-1.8 1.4h5.6l-1.8-1.4.4-3.2 1.6.8c0-1.1-.5-2-1.4-2.6 1.2 0 2.4-.5 3.4-1.6-2.3.4-4 0-5-1.4z" ${f('--rm-2')}/>`,
     PE: `<rect width="30" height="21" ${f('--pe-2')}/><rect width="10" height="21" ${f('--pe-1')}/><rect x="20" width="10" height="21" ${f('--pe-1')}/><circle cx="15" cy="10.5" r="3.2" ${f('--pe-3')}/><path d="M15 4.6v1.6M15 14.8v1.6M9.1 10.5h1.6M19.3 10.5h1.6M10.8 6.3l1.1 1.1M18.1 13.6l1.1 1.1M19.2 6.3l-1.1 1.1M11.9 13.6l-1.1 1.1" stroke="var(--pe-3)" stroke-width="1.1" stroke-linecap="round"/>`,
+    TH: `<rect width="30" height="21" fill="#a51931"/><rect y="3.5" width="30" height="14" fill="#f4f5f8"/><rect y="7" width="30" height="7" fill="#2d2a4a"/>`,
     TR: `<rect width="10" height="21" ${f('--tr-1')}/><rect x="10" width="10" height="21" ${f('--tr-2')}/><rect x="20" width="10" height="21" ${f('--tr-3')}/><path d="M15 8.6c-.8-1.2-2.4-1.7-4.6-1.2 1 .6 1.3 1.5 1 2.4-.9-.5-2-.4-2.6.4 1.6.1 2.9.9 3.5 2.2.8-.9 1.9-1 2.7-.5.8-.5 1.9-.4 2.7.5.6-1.3 1.9-2.1 3.5-2.2-.6-.8-1.7-.9-2.6-.4-.3-.9 0-1.8 1-2.4-2.2-.5-3.8 0-4.6 1.2z" fill="#1b1b22"/>`,
     RU: `<rect width="30" height="7" ${f('--ru-1')}/><rect y="7" width="30" height="7" ${f('--ru-2')}/><rect y="14" width="30" height="7" ${f('--ru-3')}/>`,
     IE: `<rect width="10" height="21" ${f('--ie-1')}/><rect x="10" width="10" height="21" ${f('--ie-2')}/><rect x="20" width="10" height="21" ${f('--ie-3')}/>`,
@@ -1343,7 +1344,7 @@ const AR_MESA = (() => {
     } catch (e) { /* sem armazenamento */ }
   }
   const arteLider = id => AR_CARTAS[AR_LIDERES[AR_DECKS[id].lider].carta].arte;
-  const cena = id => `arte/ce_${AR_DECKS[id].nacao.toLowerCase()}.jpg`;
+  const cena = id => { const arte = 'ce_' + AR_DECKS[id].nacao.toLowerCase(); return `arte/${temFoto(arte) ? arte : 'ce_arena'}.jpg`; };
   const nomePais = id => AR_MAPA.PAISES[id].nome;
   /* Com o oponente secreto, nada no mapa nem no painel diz qual deck vem. */
   function painelDeck(id) {
@@ -1354,7 +1355,10 @@ const AR_MESA = (() => {
       <div class="ar-painel-topo" style="background-image:url('${cena(id)}')">${retrato(L, 'grande')}<div><em>${bandeira(D.nacao)} ${esc(nomePais(id))}</em><strong>${esc(D.nome)}</strong><small>Líder: ${esc(L.nome)}</small></div></div>
       <div class="ar-painel-corpo">
         <p>${esc(D.resumo)}</p>
-        <div class="ar-painel-herois">${(D.herois || []).map(b => { const H = AR_HEROIS[b]; return `<button class="ar-painel-heroi" data-heroi="${b}" type="button"><span>${H.niveis.map((x, k) => `<i ${bg(H.campeao ? ['a_ie_cu', 'a_ie_cu5', 'a_ie_cu10'][k] : AR_CARTAS[x].arte)}></i>`).join('')}</span><b>⭐ ${esc(AR_CARTAS[b].nome)}</b></button>`; }).join('')}</div>
+        <div class="ar-painel-herois">${(D.herois || []).map(b => { const H = AR_HEROIS[b]; return `<button class="ar-painel-heroi" data-heroi="${b}" type="button"><span>${H.niveis.map((x, k) => {
+          const forma = AR_CARTAS[x], arte = H.campeao ? ['a_ie_cu', 'a_ie_cu5', 'a_ie_cu10'][k] : forma.arte;
+          return temFoto(arte) ? `<i ${bg(arte)}></i>` : `<i class="sem-foto">${esc(forma.icone)}</i>`;
+        }).join('')}</span><b>⭐ ${esc(AR_CARTAS[b].nome)}</b></button>`; }).join('')}</div>
         <div class="ar-deck-saga com-foto" ${bg(S.arte)} data-saga-id="${S.id}"><b>${S.icone} Saga · ${esc(S.nome)}</b><span class="ar-deck-marcos">${S.marcos.map(x => `<i title="${esc(x.nome)}: ${esc(x.texto)}">${x.icone}</i>`).join('')}</span><small><b>Clímax · ${esc(S.climaxNome)}:</b> ${esc(S.climaxTexto)}</small></div>
         <p class="ar-painel-linha"><span class="ar-gema">${L.poder.custo}</span><b>Poder · ${esc(L.poder.nome)}:</b> ${esc(L.poder.texto)}</p>
         <p class="ar-painel-linha"><span class="ar-gema roxa">✦</span><b>Ascensão:</b> ${esc(L.ascensao.texto)} Depois: ${esc(L.poder2.texto)} E ${esc(carta.nome)}${carta.tipo === 'unidade' ? ` (${carta.atk}/${carta.vida})` : ''} vai para a mão.</p>
@@ -1366,7 +1370,7 @@ const AR_MESA = (() => {
   function montarMapa() {
     const el = $('#ar-mapa');
     if (el.firstChild) return;
-    el.innerHTML = AR_MAPA.svg({ arte: (id, lider) => (lider ? `arte/${arteLider(id)}.jpg` : cena(id)), bandeira: id => BAND[AR_DECKS[id].nacao] });
+    el.innerHTML = AR_MAPA.svg({ arte: (id, lider) => (lider ? (temFoto(arteLider(id)) ? `arte/${arteLider(id)}.jpg` : '') : cena(id)), bandeira: id => BAND[AR_DECKS[id].nacao] });
   }
   function pintarMapa() {
     if (E.sala) E.lado = 'eu';
@@ -1466,7 +1470,7 @@ const AR_MESA = (() => {
   }
   const ERROS_REDE = {
     'sem-corretor': 'Nenhum servidor de salas respondeu nesta rede. Confira a internet e tente de novo, ou use o Convite direto, logo abaixo.',
-    'sem-sala': 'Não achei uma sala com esse código. Confira o código, se o anfitrião ainda está com a sala aberta e se os dois abriram o mesmo link do jogo.',
+    'sem-sala': 'Não achei uma sala com esse código. Confira o código e se o anfitrião está com a sala da Arena aberta na versão atual do jogo.',
     cheia: 'Essa sala já tem dois jogadores.',
     'sem-ligacao': 'Os dois navegadores não conseguiram se ligar (a rede bloqueou). Tente de novo, use outra rede ou o Convite direto.',
     'sem-webrtc': 'Este navegador não faz conexão direta (WebRTC). Atualize o navegador ou use outro.',

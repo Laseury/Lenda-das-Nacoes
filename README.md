@@ -136,7 +136,7 @@ Habilidade geral de todo deck, uma vez por duelo (`destinyDraw` em `motor.js`). 
 
 - **1x1 contra a CPU**.
 - **2x2 em dupla** (`opcoes.dupla` em `M.iniciarDuelo`): regras de Duelo em Dupla. Cada lado é uma dupla com campo, cemitério, exílio e PV comuns; os membros revezam os turnos (`M.trocarMembro`), cada um com deck, mão, Deck Extra e Habilidades próprios.
-- **1x1 online** (`opcoes.online`): lockstep. Os dois navegadores rodam o mesmo motor com a mesma semente (`M.rand`); as ações do jogador (as funções em `ACOES` no motor) e as decisões (escolher, confirmar, posição, resposta) viram mensagens e o outro lado repete igual. O transporte é o recurso `room` do Artifact: cada jogador guarda na própria presença as jogadas ainda não confirmadas, numeradas, e o outro confirma com `ack`.
+- **1x1 online** (`opcoes.online`): lockstep. Os dois navegadores rodam o mesmo motor com a mesma semente (`M.rand`); as ações do jogador (as funções em `ACOES` no motor) e as decisões (escolher, confirmar, posição, resposta) viram mensagens e o outro lado repete igual. O transporte usa MQTT por WebSocket: cada jogador guarda na própria presença as jogadas ainda não confirmadas, numeradas, e o outro confirma com `ack`.
 
 ## Recordes
 

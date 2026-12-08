@@ -1196,6 +1196,7 @@ const AR = (() => {
     /* Resumo do combate para Sagas e Feitos (antes de tirar os mortos). */
     const resumo = { atacante: atac, defensor: def, danoCapital: Math.max(0, capAntes - def.capital),
       pares: C.pares.map(x => ({ a: x.a, b: x.b, atkA: x.atkA, atkB: x.atkB, desafio: !!x.desafio,
+        aFerido: x.a.dano > 0, bFerido: !!x.b && x.b.dano > 0,
         aMorre: api.noCampo(x.a) && api.vida(x.a) <= 0, bMorre: !!x.b && api.noCampo(x.b) && api.vida(x.b) <= 0 })) };
     for (const x of resumo.pares) {
       if (x.b && x.bMorre && !x.aMorre && api.noCampo(x.a) && api.temKw(x.a, 'furia')) crescerFuria(x.a);

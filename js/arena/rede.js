@@ -1,10 +1,7 @@
 /* Lendas das Nações — Arena · REDE: o online fora do claude.ai, sem conta e sem servidor do jogo.
  *
- * Sala com código (o jeito principal): os dois navegadores falam com um servidor público e gratuito de mensagens (MQTT),
- * num tópico com o código da sala. Cada um publica a própria "presença" (deck, jogadas ainda não confirmadas, ack) como
- * mensagem retida; o outro recebe na hora. Nada passa direto entre os aparelhos, então redes que bloqueiam ligação direta
- * (4G, Wi-Fi de empresa) funcionam. Vão pelo servidor só os dados do duelo (código da sala, decks, jogadas), nada do jogador.
- * O anfitrião usa o primeiro servidor que responder; o convidado procura a sala em todos ao mesmo tempo.
+ * Sala com código: os navegadores trocam presença e jogadas por MQTT.
+ * Quem entra consulta todos os servidores e espera a resposta do anfitrião.
  *
  * Convite direto (reserva): WebRTC copiando e colando um texto, sem servidor de mensagens.
  *
@@ -15,7 +12,7 @@
  * AR_REDE.responder(texto) → { texto, pronto: Promise<sala> } */
 const AR_REDE = (() => {
   const SERVIDORES = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-  const TOPICO = codigo => 'lendas-das-nacoes/arena/v1/' + codigo + '/';
+  const TOPICO = (codigo, modo) => 'lendas-das-nacoes/' + modo + '/v2/' + codigo + '/';
   /* STUN: cada navegador descobre o próprio endereço público (só o Convite direto usa). */
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
   const disponivel = () => typeof RTCPeerConnection !== 'undefined';
@@ -77,11 +74,26 @@ const AR_REDE = (() => {
       ws.binaryType = 'arraybuffer';
       const t = setTimeout(() => { try { ws.close(); } catch (e) { /* nada */ } nao(new Error('sem-corretor')); }, 7000);
       let buf = new Uint8Array(0), pronto = false, bate = null, pid = 1;
-      const ouvir = [];
+      const ouvir = [], assinaturas = new Map();
       const C = {
         url, aberto: () => ws.readyState === 1,
-        publicar(topico, texto, reter) { if (ws.readyState !== 1) return; const corpo = [...str(topico), ...enc.encode(texto)]; ws.send(pacote(0x30 | (reter ? 1 : 0), corpo)); },
-        assinar(filtro) { if (ws.readyState !== 1) return; const id = pid++; ws.send(pacote(0x82, [id >> 8, id & 255, ...str(filtro), 0])); },
+        publicar(topico, texto) {
+          if (ws.readyState === 1) ws.send(pacote(0x30, [...str(topico), ...enc.encode(texto)]));
+        },
+        assinar(filtro) {
+          return new Promise((ok, nao) => {
+            if (ws.readyState !== 1) { nao(new Error('sem-corretor')); return; }
+            const id = pid++;
+            const concluir = aceito => {
+              clearTimeout(limite);
+              assinaturas.delete(id);
+              if (aceito) ok(); else nao(new Error('sem-corretor'));
+            };
+            const limite = setTimeout(() => concluir(false), 4000);
+            assinaturas.set(id, concluir);
+            ws.send(pacote(0x82, [id >> 8, id & 255, ...str(filtro), 0]));
+          });
+        },
         ouvir: f => ouvir.push(f),
         aoCair: null,
         fechar() { clearInterval(bate); try { if (ws.readyState === 1) ws.send(new Uint8Array([0xe0, 0])); ws.close(); } catch (e) { /* nada */ } },
@@ -89,7 +101,7 @@ const AR_REDE = (() => {
       ws.onopen = () => {
         const id = 'ln' + aleatorio(14);
         let flags = 0x02, corpo = [...str(id)];
-        if (vontade) { flags |= 0x04 | 0x20; corpo = [...corpo, ...str(vontade), 0, 0]; }
+        if (vontade) { flags |= 0x04; corpo = [...corpo, ...str(vontade), 0, 0]; }
         ws.send(pacote(0x10, [...str('MQTT'), 4, flags, 0, 40, ...corpo]));
       };
       ws.onmessage = e => {
@@ -108,6 +120,9 @@ const AR_REDE = (() => {
             pronto = true;
             bate = setInterval(() => { if (ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0])); }, 20000);
             ok(C);
+          } else if (tipo === 0x90) {
+            const concluir = assinaturas.get((corpo[0] << 8) | corpo[1]);
+            if (concluir) concluir(corpo[2] === 0);
           } else if ((tipo & 0xf0) === 0x30) {
             const lt = (corpo[0] << 8) | corpo[1];
             const topico = dec.decode(corpo.subarray(2, 2 + lt));
@@ -117,78 +132,125 @@ const AR_REDE = (() => {
           }
         }
       };
-      ws.onerror = () => { if (!pronto) { clearTimeout(t); nao(new Error('sem-corretor')); } };
-      ws.onclose = () => { clearInterval(bate); if (pronto && C.aoCair) C.aoCair(); };
+      ws.onerror = () => { if (!pronto) ws.close(); };
+      ws.onclose = () => {
+        clearTimeout(t);
+        clearInterval(bate);
+        for (const concluir of assinaturas.values()) concluir(false);
+        if (!pronto) nao(new Error('sem-corretor'));
+        else if (C.aoCair) C.aoCair();
+      };
     });
   }
 
   /* ───── a sala pelo servidor de mensagens ───── */
-  /* Cada um publica a presença em <tópico>/<id>, retida (quem chega depois recebe). A "vontade" (last will) apaga a presença
-   * se a conexão cair sem aviso, e o outro lado vê o rival sair. */
-  function salaMqtt(C, codigo, eu) {
-    const base = TOPICO(codigo);
+  async function salaMqtt(C, base, eu) {
     let minha = {}, saiu = false;
     const outros = new Map(), ouvintes = [];
     const avisa = () => setTimeout(() => { for (const f of ouvintes) try { f({}); } catch (e) { console.error(e); } }, 0);
-    let ultimo = '';
-    const publicar = () => { const t = JSON.stringify(minha); ultimo = t; C.publicar(base + eu, t, true); };
-    const ligar = c => {
+    const publicar = () => { if (minha.papel) C.publicar(base + eu, JSON.stringify(minha)); };
+    const procurar = () => C.publicar(base + 'busca', eu);
+    const ligar = async c => {
       C = c;
+      let confirmou = false;
       C.ouvir((topico, texto) => {
-        if (!topico.startsWith(base)) return;
         const quem = topico.slice(base.length);
+        if (quem === 'busca') {
+          if (texto === eu) confirmou = true;
+          else publicar();
+          return;
+        }
         if (quem === eu) return;
         if (!texto) { if (outros.delete(quem)) avisa(); return; }
-        try { const p = JSON.parse(texto); if (p && typeof p === 'object') { outros.set(quem, p); avisa(); } } catch (e) { /* recado estranho */ }
+        if (outros.get(quem)?.texto === texto) return;
+        try {
+          const presenca = JSON.parse(texto);
+          if (presenca?.papel === 'anfitriao' || presenca?.papel === 'convidado') {
+            outros.set(quem, { texto, presenca });
+            avisa();
+          }
+        } catch (e) { /* ignora mensagens inválidas */ }
       });
-      C.assinar(base + '+');
-      if (ultimo) publicar();
-      C.aoCair = () => { if (saiu) return; reconectar(); };
+      try {
+        await C.assinar(base + '+');
+        for (let n = 0; n < 4 && !confirmou && !saiu && C.aberto(); n++) {
+          procurar();
+          await new Promise(r => setTimeout(r, 350));
+        }
+        if (!confirmou || saiu || !C.aberto()) throw new Error('sem-corretor');
+      } catch (e) {
+        C.fechar();
+        throw e;
+      }
+      publicar();
+      C.aoCair = () => {
+        if (saiu) return;
+        outros.clear();
+        avisa();
+        reconectar();
+      };
     };
-    /* se a conexão cair, volta ao mesmo servidor (a presença retida segura o lugar) */
     const reconectar = async () => {
       for (let n = 0; n < 12 && !saiu; n++) {
         await new Promise(r => setTimeout(r, 1500 + n * 1000));
-        try { const c = await conectarMqtt(C.url, base + eu); if (saiu) { c.fechar(); return; } ligar(c); return; } catch (e) { /* tenta de novo */ }
+        if (saiu) return;
+        try { await ligar(await conectarMqtt(C.url, base + eu)); return; } catch (e) { /* tenta de novo */ }
       }
     };
-    ligar(C);
+    await ligar(C);
     return {
       sala: {
         presence: async patch => { for (const k of Object.keys(patch)) { if (patch[k] === null) delete minha[k]; else minha[k] = patch[k]; } publicar(); },
-        peers: () => [{ peer: eu, sameTab: true, isMe: true, presence: minha }].concat([...outros].map(([peer, presence]) => ({ peer, sameTab: false, isMe: false, presence }))),
+        peers: () => [{ peer: eu, sameTab: true, isMe: true, presence: minha }].concat([...outros].map(([peer, p]) => ({ peer, sameTab: false, isMe: false, presence: p.presenca }))),
         onPeers: f => { ouvintes.push(f); setTimeout(() => f({}), 0); return () => { const k = ouvintes.indexOf(f); if (k >= 0) ouvintes.splice(k, 1); }; },
-        leave: async () => { saiu = true; C.publicar(base + eu, '', true); setTimeout(() => C.fechar(), 300); },
+        leave: async () => { saiu = true; C.publicar(base + eu, ''); C.fechar(); },
       },
       ligado: () => C.aberto(),
-      anfitriao: () => [...outros.values()].some(p => p.papel === 'anfitriao'),
+      procurar,
+      anfitriao: () => [...outros.values()].some(p => p.presenca.papel === 'anfitriao'),
     };
   }
-  const espiar = (S, ms) => new Promise(ok => { const t0 = Date.now(); const v = () => { if (S.anfitriao()) ok(true); else if (Date.now() - t0 > ms) ok(false); else setTimeout(v, 150); }; v(); });
+  async function espiar(S, ms) {
+    const ate = Date.now() + ms;
+    do {
+      S.procurar();
+      await new Promise(r => setTimeout(r, 500));
+      if (!S.ligado()) throw new Error('sem-corretor');
+      if (S.anfitriao()) return true;
+    } while (Date.now() < ate);
+    return false;
+  }
 
-  /* Anfitrião: o primeiro servidor que responder. Se já houver um anfitrião com esse código, avisa 'ocupado'. */
-  async function criar(codigo) {
-    const erros = [];
+  async function criar(codigo, modo = 'arena') {
+    const base = TOPICO(codigo, modo);
     for (const url of SERVIDORES) {
+      let S;
       try {
         const eu = 'p' + aleatorio(10);
-        const C = await conectarMqtt(url, TOPICO(codigo) + eu);
-        const S = salaMqtt(C, codigo, eu);
-        if (await espiar(S, 1200)) { S.sala.leave(); throw new Error('ocupado'); }
+        S = await salaMqtt(await conectarMqtt(url, base + eu), base, eu);
+        if (await espiar(S, 1000)) throw new Error('ocupado');
+        await S.sala.presence({ papel: 'anfitriao' });
         return S;
-      } catch (e) { if (e.message === 'ocupado') throw e; erros.push(e); }
+      } catch (e) {
+        if (S) await S.sala.leave();
+        if (e.message === 'ocupado') throw e;
+      }
     }
     throw new Error('sem-corretor');
   }
   /* Convidado: procura a sala em todos os servidores ao mesmo tempo; fica com o que tiver o anfitrião. */
-  async function entrar(codigo) {
+  async function entrar(codigo, modo = 'arena') {
+    const base = TOPICO(codigo, modo);
     const tentativas = SERVIDORES.map(async url => {
       const eu = 'p' + aleatorio(10);
-      const C = await conectarMqtt(url, TOPICO(codigo) + eu);
-      const S = salaMqtt(C, codigo, eu);
-      if (await espiar(S, 7000)) return S;
-      S.sala.leave();
-      throw new Error('sem-sala');
+      const S = await salaMqtt(await conectarMqtt(url, base + eu), base, eu);
+      try {
+        if (await espiar(S, 7000)) return S;
+        throw new Error('sem-sala');
+      } catch (e) {
+        await S.sala.leave();
+        throw e;
+      }
     });
     /* fica com o primeiro que achar o anfitrião; os outros desistem */
     return new Promise((ok, nao) => {

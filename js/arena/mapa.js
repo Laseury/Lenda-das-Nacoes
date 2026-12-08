@@ -53,6 +53,7 @@ const AR_MAPA = (() => {
   /* Velho Oeste: do Pacífico às Grandes Planícies (oeste dos Estados Unidos). */
   const ITALIA = [[7.6, 44.1], [6.8, 45.3], [7.1, 45.9], [8.9, 46.4], [10.4, 46.6], [12.3, 46.9], [13.7, 46.5], [13.8, 45.6], [12.3, 45.2], [12.4, 44.2], [13.6, 43.5], [14.7, 42.1], [16.1, 41.4], [18.5, 40.2], [18.3, 39.8], [16.9, 40.4], [16.5, 39.6], [17.1, 39], [16.6, 38.4], [15.7, 37.9], [15.6, 38.9], [15.9, 39.6], [14.8, 40.2], [13.7, 41.2], [12.2, 41.8], [11.1, 42.4], [10.1, 43.9], [8.7, 44.4]];
   const ROMENIA = [[22, 47.8], [24.9, 47.7], [26.6, 48.2], [28.2, 46.6], [28.2, 45.5], [29.7, 45.2], [28.6, 43.7], [27, 44.1], [25.4, 43.6], [22.9, 43.8], [22.4, 44.5], [21.4, 44.8], [20.3, 46.1], [21.2, 46.4]];
+  const TAILANDIA = [[97.8, 19.7], [100, 20.5], [101.3, 19.4], [101, 17.9], [104.7, 17.4], [105.6, 15.4], [103, 14.3], [102.1, 12.1], [100.7, 13.5], [100, 13.4], [99.7, 10.1], [100.2, 8], [102, 6.3], [100, 6.5], [98.3, 8.1], [98.6, 11.2], [99, 13.8], [97.9, 16.1]];
   const PERU = [[-81.3, -4.3], [-80.3, -3.4], [-78.4, -3.6], [-77, -2.6], [-75.2, -0.1], [-73.6, -1.3], [-72.9, -2.4], [-70, -4.2], [-70.6, -9.5], [-69, -11], [-69.3, -15.4], [-69.8, -17.6], [-70.4, -18.4], [-74.5, -15.7], [-76.3, -13.5], [-77.8, -11.3], [-79.6, -8]];
   const OESTE = [[-124.4, 48.3], [-117, 49], [-104, 49], [-104, 41], [-102, 37], [-103, 32], [-106.5, 31.8], [-111, 31.3], [-114.8, 32.5], [-117.1, 32.5], [-118.5, 34], [-120.6, 34.6], [-122.5, 37.5], [-124.2, 40.4], [-124, 46.2]];
   /* Rússia: do mar Báltico ao Pacífico (o litoral é o mesmo da Eurásia). */
@@ -95,6 +96,7 @@ const AR_MAPA = (() => {
     cn: { areas: [CHINA.map(proj)], med: [6, -2] },
     ru: { areas: [RUSSIA.map(proj)], med: [-30, 14] },
     oe: { areas: [OESTE.map(proj)], med: [0, 0] },
+    th: { areas: [TAILANDIA.map(proj)], med: [34, 34] },
     pe: { areas: [PERU.map(proj)], med: [-12, 20] },
     dr: { areas: [ROMENIA.map(proj)], med: [10, -26] },
     rm: { areas: [ITALIA.map(proj)], med: [-6, 30] },
@@ -144,7 +146,7 @@ const AR_MAPA = (() => {
       return `<g class="ma-med" data-mapa="${id}" tabindex="0" role="button" aria-label="${P.nome}" style="--cor:${P.cor}">
         ${longe ? `<path class="ma-fio" d="M${mx.toFixed(1)} ${my.toFixed(1)}L${P.centro[0].toFixed(1)} ${P.centro[1].toFixed(1)}"/><circle class="ma-pino" cx="${P.centro[0].toFixed(1)}" cy="${P.centro[1].toFixed(1)}" r="3"/>` : ''}
         <g class="ma-med-in"><circle class="ma-aro-fora" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="24"/><circle class="ma-aro" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="20"/>
-        <image href="${arte(id, true)}" x="${(mx - 28).toFixed(1)}" y="${(my - 20).toFixed(1)}" width="56" height="42" preserveAspectRatio="xMidYMid slice" clip-path="url(#ma-r-${id})"/>
+        ${arte(id, true) ? `<image href="${arte(id, true)}" x="${(mx - 28).toFixed(1)}" y="${(my - 20).toFixed(1)}" width="56" height="42" preserveAspectRatio="xMidYMid slice" clip-path="url(#ma-r-${id})"/>` : `<text x="${mx}" y="${my + 6}" text-anchor="middle" font-size="19">${AR_LIDERES[AR_DECKS[id].lider].icone}</text>`}
         <g transform="translate(${(mx + 7).toFixed(1)} ${(my + 8).toFixed(1)})"><rect x="-1" y="-1" width="19" height="13.6" rx="1.5" fill="#07141a"/><svg width="17" height="11.6" viewBox="0 0 30 21">${bandeira(id)}</svg></g></g>
         <text class="ma-nome" x="${mx.toFixed(1)}" y="${(my + 36).toFixed(1)}">${P.nome}</text></g>`;
     }).join('');

@@ -5,7 +5,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
 /* os arquivos da Arena, na ordem do index.html */
-const arquivos = ['js/comum/artes.js', ...[...html.matchAll(/<script src="(js\/arena\/(?:dados\/[^"]+|motor|ia)\.js)"><\/script>/g)].map(m => m[1].endsWith('.js') ? m[1] : m[1] + '.js')];
+const arquivos = ['js/comum/artes.js', ...[...html.matchAll(/<script src="(js\/arena\/(?:dados\/[^"]+|motor|ia)\.js)(?:\?[^"]*)?"><\/script>/g)].map(m => m[1].endsWith('.js') ? m[1] : m[1] + '.js')];
 const N = +(process.argv[2] || 6), so = process.argv[3];
 const problemas = [];
 const ctx = { console: { ...console, error: () => {}, warn: () => {} }, Math, Object, Array, Set, Map, String, Number, JSON, Error, Date, setTimeout, avisarErro: () => {} };
