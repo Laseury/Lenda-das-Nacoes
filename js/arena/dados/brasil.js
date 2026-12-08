@@ -39,15 +39,15 @@ AR_DECKS.br = {
   /* As 40 cartas: ['id da carta', cópias]. A soma das cópias tem que dar 40. */
   cartas: [
     /* Unidades */
-    ['a_br_sambista', 3],          // Sambista (custo 1, 2/3)
-    ['a_br_capoeirista', 3],       // Capoeirista (custo 2, 3/3)
+    ['a_br_sambista', 3],          // Sambista (custo 1, 1/3)
+    ['a_br_capoeirista', 3],       // Capoeirista (custo 2, 3/2)
     ['a_br_ritmista', 3],          // Ritmista da Bateria (custo 2, 2/3)
     ['a_br_baiana', 2],            // Baiana do Acarajé (custo 2, 2/3)
     ['a_br_benzedeira', 2],        // Benzedeira do Sertão (custo 2, 1/2)
     ['a_br_jangadeiro', 3],        // Jangadeiro (custo 3, 3/3)
     ['a_br_cangaceiro', 2],        // Cangaceiro (custo 3, 4/3)
     ['a_br_puxador', 3],           // Puxador de Samba (custo 3, 3/3)
-    ['a_br_gaucho', 3],            // Gaúcho dos Pampas (custo 4, 5/5)
+    ['a_br_gaucho', 3],            // Gaúcho dos Pampas (custo 4, 4/4)
     ['a_br_zumbi', 1],             // Zumbi dos Palmares (custo 5, 5/5)
     ['a_br_curupira', 1],          // Curupira (custo 5, 4/4)
     ['a_br_mapinguari', 2],        // Mapinguari (custo 6, 7/7)
@@ -96,8 +96,8 @@ AR_SAGAS.carnaval = {
 };
 
 /* ═════════════════════ Unidades ═════════════════════ */
-arUnidade({ id: 'a_br_sambista', nome: 'Sambista', nacao: 'BR', custo: 1, atk: 2, vida: 3, kw: ['ginga'], icone: '💃', arte: 'a_br_sambista' });
-arUnidade({ id: 'a_br_capoeirista', nome: 'Capoeirista', nacao: 'BR', custo: 2, atk: 3, vida: 3, kw: ['ginga'], icone: '🤸', arte: 'a_br_capoeirista' });
+arUnidade({ id: 'a_br_sambista', nome: 'Sambista', nacao: 'BR', custo: 1, atk: 1, vida: 3, kw: ['ginga'], icone: '💃', arte: 'a_br_sambista' });
+arUnidade({ id: 'a_br_capoeirista', nome: 'Capoeirista', nacao: 'BR', custo: 2, atk: 3, vida: 2, kw: ['ginga'], icone: '🤸', arte: 'a_br_capoeirista' });
 arUnidade({ id: 'a_br_ritmista', nome: 'Ritmista da Bateria', nacao: 'BR', custo: 2, atk: 2, vida: 3, icone: '🥁', arte: 'a_br_ritmista',
   texto: 'Grito de Guerra: outro aliado ganha +1/+1.', alvo: { quem: 'aliado', outro: true, opcional: true }, grito: AR_F.buff(1, 1, false) });
 arUnidade({ id: 'a_br_baiana', nome: 'Baiana do Acarajé', nacao: 'BR', custo: 2, atk: 2, vida: 3, icone: '🍲', arte: 'a_br_baiana',
@@ -108,7 +108,7 @@ arUnidade({ id: 'a_br_jangadeiro', nome: 'Jangadeiro', nacao: 'BR', custo: 3, at
 arUnidade({ id: 'a_br_cangaceiro', nome: 'Cangaceiro', nacao: 'BR', custo: 3, atk: 4, vida: 3, kw: ['desafio', 'imprudente'], icone: '🤠', arte: 'a_br_cangaceiro' });
 arUnidade({ id: 'a_br_puxador', nome: 'Puxador de Samba', nacao: 'BR', custo: 3, atk: 3, vida: 3, icone: '🎙️', arte: 'a_br_puxador',
   texto: 'Grito de Guerra: invoque 1 Passista (2/2, Ginga).', grito: u => AR.invocarFicha(AR.dono(u), 'a_br_passista') });
-arUnidade({ id: 'a_br_gaucho', nome: 'Gaúcho dos Pampas', nacao: 'BR', custo: 4, atk: 5, vida: 5, kw: ['robusto'], icone: '🧉', arte: 'a_br_gaucho' });
+arUnidade({ id: 'a_br_gaucho', nome: 'Gaúcho dos Pampas', nacao: 'BR', custo: 4, atk: 4, vida: 4, kw: ['robusto'], icone: '🧉', arte: 'a_br_gaucho' });
 arUnidade({ id: 'a_br_mapinguari', nome: 'Mapinguari', nacao: 'BR', custo: 6, atk: 7, vida: 7, kw: ['esmagar'], icone: '🦍', arte: 'a_br_mapinguari' });
 arUnidade({ id: 'a_br_boitata', nome: 'Boitatá, Serpente de Fogo', nacao: 'BR', custo: 7, atk: 6, vida: 6, kw: ['lenda'], icone: '🐍', arte: 'a_br_boitata',
   texto: 'Grito de Guerra: cause 2 de dano a todos os inimigos.', grito: u => { for (const a of AR.inimigos(AR.dono(u))) AR.dano(a, 2, u); } });

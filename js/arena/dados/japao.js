@@ -37,17 +37,17 @@ AR_DECKS.jp = {
   /* As 40 cartas: ['id da carta', cópias]. A soma das cópias tem que dar 40. */
   cartas: [
     /* Unidades */
-    ['a_jp_lavrador', 3],          // Lavrador de Arroz (custo 1, 2/3)
+    ['a_jp_lavrador', 3],          // Lavrador de Arroz (custo 1, 1/2)
     ['a_jp_cacador', 3],           // Caçador da Montanha (custo 1, 2/2)
     ['a_jp_pescador', 3],          // Pescador da Baía (custo 1, 2/3)
-    ['a_jp_aspespada', 2],         // Aspirante da Espada (custo 2, 4/4)
+    ['a_jp_aspespada', 2],         // Aspirante da Espada (custo 2, 3/3)
     ['a_jp_asparco', 2],           // Aspirante do Arco (custo 2, 3/3)
     ['a_jp_asplanca', 2],          // Aspirante da Lança (custo 2, 2/4)
     ['a_jp_yamabushi', 2],         // Monge Yamabushi (custo 2, 3/3)
     ['a_jp_ferreiro', 2],          // Ferreiro de Katanas (custo 2, 2/4)
-    ['a_jp_samespada', 2],         // Samurai da Espada (custo 3, 5/5)
-    ['a_jp_samarco', 1],           // Samurai do Arco Yabusame (custo 3, 4/5)
-    ['a_jp_samlanca', 1],          // Samurai da Lança (custo 3, 5/6)
+    ['a_jp_samespada', 2],         // Samurai da Espada (custo 4, 4/4)
+    ['a_jp_samarco', 1],           // Samurai do Arco Yabusame (custo 4, 4/5)
+    ['a_jp_samlanca', 1],          // Samurai da Lança (custo 3, 4/5)
     ['a_jp_sensei', 2],            // Sensei do Dojo (custo 3, 3/4)
     ['a_jp_miko', 2],              // Miko do Santuário (custo 3, 3/3)
     ['a_jp_ronin', 1],             // O Rōnin (custo 3, 4/3)
@@ -102,10 +102,10 @@ AR_SAGAS.bushido = {
 };
 
 /* ═════════════════════ Unidades ═════════════════════ */
-arUnidade({ id: 'a_jp_lavrador', nome: 'Lavrador de Arroz', nacao: 'JP', custo: 1, atk: 2, vida: 3, icone: '🌾', arte: 'a_jp_lavrador', texto: 'Evolui para Aspirante da Espada.' });
+arUnidade({ id: 'a_jp_lavrador', nome: 'Lavrador de Arroz', nacao: 'JP', custo: 1, atk: 1, vida: 2, icone: '🌾', arte: 'a_jp_lavrador', texto: 'Evolui para Aspirante da Espada.' });
 arUnidade({ id: 'a_jp_cacador', nome: 'Caçador da Montanha', nacao: 'JP', custo: 1, atk: 2, vida: 2, icone: '🏹', arte: 'a_jp_cacador', texto: 'Evolui para Aspirante do Arco.' });
 arUnidade({ id: 'a_jp_pescador', nome: 'Pescador da Baía', nacao: 'JP', custo: 1, atk: 2, vida: 3, kw: ['vigia'], icone: '🎣', arte: 'a_jp_pescador', texto: 'Evolui para Aspirante da Lança.' });
-arUnidade({ id: 'a_jp_aspespada', custoDireto: 4, nome: 'Aspirante da Espada', nacao: 'JP', custo: 2, atk: 4, vida: 4, kw: ['rapido'], icone: '🗡️', arte: 'a_jp_aspespada', evolui: ['a_jp_lavrador'], estagio: 2 });
+arUnidade({ id: 'a_jp_aspespada', custoDireto: 4, nome: 'Aspirante da Espada', nacao: 'JP', custo: 2, atk: 3, vida: 3, kw: ['rapido'], icone: '🗡️', arte: 'a_jp_aspespada', evolui: ['a_jp_lavrador'], estagio: 2 });
 arUnidade({ id: 'a_jp_asparco', custoDireto: 4, nome: 'Aspirante do Arco', nacao: 'JP', custo: 2, atk: 3, vida: 3, kw: ['vigia'], icone: '🏹', arte: 'a_jp_asparco', evolui: ['a_jp_cacador'],
   texto: 'Grito de Guerra: cause 1 de dano a um inimigo.', alvo: { quem: 'inimigo', opcional: true }, grito: AR_F.danoAlvo(1), estagio: 2 });
 arUnidade({ id: 'a_jp_asplanca', custoDireto: 4, nome: 'Aspirante da Lança', nacao: 'JP', custo: 2, atk: 2, vida: 4, kw: ['desafio'], icone: '🔱', arte: 'a_jp_asplanca', evolui: ['a_jp_pescador'], estagio: 2 });
@@ -113,10 +113,10 @@ arUnidade({ id: 'a_jp_yamabushi', nome: 'Monge Yamabushi', nacao: 'JP', custo: 2
   texto: 'Grito de Guerra: outro aliado ganha Barreira nesta rodada.', alvo: { quem: 'aliado', outro: true, opcional: true }, grito: (u, alvo) => AR.darKw(alvo, 'barreira', true) });
 arUnidade({ id: 'a_jp_ferreiro', nome: 'Ferreiro de Katanas', nacao: 'JP', custo: 2, atk: 2, vida: 4, icone: '🔨', arte: 'a_jp_ferreiro',
   texto: 'Grito de Guerra: outro aliado ganha +1/+1.', alvo: { quem: 'aliado', outro: true, opcional: true }, grito: AR_F.buff(1, 1, false) });
-arUnidade({ id: 'a_jp_samespada', custoDireto: 5, nome: 'Samurai da Espada', nacao: 'JP', custo: 3, atk: 5, vida: 5, kw: ['rapido', 'desafio'], icone: '⚔️', arte: 'a_jp_samespada', evolui: ['a_jp_aspespada'], estagio: 3 });
-arUnidade({ id: 'a_jp_samarco', custoDireto: 5, nome: 'Samurai do Arco Yabusame', nacao: 'JP', custo: 3, atk: 4, vida: 5, kw: ['vigia'], icone: '🐎', arte: 'a_jp_samarco', evolui: ['a_jp_asparco'],
+arUnidade({ id: 'a_jp_samespada', custoDireto: 5, nome: 'Samurai da Espada', nacao: 'JP', custo: 4, atk: 4, vida: 4, kw: ['rapido', 'desafio'], icone: '⚔️', arte: 'a_jp_samespada', evolui: ['a_jp_aspespada'], estagio: 3 });
+arUnidade({ id: 'a_jp_samarco', custoDireto: 5, nome: 'Samurai do Arco Yabusame', nacao: 'JP', custo: 4, atk: 4, vida: 5, kw: ['vigia'], icone: '🐎', arte: 'a_jp_samarco', evolui: ['a_jp_asparco'],
   texto: 'Grito de Guerra: cause 2 de dano a um inimigo.', alvo: { quem: 'inimigo', opcional: true }, grito: AR_F.danoAlvo(2), estagio: 3 });
-arUnidade({ id: 'a_jp_samlanca', custoDireto: 5, nome: 'Samurai da Lança', nacao: 'JP', custo: 3, atk: 5, vida: 6, kw: ['robusto', 'desafio'], icone: '🔱', arte: 'a_jp_samlanca', evolui: ['a_jp_asplanca'], estagio: 3 });
+arUnidade({ id: 'a_jp_samlanca', custoDireto: 5, nome: 'Samurai da Lança', nacao: 'JP', custo: 3, atk: 4, vida: 5, kw: ['robusto', 'desafio'], icone: '🔱', arte: 'a_jp_samlanca', evolui: ['a_jp_asplanca'], estagio: 3 });
 arUnidade({ id: 'a_jp_sensei', nome: 'Sensei do Dojo', nacao: 'JP', custo: 3, atk: 3, vida: 4, icone: '🥋', arte: 'a_jp_sensei',
   texto: 'Suas cartas de evolução custam 1 a menos.', descontoEvolucao: 1 });
 arUnidade({ id: 'a_jp_miko', nome: 'Miko do Santuário', nacao: 'JP', custo: 3, atk: 3, vida: 3, icone: '⛩️', arte: 'a_jp_miko',

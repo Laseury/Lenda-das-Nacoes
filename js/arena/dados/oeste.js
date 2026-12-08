@@ -44,13 +44,13 @@ AR_DECKS.oe = {
     ['a_oe_vaqueiro', 3],           // Vaqueiro (custo 1, 2/3)
     ['a_oe_garimpeiro', 3],         // Garimpeiro (custo 1, 1/3)
     ['a_oe_cacador', 3],            // Caçador de Recompensas (custo 2, 3/3)
-    ['a_oe_pianista', 2],           // Pianista do Saloon (custo 2, 1/3)
-    ['a_oe_pistoleiro', 3],         // Pistoleiro (custo 2, 3/3)
-    ['a_oe_ajudante', 3],           // Ajudante do Xerife (custo 3, 3/4)
-    ['a_oe_diligencia', 2],         // Diligência (custo 3, 3/4)
+    ['a_oe_pianista', 2],           // Pianista do Saloon (custo 2, 2/4)
+    ['a_oe_pistoleiro', 3],         // Pistoleiro (custo 2, 4/3)
+    ['a_oe_ajudante', 3],           // Ajudante do Xerife (custo 2, 3/4)
+    ['a_oe_diligencia', 2],         // Diligência (custo 2, 3/4)
     ['a_oe_billy', 1],              // Billy the Kid (custo 3, 3/2)
     ['a_oe_annie', 1],              // Annie Oakley (custo 4, 4/3)
-    ['a_oe_doc', 1],                // Doc Holliday (custo 4, 4/3)
+    ['a_oe_doc', 1],                // Doc Holliday (custo 3, 4/3)
     ['a_oe_jane', 1],               // Calamity Jane (custo 4, 4/4)
     ['a_oe_butch', 1],              // Butch Cassidy (custo 5, 5/4)
     ['a_oe_locomotiva', 2],         // Locomotiva a Vapor (custo 5, 6/6)
@@ -108,17 +108,17 @@ arUnidade({ id: 'a_oe_garimpeiro', nome: 'Garimpeiro', nacao: 'OE', custo: 1, at
   texto: 'Último Suspiro: compre 1 carta.', ultimo: u => AR.comprar(AR.dono(u), 1) });
 arUnidade({ id: 'a_oe_cacador', nome: 'Caçador de Recompensas', nacao: 'OE', custo: 2, atk: 3, vida: 3, icone: '🎯', arte: 'a_oe_cacador',
   texto: 'Grito de Guerra: um inimigo vira Procurado.', alvo: { quem: 'inimigo', opcional: true, filtro: u => !u.d.peste }, grito: procuradoF });
-arUnidade({ id: 'a_oe_pianista', nome: 'Pianista do Saloon', nacao: 'OE', custo: 2, atk: 1, vida: 3, icone: '🎹', arte: 'a_oe_pianista',
+arUnidade({ id: 'a_oe_pianista', nome: 'Pianista do Saloon', nacao: 'OE', custo: 2, atk: 2, vida: 4, icone: '🎹', arte: 'a_oe_pianista',
   texto: 'Grito de Guerra: seus outros aliados ganham +1/+0 nesta rodada.', grito: u => { for (const a of AR.aliados(AR.dono(u))) if (a !== u) AR.buff(a, 1, 0, true); } });
-arUnidade({ id: 'a_oe_pistoleiro', nome: 'Pistoleiro', nacao: 'OE', custo: 2, atk: 3, vida: 3, kw: ['rapido'], icone: '🔫', arte: 'a_oe_pistoleiro' });
-arUnidade({ id: 'a_oe_ajudante', nome: 'Ajudante do Xerife', nacao: 'OE', custo: 3, atk: 3, vida: 4, kw: ['vigia'], icone: '🎖️', arte: 'a_oe_ajudante',
+arUnidade({ id: 'a_oe_pistoleiro', nome: 'Pistoleiro', nacao: 'OE', custo: 2, atk: 4, vida: 3, kw: ['rapido'], icone: '🔫', arte: 'a_oe_pistoleiro' });
+arUnidade({ id: 'a_oe_ajudante', nome: 'Ajudante do Xerife', nacao: 'OE', custo: 2, atk: 3, vida: 4, kw: ['vigia'], icone: '🎖️', arte: 'a_oe_ajudante',
   texto: 'Grito de Guerra: um inimigo vira Procurado.', alvo: { quem: 'inimigo', opcional: true, filtro: u => !u.d.peste }, grito: procuradoF });
-arUnidade({ id: 'a_oe_diligencia', nome: 'Diligência', nacao: 'OE', custo: 3, atk: 3, vida: 4, kw: ['robusto'], icone: '🐎', arte: 'a_oe_diligencia',
+arUnidade({ id: 'a_oe_diligencia', nome: 'Diligência', nacao: 'OE', custo: 2, atk: 3, vida: 4, kw: ['robusto'], icone: '🐎', arte: 'a_oe_diligencia',
   texto: 'Grito de Guerra: compre 1 carta.', grito: AR_F.comprar(1) });
 arUnidade({ id: 'a_oe_annie', nome: 'Annie Oakley', nacao: 'OE', custo: 4, atk: 4, vida: 3, kw: ['lenda'], icone: '🎯', arte: 'a_oe_annie',
   texto: 'Grito de Guerra: cause 1 de dano a um inimigo e ele vira Procurado.', alvo: { quem: 'inimigo', opcional: true, filtro: u => !u.d.peste },
   grito: (u, alvo) => { if (!alvo) return; procurar(alvo); AR.dano(alvo, 1, u); } });
-arUnidade({ id: 'a_oe_doc', nome: 'Doc Holliday', nacao: 'OE', custo: 4, atk: 4, vida: 3, kw: ['lenda', 'rapido'], icone: '🃏', arte: 'a_oe_doc',
+arUnidade({ id: 'a_oe_doc', nome: 'Doc Holliday', nacao: 'OE', custo: 3, atk: 4, vida: 3, kw: ['lenda', 'rapido'], icone: '🃏', arte: 'a_oe_doc',
   texto: 'Grito de Guerra: cause 2 de dano a um inimigo Procurado.', alvo: { quem: 'inimigo', opcional: true, filtro: u => ehProcurado(u) }, grito: AR_F.danoAlvo(2) });
 arUnidade({ id: 'a_oe_butch', nome: 'Butch Cassidy', nacao: 'OE', custo: 5, atk: 5, vida: 4, kw: ['lenda', 'elusivo'], icone: '💼', arte: 'a_oe_butch',
   texto: 'Quando ele ataca, compre 1 carta.', ouvir(u, tipo, d) { if (tipo === 'ataque' && d.atacantes.includes(u)) AR.comprar(AR.dono(u), 1); } });

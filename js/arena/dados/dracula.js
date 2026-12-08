@@ -46,12 +46,12 @@ AR_DECKS.dr = {
   cartas: [
     /* Unidades */
     ['a_dr_morcego', 3],            // Morcego Vampiro (custo 1, 1/2 Vampiro)
-    ['a_dr_errante', 3],            // Vampiro Errante (custo 2, 2/3 Vampiro)
-    ['a_dr_szgany', 3],             // Szgany, Cigano Leal (custo 2, 2/3 Servo)
+    ['a_dr_errante', 3],            // Vampiro Errante (custo 2, 3/4 Vampiro)
+    ['a_dr_szgany', 3],             // Szgany, Cigano Leal (custo 1, 2/3 Servo)
     ['a_dr_renfield', 1],           // Renfield (custo 2, 2/2 Servo)
-    ['a_dr_szekely', 3],            // Guarda Székely (custo 3, 3/3 Servo)
+    ['a_dr_szekely', 3],            // Guarda Székely (custo 3, 4/4 Servo)
     ['a_dr_lobo', 3],               // Lobo dos Cárpatos (custo 3, 3/2)
-    ['a_dr_cocheiro', 2],           // Cocheiro Sombrio (custo 3, 2/4 Servo)
+    ['a_dr_cocheiro', 2],           // Cocheiro Sombrio (custo 2, 3/4 Servo)
     ['a_dr_noiva', 1],              // Noiva de Drácula (custo 3, 3/2 Vampiro)
     ['a_dr_cripta', 3],             // Vampira da Cripta (custo 4, 4/4 Vampiro)
     ['a_dr_gargula', 2],            // Gárgula do Castelo (custo 4, 2/6 Servo)
@@ -100,13 +100,13 @@ AR_SAGAS.noite = {
 
 /* ═════════════════════ Unidades ═════════════════════ */
 arUnidade({ id: 'a_dr_morcego', nome: 'Morcego Vampiro', nacao: 'TR', custo: 1, atk: 1, vida: 2, kw: ['vampiro', 'elusivo'], icone: '🦇', arte: 'a_dr_morcego' });
-arUnidade({ id: 'a_dr_errante', nome: 'Vampiro Errante', nacao: 'TR', custo: 2, atk: 2, vida: 3, kw: ['vampiro'], icone: '🧛', arte: 'a_dr_errante',
+arUnidade({ id: 'a_dr_errante', nome: 'Vampiro Errante', nacao: 'TR', custo: 2, atk: 3, vida: 4, kw: ['vampiro'], icone: '🧛', arte: 'a_dr_errante',
   texto: 'Grito de Guerra: se for Noite, compre 1 carta.', grito: u => { if (AR.noite()) AR.comprar(AR.dono(u), 1); } });
-arUnidade({ id: 'a_dr_szgany', nome: 'Szgany, Cigano Leal', nacao: 'TR', custo: 2, atk: 2, vida: 3, kw: ['servo'], icone: '🔥', arte: 'a_dr_szgany' });
-arUnidade({ id: 'a_dr_szekely', nome: 'Guarda Székely', nacao: 'TR', custo: 3, atk: 3, vida: 3, kw: ['servo', 'desafio'], icone: '🛡️', arte: 'a_dr_szekely' });
+arUnidade({ id: 'a_dr_szgany', nome: 'Szgany, Cigano Leal', nacao: 'TR', custo: 1, atk: 2, vida: 3, kw: ['servo'], icone: '🔥', arte: 'a_dr_szgany' });
+arUnidade({ id: 'a_dr_szekely', nome: 'Guarda Székely', nacao: 'TR', custo: 3, atk: 4, vida: 4, kw: ['servo', 'desafio'], icone: '🛡️', arte: 'a_dr_szekely' });
 arUnidade({ id: 'a_dr_lobo', nome: 'Lobo dos Cárpatos', nacao: 'TR', custo: 3, atk: 3, vida: 2, icone: '🐺', arte: 'a_dr_lobo', daNoite: [1, 1],
   texto: 'À Noite tem +1/+1.' });
-arUnidade({ id: 'a_dr_cocheiro', nome: 'Cocheiro Sombrio', nacao: 'TR', custo: 3, atk: 2, vida: 4, kw: ['servo'], icone: '🐴', arte: 'a_dr_cocheiro',
+arUnidade({ id: 'a_dr_cocheiro', nome: 'Cocheiro Sombrio', nacao: 'TR', custo: 2, atk: 3, vida: 4, kw: ['servo'], icone: '🐴', arte: 'a_dr_cocheiro',
   texto: 'Grito de Guerra: compre 1 carta.', grito: AR_F.comprar(1) });
 arUnidade({ id: 'a_dr_cripta', nome: 'Vampira da Cripta', nacao: 'TR', custo: 4, atk: 4, vida: 4, kw: ['vampiro'], icone: '🩸', arte: 'a_dr_cripta' });
 arUnidade({ id: 'a_dr_gargula', nome: 'Gárgula do Castelo', nacao: 'TR', custo: 4, atk: 2, vida: 6, kw: ['servo', 'vigia'], icone: '🗿', arte: 'a_dr_gargula' });

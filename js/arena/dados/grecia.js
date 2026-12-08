@@ -37,12 +37,12 @@ AR_DECKS.gr = {
   cartas: [
     /* Unidades */
     ['a_gr_mensageiro', 3],        // Mensageiro de Maratona (custo 2, 1/1)
-    ['a_gr_hoplita', 3],           // Hoplita (custo 2, 2/3)
+    ['a_gr_hoplita', 3],           // Hoplita (custo 2, 3/4)
     ['a_gr_arqueiro', 3],          // Arqueiro Cretense (custo 2, 2/2)
-    ['a_gr_espartano', 3],         // Espartano (custo 3, 3/3)
+    ['a_gr_espartano', 3],         // Espartano (custo 3, 4/4)
     ['a_gr_pegaso', 2],            // Pégaso (custo 3, 3/2)
     ['a_gr_perseu', 1],            // Perseu (custo 3, 3/3)
-    ['a_gr_quiron', 2],            // Quíron (custo 4, 3/4)
+    ['a_gr_quiron', 2],            // Quíron (custo 3, 3/4)
     ['a_gr_aquiles', 1],           // Aquiles (custo 4, 4/3)
     ['a_gr_ciclope', 2],           // Ciclope (custo 5, 6/5)
     ['a_gr_heracles', 1],          // Héracles (custo 5, 5/5)
@@ -98,14 +98,14 @@ AR_SAGAS.trabalhos = {
 /* ═════════════════════ Unidades ═════════════════════ */
 arUnidade({ id: 'a_gr_mensageiro', nome: 'Mensageiro de Maratona', nacao: 'GR', custo: 2, atk: 1, vida: 1, kw: ['elusivo'], icone: '🏃', arte: 'a_gr_mensageiro',
   texto: 'Grito de Guerra: compre 1 carta.', grito: AR_F.comprar(1) });
-arUnidade({ id: 'a_gr_hoplita', nome: 'Hoplita', nacao: 'GR', custo: 2, atk: 2, vida: 3, kw: ['robusto'], icone: '🛡️', arte: 'a_gr_hoplita' });
+arUnidade({ id: 'a_gr_hoplita', nome: 'Hoplita', nacao: 'GR', custo: 2, atk: 3, vida: 4, kw: ['robusto'], icone: '🛡️', arte: 'a_gr_hoplita' });
 arUnidade({ id: 'a_gr_arqueiro', nome: 'Arqueiro Cretense', nacao: 'GR', custo: 2, atk: 2, vida: 2, icone: '🏹', arte: 'a_gr_arqueiro',
   texto: 'Grito de Guerra: cause 1 de dano a um inimigo.', alvo: { quem: 'inimigo', opcional: true }, grito: AR_F.danoAlvo(1) });
-arUnidade({ id: 'a_gr_espartano', nome: 'Espartano', nacao: 'GR', custo: 3, atk: 3, vida: 3, kw: ['desafio'], icone: '🪖', arte: 'a_gr_espartano' });
+arUnidade({ id: 'a_gr_espartano', nome: 'Espartano', nacao: 'GR', custo: 3, atk: 4, vida: 4, kw: ['desafio'], icone: '🪖', arte: 'a_gr_espartano' });
 arUnidade({ id: 'a_gr_pegaso', nome: 'Pégaso', nacao: 'GR', custo: 3, atk: 3, vida: 2, kw: ['elusivo'], icone: '🦄', arte: 'a_gr_pegaso' });
 arUnidade({ id: 'a_gr_perseu', nome: 'Perseu', nacao: 'GR', custo: 3, atk: 3, vida: 3, kw: ['lenda'], icone: '🐍', arte: 'a_gr_perseu',
   texto: 'Grito de Guerra: a cabeça da Medusa Atordoa um inimigo.', alvo: { quem: 'inimigo', opcional: true }, grito: (u, alvo) => AR.atordoar(alvo) });
-arUnidade({ id: 'a_gr_quiron', nome: 'Quíron', nacao: 'GR', custo: 4, atk: 3, vida: 4, icone: '🏹', arte: 'a_gr_quiron',
+arUnidade({ id: 'a_gr_quiron', nome: 'Quíron', nacao: 'GR', custo: 3, atk: 3, vida: 4, icone: '🏹', arte: 'a_gr_quiron',
   texto: 'Grito de Guerra: outro aliado ganha +2/+2.', alvo: { quem: 'aliado', outro: true, opcional: true }, grito: AR_F.buff(2, 2, false) });
 arUnidade({ id: 'a_gr_ciclope', nome: 'Ciclope', nacao: 'GR', custo: 5, atk: 6, vida: 5, kw: ['esmagar', 'imprudente'], icone: '👁️', arte: 'a_gr_ciclope' });
 

@@ -72,20 +72,20 @@ AR_SAGAS.oito_membros = {
   },
 };
 
-arUnidade({ id: 'a_th_aprendiz', arte: 'a_th_aprendiz', nome: 'Aprendiz de Ayutthaya', nacao: 'TH', custo: 1, atk: 1, vida: 3, icone: '🥋', kw: ['vigia'] });
-arUnidade({ id: 'a_th_esquina', arte: 'a_th_esquina', nome: 'Assistente de Esquina', nacao: 'TH', custo: 2, atk: 2, vida: 2, icone: '🧊',
+arUnidade({ id: 'a_th_aprendiz', arte: 'a_th_aprendiz', nome: 'Aprendiz de Ayutthaya', nacao: 'TH', custo: 1, atk: 2, vida: 4, icone: '🥋', kw: ['vigia'] });
+arUnidade({ id: 'a_th_esquina', arte: 'a_th_esquina', nome: 'Assistente de Esquina', nacao: 'TH', custo: 1, atk: 2, vida: 2, icone: '🧊',
   texto: 'Grito de Guerra: cure 2 de um aliado. Se for Arun, ele recebe +0/+1 nesta rodada.',
   alvo: { quem: 'aliado', outro: true, opcional: true },
   grito: (u, alvo) => { AR.curar(alvo, 2); if (thEhArun(alvo)) AR.buff(alvo, 0, 1); } });
 arUnidade({ id: 'a_th_nakmuay', arte: 'a_th_nakmuay', nome: 'Nak Muay de Bangkok', nacao: 'TH', custo: 2, atk: 3, vida: 2, icone: '👊', kw: ['desafio'] });
-arUnidade({ id: 'a_th_parceira', arte: 'a_th_parceira', nome: 'Parceira de Treino de Chiang Mai', nacao: 'TH', custo: 3, atk: 3, vida: 4, icone: '🥋',
+arUnidade({ id: 'a_th_parceira', arte: 'a_th_parceira', nome: 'Parceira de Treino de Chiang Mai', nacao: 'TH', custo: 2, atk: 3, vida: 4, icone: '🥋',
   texto: 'Grito de Guerra: Arun ganha +1/+1 nesta rodada. Se ele não estiver em campo, compre 1 carta.',
   grito: u => { const p = AR.dono(u), arun = thCampeao(p); if (arun) AR.buff(arun, 1, 1); else AR.comprar(p, 1); } });
-arUnidade({ id: 'a_th_veterano', arte: 'a_th_veterano', nome: 'Veterano de Korat', nacao: 'TH', custo: 4, atk: 4, vida: 4, icone: '🥊', kw: ['vigia'],
+arUnidade({ id: 'a_th_veterano', arte: 'a_th_veterano', nome: 'Veterano de Korat', nacao: 'TH', custo: 3, atk: 4, vida: 5, icone: '🥊', kw: ['vigia'],
   texto: 'Grito de Guerra: dê Barreira a Arun nesta rodada.', grito: u => AR.darKw(thCampeao(AR.dono(u)), 'barreira') });
 arUnidade({ id: 'a_th_naga', arte: 'a_th_naga', nome: 'Naga do Mekong', nacao: 'TH', custo: 4, atk: 3, vida: 5, icone: '🐍', kw: ['robusto'],
   texto: 'Grito de Guerra: dê +0/+2 a um aliado nesta rodada.', alvo: { quem: 'aliado', outro: true, opcional: true }, grito: AR_F.buff(0, 2) });
-arUnidade({ id: 'a_th_garuda', arte: 'a_th_garuda', nome: 'Garuda do Estandarte', nacao: 'TH', custo: 5, atk: 4, vida: 5, icone: '🦅', kw: ['vigia'],
+arUnidade({ id: 'a_th_garuda', arte: 'a_th_garuda', nome: 'Garuda do Estandarte', nacao: 'TH', custo: 4, atk: 5, vida: 5, icone: '🦅', kw: ['vigia'],
   texto: 'Grito de Guerra: se Arun estiver em campo, ele ganha Esmagar nesta rodada. Caso contrário, busque Arun no deck.',
   grito: u => { const p = AR.dono(u), arun = thCampeao(p); if (arun) AR.darKw(arun, 'esmagar'); else thBuscar(p); } });
 arUnidade({ id: 'a_th_mali', arte: 'a_th_mali', nome: 'Mestra Mali, Guardiã da Academia', nacao: 'TH', custo: 4, atk: 3, vida: 5, icone: '🥋', kw: ['lenda', 'vigia'],
@@ -95,15 +95,15 @@ arUnidade({ id: 'a_th_mali', arte: 'a_th_mali', nome: 'Mestra Mali, Guardiã da 
 arTatica({ id: 'a_th_pad', arte: 'a_th_pad', nome: 'Treino no Thai Pad', nacao: 'TH', custo: 1, velocidade: 'lenta', icone: '🥊',
   texto: 'Busque Arun no deck. Se ele não estiver no deck, compre 1 carta.',
   efeito: u => { const p = AR.dono(u); if (!thBuscar(p)) AR.comprar(p, 1); } });
-arTatica({ id: 'a_th_guarda', arte: 'a_th_guarda', nome: 'Guarda Fechada', nacao: 'TH', custo: 2, velocidade: 'rapida', icone: '🛡️',
+arTatica({ id: 'a_th_guarda', arte: 'a_th_guarda', nome: 'Guarda Fechada', nacao: 'TH', custo: 1, velocidade: 'rapida', icone: '🛡️',
   texto: 'Dê +0/+2 a um aliado nesta rodada. Se for Arun, dê Barreira também.', alvo: thAliado,
   efeito: (u, alvo) => { AR.buff(alvo, 0, 2); if (thEhArun(alvo)) AR.darKw(alvo, 'barreira'); } });
 arTatica({ id: 'a_th_chute', arte: 'a_th_chute', nome: 'Chute Circular', nacao: 'TH', custo: 2, velocidade: 'rapida', icone: '🦵',
   texto: 'Cause 2 de dano a um inimigo.', alvo: thInimigo, efeito: AR_F.danoAlvo(2) });
-arTatica({ id: 'a_th_ram', arte: 'a_th_ram', nome: 'Wai Kru Ram Muay', nacao: 'TH', custo: 2, velocidade: 'lenta', icone: '🙏',
+arTatica({ id: 'a_th_ram', arte: 'a_th_ram', nome: 'Wai Kru Ram Muay', nacao: 'TH', custo: 1, velocidade: 'lenta', icone: '🙏',
   texto: 'Um aliado ganha +1/+1 permanente. Se for Arun, cure 2 dele.', alvo: thAliado,
   efeito: (u, alvo) => { AR.buff(alvo, 1, 1, false); if (thEhArun(alvo)) AR.curar(alvo, 2); } });
-arTatica({ id: 'a_th_joelhada', arte: 'a_th_joelhada', nome: 'Joelhada no Clinche', nacao: 'TH', custo: 3, velocidade: 'lenta', icone: '🥊',
+arTatica({ id: 'a_th_joelhada', arte: 'a_th_joelhada', nome: 'Joelhada no Clinche', nacao: 'TH', custo: 2, velocidade: 'lenta', icone: '🥊',
   texto: 'Cause 3 de dano a um inimigo. Se Arun estiver em campo, ele ganha +1/+0 nesta rodada.', alvo: thInimigo,
   efeito: (u, alvo) => { AR.dano(alvo, 3, u); AR.buff(thCampeao(AR.dono(u)), 1, 0); } });
 arTatica({ id: 'a_th_cotovelo', arte: 'a_th_cotovelo', nome: 'Cotovelo de Encontro', nacao: 'TH', custo: 4, velocidade: 'rapida', icone: '💥',
@@ -126,11 +126,11 @@ function thContraGolpe(u, tipo, d) {
   if (ferido && thSobreviveu(u, d.pares)) AR.buff(u, 1, 0, false);
 }
 const thTextoArun = 'Se estiver ferido ao sobreviver a um combate contra uma unidade, ganha +1 de Ataque permanente.';
-arUnidade({ id: thArun, arte: 'a_th_arun', nome: 'Arun, Punho do Chao Phraya', nacao: 'TH', custo: 3, atk: 4, vida: 5, icone: '🥊', kw: ['desafio'],
+arUnidade({ id: thArun, arte: 'a_th_arun', nome: 'Arun, Punho do Chao Phraya', nacao: 'TH', custo: 3, atk: 4, vida: 6, icone: '🥊', kw: ['desafio', 'robusto'],
   texto: thTextoArun, ouvir: thContraGolpe });
-arUnidade({ id: 'a_th_arun2', arte: 'a_th_arun2', nome: 'Arun, Finalista de Bangkok', nacao: 'TH', custo: 3, atk: 5, vida: 6, icone: '🔔', kw: ['desafio'],
+arUnidade({ id: 'a_th_arun2', arte: 'a_th_arun2', nome: 'Arun, Finalista de Bangkok', nacao: 'TH', custo: 3, atk: 5, vida: 6, icone: '🔔', kw: ['desafio', 'robusto'],
   texto: thTextoArun, ouvir: thContraGolpe });
-arUnidade({ id: 'a_th_arun3', arte: 'a_th_arun3', nome: 'Arun, Campeão do Sião', nacao: 'TH', custo: 3, atk: 6, vida: 7, icone: '🏆', kw: ['desafio', 'esmagar'],
+arUnidade({ id: 'a_th_arun3', arte: 'a_th_arun3', nome: 'Arun, Campeão do Sião', nacao: 'TH', custo: 3, atk: 6, vida: 7, icone: '🏆', kw: ['desafio', 'esmagar', 'robusto'],
   texto: thTextoArun, ouvir: thContraGolpe });
 assinar({ id: 'a_th_assinatura', arte: 'a_th_assinatura', nome: 'Último Gongo', nacao: 'TH', custo: 3, velocidade: 'rapida', icone: '💥',
   texto: 'Cause 3 de dano a um inimigo. Se Arun estiver em campo, em vez disso cause dano igual ao Ataque dele (máx. 7) e cure 2 de Arun.',

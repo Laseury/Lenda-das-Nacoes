@@ -38,8 +38,8 @@ AR_DECKS.no = {
   cartas: [
     /* Unidades */
     ['a_no_pescador', 3],          // Pescador de Bergen (custo 1, 2/2)
-    ['a_no_escudeira', 3],         // Donzela do Escudo (custo 2, 2/4)
-    ['a_no_skald', 3],             // Skald (custo 2, 3/3)
+    ['a_no_escudeira', 3],         // Donzela do Escudo (custo 2, 2/3)
+    ['a_no_skald', 3],             // Skald (custo 2, 2/3)
     ['a_no_berserker', 3],         // Berserker (custo 3, 3/3)
     ['a_no_sacerdotisa', 3],       // Sacerdotisa de Ran (custo 3, 3/3)
     ['a_no_freydis', 1],           // Freydís (custo 3, 3/3)
@@ -90,8 +90,8 @@ AR_SAGAS.kraken = {
 /* ═════════════════════ Unidades ═════════════════════ */
 arUnidade({ id: 'a_no_pescador', nome: 'Pescador de Bergen', nacao: 'NO', custo: 1, atk: 2, vida: 2, icone: '🎣', arte: 'a_no_pescador',
   texto: 'Grito de Guerra: invoque um Tentáculo.', grito: u => AR.invocar(AR.dono(u), 'a_no_tentaculo') });
-arUnidade({ id: 'a_no_escudeira', nome: 'Donzela do Escudo', nacao: 'NO', custo: 2, atk: 2, vida: 4, kw: ['robusto'], icone: '🛡️', arte: 'a_no_escudeira' });
-arUnidade({ id: 'a_no_skald', nome: 'Skald', nacao: 'NO', custo: 2, atk: 3, vida: 3, icone: '📯', arte: 'a_no_skald',
+arUnidade({ id: 'a_no_escudeira', nome: 'Donzela do Escudo', nacao: 'NO', custo: 2, atk: 2, vida: 3, kw: ['robusto'], icone: '🛡️', arte: 'a_no_escudeira' });
+arUnidade({ id: 'a_no_skald', nome: 'Skald', nacao: 'NO', custo: 2, atk: 2, vida: 3, icone: '📯', arte: 'a_no_skald',
   texto: 'Quando você Agita, ganha +1/+0 nesta rodada.', ouvir(u, tipo, d) { if (tipo === 'agitar' && d.p.i === u.dono) AR.buff(u, 1, 0, true); } });
 arUnidade({ id: 'a_no_berserker', nome: 'Berserker', nacao: 'NO', custo: 3, atk: 3, vida: 3, kw: ['furia', 'imprudente'], icone: '🪓', arte: 'a_no_berserker' });
 arUnidade({ id: 'a_no_sacerdotisa', nome: 'Sacerdotisa de Ran', nacao: 'NO', custo: 3, atk: 3, vida: 3, icone: '🔮', arte: 'a_no_sacerdotisa',

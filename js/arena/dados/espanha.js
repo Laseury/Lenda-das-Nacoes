@@ -40,12 +40,12 @@ AR_DECKS.es = {
   /* As 40 cartas: ['id da carta', cópias]. A soma das cópias tem que dar 40. */
   cartas: [
     /* Unidades */
-    ['a_es_palmero', 3],           // Palmero (custo 1, 1/2)
-    ['a_es_guitarrista', 2],       // Guitarrista (custo 2, 1/2)
-    ['a_es_bailaor', 3],           // Bailaor de Farruca (custo 2, 2/2)
+    ['a_es_palmero', 3],           // Palmero (custo 1, 2/3)
+    ['a_es_guitarrista', 2],       // Guitarrista (custo 1, 2/2)
+    ['a_es_bailaor', 3],           // Bailaor de Farruca (custo 2, 3/3)
     ['a_es_sancho', 3],            // Sancho Pança (custo 2, 1/3)
     ['a_es_cantaor', 2],           // Cantaor (custo 3, 2/2)
-    ['a_es_toureiro', 2],          // Toureiro (custo 4, 3/3)
+    ['a_es_toureiro', 2],          // Toureiro (custo 3, 4/4)
     ['a_es_quixote', 1],           // Dom Quixote (custo 4, 3/4)
     ['a_es_touro', 2],             // Touro Bravo (custo 5, 5/4)
     ['a_es_cid', 1],               // El Cid (custo 6, 5/5)
@@ -95,19 +95,19 @@ AR_SAGAS.palos = {
 };
 
 /* ═════════════════════ Unidades ═════════════════════ */
-arUnidade({ id: 'a_es_palmero', nome: 'Palmero', nacao: 'ES', custo: 1, atk: 1, vida: 2, icone: '👏', arte: 'a_es_palmero',
+arUnidade({ id: 'a_es_palmero', nome: 'Palmero', nacao: 'ES', custo: 1, atk: 2, vida: 3, icone: '👏', arte: 'a_es_palmero',
   texto: 'Quando você usa uma Tática, ganha +1/+0 nesta rodada.',
   ouvir(u, tipo, d) { if (tipo === 'tatica' && d.p.i === u.dono) AR.buff(u, 1, 0, true); } });
-arUnidade({ id: 'a_es_guitarrista', nome: 'Guitarrista', nacao: 'ES', custo: 2, atk: 1, vida: 2, icone: '🎸', arte: 'a_es_guitarrista',
+arUnidade({ id: 'a_es_guitarrista', nome: 'Guitarrista', nacao: 'ES', custo: 1, atk: 2, vida: 2, icone: '🎸', arte: 'a_es_guitarrista',
   texto: 'Grito de Guerra: busque no deck um Palo que você ainda não tocou.',
   grito: u => { const p = AR.dono(u); AR.buscar(p, d => d.palo && !(p.saga && p.saga.feitos.has(d.palo))); } });
-arUnidade({ id: 'a_es_bailaor', nome: 'Bailaor de Farruca', nacao: 'ES', custo: 2, atk: 2, vida: 2, kw: ['rapido'], icone: '🕺', arte: 'a_es_bailaor' });
+arUnidade({ id: 'a_es_bailaor', nome: 'Bailaor de Farruca', nacao: 'ES', custo: 2, atk: 3, vida: 3, kw: ['rapido'], icone: '🕺', arte: 'a_es_bailaor' });
 arUnidade({ id: 'a_es_sancho', nome: 'Sancho Pança', nacao: 'ES', custo: 2, atk: 1, vida: 3, icone: '🫏', arte: 'a_es_sancho',
   texto: 'Grito de Guerra: outro aliado ganha Barreira nesta rodada.', alvo: { quem: 'aliado', outro: true, opcional: true }, grito: (u, alvo) => AR.darKw(alvo, 'barreira', true) });
 arUnidade({ id: 'a_es_cantaor', nome: 'Cantaor', nacao: 'ES', custo: 3, atk: 2, vida: 2, icone: '🎤', arte: 'a_es_cantaor',
   texto: 'Grito de Guerra: cause 1 de dano a um inimigo (2 se você já tocou 3 Palos).', alvo: { quem: 'inimigo', opcional: true },
   grito: (u, alvo) => AR.dano(alvo, palosTocados(AR.dono(u)) >= 3 ? 2 : 1, u) });
-arUnidade({ id: 'a_es_toureiro', nome: 'Toureiro', nacao: 'ES', custo: 4, atk: 3, vida: 3, kw: ['desafio', 'barreira'], icone: '🧣', arte: 'a_es_toureiro' });
+arUnidade({ id: 'a_es_toureiro', nome: 'Toureiro', nacao: 'ES', custo: 3, atk: 4, vida: 4, kw: ['desafio', 'barreira'], icone: '🧣', arte: 'a_es_toureiro' });
 arUnidade({ id: 'a_es_touro', nome: 'Touro Bravo', nacao: 'ES', custo: 5, atk: 5, vida: 4, kw: ['esmagar', 'imprudente'], icone: '🐂', arte: 'a_es_touro' });
 
 /* ═════════════════════ Táticas ═════════════════════ */

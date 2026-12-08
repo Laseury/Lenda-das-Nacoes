@@ -40,32 +40,32 @@ AR_DECKS.pe = {
   /* As 40 cartas dos mortais: ['id da carta', cópias]. A soma das cópias tem que dar 40. */
   cartas: [
     /* Unidades */
-    ['a_pe_chasqui', 3],            // Chasqui (custo 1, 1/2)
+    ['a_pe_chasqui', 3],            // Chasqui (custo 2, 1/2)
     ['a_pe_lhama', 3],              // Lhama de Carga (custo 1, 1/3)
     ['a_pe_campones', 3],           // Camponês dos Terraços (custo 2, 2/3)
-    ['a_pe_quipu', 3],              // Tecelã de Quipu (custo 2, 1/3)
+    ['a_pe_quipu', 3],              // Tecelã de Quipu (custo 3, 1/3)
     ['a_pe_guerreiro', 3],          // Guerreiro do Sol (custo 3, 3/3)
     ['a_pe_condor', 2],             // Condor dos Andes (custo 3, 3/2)
     ['a_pe_manco', 1],              // Manco Cápac (custo 3, 3/3)
     ['a_pe_ocllo', 1],              // Mama Ocllo (custo 3, 2/4)
-    ['a_pe_guardiao', 3],           // Guardião de Machu Picchu (custo 4, 3/6)
-    ['a_pe_puma', 2],               // Puma Sagrado (custo 4, 4/4)
+    ['a_pe_guardiao', 3],           // Guardião de Machu Picchu (custo 5, 3/5)
+    ['a_pe_puma', 2],               // Puma Sagrado (custo 5, 4/3)
     ['a_pe_muralha', 3],            // Muralha de Sacsayhuamán (custo 5, 2/8)
     /* Táticas */
-    ['a_pe_intihuatana', 2],        // Intihuatana (custo 1)
-    ['a_pe_oferenda', 3],           // Oferenda ao Sol (custo 2)
+    ['a_pe_intihuatana', 2],        // Intihuatana (custo 2)
+    ['a_pe_oferenda', 3],           // Oferenda ao Sol (custo 4)
     ['a_pe_estrada', 2],            // Qhapaq Ñan (custo 3)
     ['a_pe_intiraymi', 2],          // Inti Raymi (custo 4)
     /* Segredos */
     ['a_pe_neblina', 2],            // Neblina dos Andes (custo 3)
     /* Contínuas */
-    ['a_pe_terracos', 2],           // Terraços de Moray (custo 3)
+    ['a_pe_terracos', 2],           // Terraços de Moray (custo 5)
   ],
   /* O PANTEÃO: no Pachakuti, o resto do deck é trocado por estas cartas (não contam nas 40). */
   panteao: [
-    ['a_pe_inti', 1],               // Inti, o Sol (custo 5, 9/9)
-    ['a_pe_viracocha', 1],          // Viracocha, o Criador (custo 6, 8/8)
-    ['a_pe_pachamama', 1],          // Pachamama (custo 4, 6/10)
+    ['a_pe_inti', 1],               // Inti, o Sol (custo 7, 7/8)
+    ['a_pe_viracocha', 1],          // Viracocha, o Criador (custo 8, 7/7)
+    ['a_pe_pachamama', 1],          // Pachamama (custo 6, 5/8)
     ['a_pe_quilla', 1],             // Mama Quilla, a Lua (custo 3, 5/6)
     ['a_pe_supay', 1],              // Supay, Senhor do Mundo de Baixo (custo 4, 6/6)
     ['a_pe_illapa', 2],             // Illapa, Senhor do Trovão (custo 3, 6/4)
@@ -107,28 +107,28 @@ AR_SAGAS.pachakuti = {
 };
 
 /* ═════════════════════ Unidades (os mortais) ═════════════════════ */
-arUnidade({ id: 'a_pe_chasqui', nome: 'Chasqui', nacao: 'PE', custo: 1, atk: 1, vida: 2, kw: ['elusivo'], icone: '🏃', arte: 'a_pe_chasqui',
+arUnidade({ id: 'a_pe_chasqui', nome: 'Chasqui', nacao: 'PE', custo: 2, atk: 1, vida: 2, kw: ['elusivo'], icone: '🏃', arte: 'a_pe_chasqui',
   texto: 'Grito de Guerra: acelere o Sol 1.', grito: acelerarF(1) });
 arUnidade({ id: 'a_pe_lhama', nome: 'Lhama de Carga', nacao: 'PE', custo: 1, atk: 1, vida: 3, icone: '🦙', arte: 'a_pe_lhama',
   texto: 'Último Suspiro: compre 1 carta.', ultimo: u => AR.comprar(AR.dono(u), 1) });
 arUnidade({ id: 'a_pe_campones', nome: 'Camponês dos Terraços', nacao: 'PE', custo: 2, atk: 2, vida: 3, icone: '🌽', arte: 'a_pe_campones',
   texto: 'Grito de Guerra: cure 2 da sua Capital.', grito: AR_F.curar(2) });
-arUnidade({ id: 'a_pe_quipu', nome: 'Tecelã de Quipu', nacao: 'PE', custo: 2, atk: 1, vida: 3, icone: '🧶', arte: 'a_pe_quipu',
+arUnidade({ id: 'a_pe_quipu', nome: 'Tecelã de Quipu', nacao: 'PE', custo: 3, atk: 1, vida: 3, icone: '🧶', arte: 'a_pe_quipu',
   texto: 'Grito de Guerra: acelere o Sol 1.', grito: acelerarF(1) });
 arUnidade({ id: 'a_pe_guerreiro', nome: 'Guerreiro do Sol', nacao: 'PE', custo: 3, atk: 3, vida: 3, icone: '⚔️', arte: 'a_pe_guerreiro',
   texto: 'Último Suspiro: acelere o Sol 2 (ele se oferece ao Sol).', ultimo: u => AR.acelerarSol(AR.dono(u), 2) });
 arUnidade({ id: 'a_pe_condor', nome: 'Condor dos Andes', nacao: 'PE', custo: 3, atk: 3, vida: 2, kw: ['elusivo'], icone: '🦅', arte: 'a_pe_condor',
   texto: 'Grito de Guerra: acelere o Sol 1.', grito: acelerarF(1) });
-arUnidade({ id: 'a_pe_guardiao', nome: 'Guardião de Machu Picchu', nacao: 'PE', custo: 4, atk: 3, vida: 6, kw: ['vigia'], icone: '🛡️', arte: 'a_pe_guardiao' });
-arUnidade({ id: 'a_pe_puma', nome: 'Puma Sagrado', nacao: 'PE', custo: 4, atk: 4, vida: 4, kw: ['desafio'], icone: '🐆', arte: 'a_pe_puma',
+arUnidade({ id: 'a_pe_guardiao', nome: 'Guardião de Machu Picchu', nacao: 'PE', custo: 5, atk: 3, vida: 5, kw: ['vigia'], icone: '🛡️', arte: 'a_pe_guardiao' });
+arUnidade({ id: 'a_pe_puma', nome: 'Puma Sagrado', nacao: 'PE', custo: 5, atk: 4, vida: 3, kw: ['desafio'], icone: '🐆', arte: 'a_pe_puma',
   texto: 'Quando derruba um inimigo, acelere o Sol 2.', ouvir: (u, tipo, d) => { if (tipo === 'combate' && AR.noCampo(u) && d.pares.some(x => (x.a === u && x.b && x.bMorre) || (x.b === u && x.aMorre))) AR.acelerarSol(AR.dono(u), 2); } });
 arUnidade({ id: 'a_pe_muralha', nome: 'Muralha de Sacsayhuamán', nacao: 'PE', custo: 5, atk: 2, vida: 8, kw: ['robusto', 'vigia'], icone: '🧱', arte: 'a_pe_muralha',
   texto: 'Grito de Guerra: cure 3 da sua Capital.', grito: AR_F.curar(3) });
 
 /* ═════════════════════ Táticas (os mortais) ═════════════════════ */
-arTatica({ id: 'a_pe_intihuatana', nome: 'Intihuatana', nacao: 'PE', custo: 1, velocidade: 'rapida', icone: '🪨', arte: 'a_pe_intihuatana',
+arTatica({ id: 'a_pe_intihuatana', nome: 'Intihuatana', nacao: 'PE', custo: 2, velocidade: 'rapida', icone: '🪨', arte: 'a_pe_intihuatana',
   texto: 'A pedra que amarra o Sol: acelere o Sol 1 e compre 1 carta.', efeito: u => { const p = AR.dono(u); AR.acelerarSol(p, 1); AR.comprar(p, 1); } });
-arTatica({ id: 'a_pe_oferenda', nome: 'Oferenda ao Sol', nacao: 'PE', custo: 2, velocidade: 'lenta', icone: '🌞', arte: 'a_pe_oferenda',
+arTatica({ id: 'a_pe_oferenda', nome: 'Oferenda ao Sol', nacao: 'PE', custo: 4, velocidade: 'lenta', icone: '🌞', arte: 'a_pe_oferenda',
   texto: 'Acelere o Sol 2 e compre 1 carta.', efeito: u => { const p = AR.dono(u); AR.acelerarSol(p, 2); AR.comprar(p, 1); } });
 arTatica({ id: 'a_pe_estrada', nome: 'Qhapaq Ñan', nacao: 'PE', custo: 3, velocidade: 'lenta', icone: '🛤️', arte: 'a_pe_estrada',
   texto: 'Compre 2 cartas.', efeito: AR_F.comprar(2) });
@@ -141,16 +141,16 @@ arSegredo({ id: 'a_pe_neblina', nome: 'Neblina dos Andes', nacao: 'PE', custo: 3
   efeito: p => { const G = AR.estado(); const x = G.combate && maisForte(G.combate.pares.map(y => y.a)); if (x) AR.atordoar(x); AR.acelerarSol(p, 2); } });
 
 /* ═════════════════════ Contínuas ═════════════════════ */
-arContinua({ id: 'a_pe_terracos', nome: 'Terraços de Moray', nacao: 'PE', custo: 3, icone: '🌱', arte: 'a_pe_terracos',
+arContinua({ id: 'a_pe_terracos', nome: 'Terraços de Moray', nacao: 'PE', custo: 5, icone: '🌱', arte: 'a_pe_terracos',
   texto: 'Contínua. No início de cada rodada, cure 1 da sua Capital e acelere o Sol 1.',
   ouvir(k, p, tipo) { if (tipo === 'rodada') { AR.curarCapital(p, 1); AR.acelerarSol(p, 1); } } });
 
 /* ═════════════════════ O PANTEÃO (cartas dos deuses: só entram no deck no Pachakuti) ═════════════════════ */
-arUnidade({ id: 'a_pe_inti', nome: 'Inti, o Sol', nacao: 'PE', custo: 5, atk: 9, vida: 9, kw: ['lenda', 'esmagar'], icone: '☀️', arte: 'a_pe_inti', deus: true,
+arUnidade({ id: 'a_pe_inti', nome: 'Inti, o Sol', nacao: 'PE', custo: 7, atk: 7, vida: 8, kw: ['lenda', 'esmagar'], icone: '☀️', arte: 'a_pe_inti', deus: true,
   texto: 'Deus. Grito de Guerra: cause 3 de dano a todos os inimigos.', grito: u => { for (const a of AR.inimigos(AR.dono(u))) AR.dano(a, 3, u); } });
-arUnidade({ id: 'a_pe_viracocha', nome: 'Viracocha, o Criador', nacao: 'PE', custo: 6, atk: 8, vida: 8, kw: ['lenda', 'elusivo'], icone: '🌊', arte: 'a_pe_viracocha', deus: true,
+arUnidade({ id: 'a_pe_viracocha', nome: 'Viracocha, o Criador', nacao: 'PE', custo: 8, atk: 7, vida: 7, kw: ['lenda', 'elusivo'], icone: '🌊', arte: 'a_pe_viracocha', deus: true,
   texto: 'Deus. Grito de Guerra: seus outros aliados ganham +3/+3.', grito: u => { for (const a of AR.aliados(AR.dono(u))) if (a !== u) AR.buff(a, 3, 3, false); } });
-arUnidade({ id: 'a_pe_pachamama', nome: 'Pachamama', nacao: 'PE', custo: 4, atk: 6, vida: 10, kw: ['lenda', 'regenera'], icone: '🌄', arte: 'a_pe_pachamama', deus: true,
+arUnidade({ id: 'a_pe_pachamama', nome: 'Pachamama', nacao: 'PE', custo: 6, atk: 5, vida: 8, kw: ['lenda', 'regenera'], icone: '🌄', arte: 'a_pe_pachamama', deus: true,
   texto: 'Deus. Grito de Guerra: cure 8 da sua Capital.', grito: AR_F.curar(8) });
 arUnidade({ id: 'a_pe_quilla', nome: 'Mama Quilla, a Lua', nacao: 'PE', custo: 3, atk: 5, vida: 6, kw: ['lenda', 'barreira'], icone: '🌙', arte: 'a_pe_quilla', deus: true,
   texto: 'Deus. Grito de Guerra: Atordoe todos os inimigos.', grito: u => { for (const a of AR.inimigos(AR.dono(u))) AR.atordoar(a); } });

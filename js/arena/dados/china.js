@@ -57,21 +57,21 @@ AR_DECKS.cn = {
   cartas: [
     /* Unidades */
     ['a_cn_rato', 2],              // Rato Astuto (custo 1, 1/1)
-    ['a_cn_coelho', 2],            // Coelho de Jade (custo 2, 2/2)
-    ['a_cn_galo', 2],              // Galo da Aurora (custo 2, 1/3)
-    ['a_cn_cao', 2],               // Cão Guardião (custo 2, 2/3)
-    ['a_cn_cabra', 2],             // Cabra da Montanha (custo 2, 1/4)
+    ['a_cn_coelho', 2],            // Coelho de Jade (custo 2, 1/2)
+    ['a_cn_galo', 2],              // Galo da Aurora (custo 3, 1/3)
+    ['a_cn_cao', 2],               // Cão Guardião (custo 3, 2/3)
+    ['a_cn_cabra', 2],             // Cabra da Montanha (custo 3, 1/4)
     ['a_cn_porco', 2],             // Porco da Fortuna (custo 3, 2/4)
     ['a_cn_serpente', 2],          // Serpente Esmeralda (custo 3, 2/3)
-    ['a_cn_cavalo', 2],            // Cavalo de Fogo (custo 3, 3/2)
-    ['a_cn_panda', 1],             // Monge Panda (custo 3, 2/5)
+    ['a_cn_cavalo', 2],            // Cavalo de Fogo (custo 4, 3/2)
+    ['a_cn_panda', 1],             // Monge Panda (custo 4, 2/4)
     ['a_cn_tigre', 2],             // Tigre do Trovão (custo 4, 4/4)
     ['a_cn_boi', 2],               // Boi de Bronze (custo 4, 2/5)
     ['a_cn_wukong', 1],            // Sun Wukong (custo 4, 3/4)
     ['a_cn_mulan', 1],             // Hua Mulan (custo 4, 4/4)
-    ['a_cn_dragao', 2],            // Dragão das Nuvens (custo 6, 4/5)
+    ['a_cn_dragao', 2],            // Dragão das Nuvens (custo 7, 4/5)
     /* Táticas */
-    ['a_cn_roda', 2],              // Roda do Zodíaco (custo 1)
+    ['a_cn_roda', 2],              // Roda do Zodíaco (custo 3)
     ['a_cn_leao', 2],              // Dança do Leão (custo 2)
     ['a_cn_fogos', 1],             // Fogos de Artifício (custo 2)
     ['a_cn_anonovo', 2],           // Ano-Novo Lunar (custo 3)
@@ -81,7 +81,7 @@ AR_DECKS.cn = {
     ['a_cn_exercito', 1],          // Exército de Terracota (custo 2)
     ['a_cn_fortaleza', 1],         // A Fortaleza Vazia (custo 3)
     /* Contínuas */
-    ['a_cn_templo', 2],            // Templo do Céu (custo 2)
+    ['a_cn_templo', 2],            // Templo do Céu (custo 4)
     ['a_cn_lanternas', 1],         // Festival das Lanternas (custo 2)
   ],
 };
@@ -128,14 +128,14 @@ AR_SAGAS.zodiaco = {
 /* ═════════════════════ Unidades ═════════════════════ */
 arUnidade({ id: 'a_cn_rato', nome: 'Rato Astuto', nacao: 'CN', custo: 1, atk: 1, vida: 1, kw: ['elusivo'], signo: 'rato', icone: '🐀', arte: 'a_cn_rato',
   bencao: { nome: 'Contas de ouro', texto: 'compre 1 carta.', efeito: u => AR.comprar(AR.dono(u), 1) } });
-arUnidade({ id: 'a_cn_coelho', nome: 'Coelho de Jade', nacao: 'CN', custo: 2, atk: 2, vida: 2, kw: ['rapido'], signo: 'coelho', icone: '🐇', arte: 'a_cn_coelho',
+arUnidade({ id: 'a_cn_coelho', nome: 'Coelho de Jade', nacao: 'CN', custo: 2, atk: 1, vida: 2, kw: ['rapido'], signo: 'coelho', icone: '🐇', arte: 'a_cn_coelho',
   bencao: { nome: 'Elixir da Lua', texto: 'o último aliado que caiu volta para a sua mão.', vale: p => p.mortos.length > 0, efeito: u => { const p = AR.dono(u), id = p.mortos.pop(); if (id) AR.paraMao(p, id); } } });
-arUnidade({ id: 'a_cn_galo', nome: 'Galo da Aurora', nacao: 'CN', custo: 2, atk: 1, vida: 3, kw: ['vigia'], signo: 'galo', icone: '🐓', arte: 'a_cn_galo',
+arUnidade({ id: 'a_cn_galo', nome: 'Galo da Aurora', nacao: 'CN', custo: 3, atk: 1, vida: 3, kw: ['vigia'], signo: 'galo', icone: '🐓', arte: 'a_cn_galo',
   texto: 'Grito de Guerra: busque no deck o Templo do Céu ou a Roda do Zodíaco.', grito: u => { const p = AR.dono(u); AR.buscar(p, d => d.id === 'a_cn_templo' && !p.continuas.some(k => k.id === d.id)) || AR.buscar(p, d => d.id === 'a_cn_roda'); },
   bencao: { nome: 'Canto da aurora', texto: 'seus outros aliados ganham +1/+0 nesta rodada.', vale: p => p.campo.length > 1, efeito: u => { for (const x of AR.aliados(AR.dono(u))) if (x !== u) AR.buff(x, 1, 0, true); } } });
-arUnidade({ id: 'a_cn_cao', nome: 'Cão Guardião', nacao: 'CN', custo: 2, atk: 2, vida: 3, signo: 'cao', icone: '🐕', arte: 'a_cn_cao',
+arUnidade({ id: 'a_cn_cao', nome: 'Cão Guardião', nacao: 'CN', custo: 3, atk: 2, vida: 3, signo: 'cao', icone: '🐕', arte: 'a_cn_cao',
   bencao: { nome: 'Guarda do portão', texto: 'um aliado ganha +0/+1 e Barreira nesta rodada.', alvo: { quem: 'aliado' }, efeito: (u, alvo) => { AR.buff(alvo, 0, 1, false); AR.darKw(alvo, 'barreira', true); } } });
-arUnidade({ id: 'a_cn_cabra', nome: 'Cabra da Montanha', nacao: 'CN', custo: 2, atk: 1, vida: 4, kw: ['regenera'], signo: 'cabra', icone: '🐐', arte: 'a_cn_cabra',
+arUnidade({ id: 'a_cn_cabra', nome: 'Cabra da Montanha', nacao: 'CN', custo: 3, atk: 1, vida: 4, kw: ['regenera'], signo: 'cabra', icone: '🐐', arte: 'a_cn_cabra',
   texto: 'Grito de Guerra: busque no deck um Animal do ano.', grito: u => AR.buscar(AR.dono(u), d => d.signo && d.signo === AR.ano()),
   bencao: { nome: 'Descida da montanha', texto: 'recupere 2 de Influência (até o teto da rodada).', vale: p => p.inf < AR.tetoInf(p), efeito: u => { const p = AR.dono(u); p.inf = Math.min(Math.max(p.inf, AR.tetoInf(p)), p.inf + 2); } } });
 arUnidade({ id: 'a_cn_porco', nome: 'Porco da Fortuna', nacao: 'CN', custo: 3, atk: 2, vida: 4, signo: 'porco', icone: '🐖', arte: 'a_cn_porco',
@@ -144,20 +144,20 @@ arUnidade({ id: 'a_cn_porco', nome: 'Porco da Fortuna', nacao: 'CN', custo: 3, a
 arUnidade({ id: 'a_cn_serpente', nome: 'Serpente Esmeralda', nacao: 'CN', custo: 3, atk: 2, vida: 3, signo: 'serpente', icone: '🐍', arte: 'a_cn_serpente',
   texto: 'Grito de Guerra: um inimigo tem -2 de Ataque nesta rodada.', alvo: { quem: 'inimigo', opcional: true }, grito: (u, alvo) => AR.buff(alvo, -2, 0, true),
   bencao: { nome: 'Feitiço do lago', texto: 'todos os inimigos têm -2 de Ataque nesta rodada.', vale: p => AR.inimigos(p).length > 0, efeito: u => { for (const x of AR.inimigos(AR.dono(u))) AR.buff(x, -2, 0, true); } } });
-arUnidade({ id: 'a_cn_cavalo', nome: 'Cavalo de Fogo', nacao: 'CN', custo: 3, atk: 3, vida: 2, kw: ['rapido'], signo: 'cavalo', icone: '🐎', arte: 'a_cn_cavalo',
+arUnidade({ id: 'a_cn_cavalo', nome: 'Cavalo de Fogo', nacao: 'CN', custo: 4, atk: 3, vida: 2, kw: ['rapido'], signo: 'cavalo', icone: '🐎', arte: 'a_cn_cavalo',
   bencao: { nome: 'Galope das estepes', texto: 'ele ganha +1/+0 e Elusivo nesta rodada.', efeito: u => { AR.buff(u, 1, 0, true); AR.darKw(u, 'elusivo', true); } } });
-arUnidade({ id: 'a_cn_panda', nome: 'Monge Panda', nacao: 'CN', custo: 3, atk: 2, vida: 5, kw: ['vigia'], icone: '🐼', arte: 'a_cn_panda',
+arUnidade({ id: 'a_cn_panda', nome: 'Monge Panda', nacao: 'CN', custo: 4, atk: 2, vida: 4, kw: ['vigia'], icone: '🐼', arte: 'a_cn_panda',
   texto: 'Grito de Guerra: a Roda avança 1 ano.', grito: u => AR.avancarAno(AR.dono(u)) });
 arUnidade({ id: 'a_cn_tigre', nome: 'Tigre do Trovão', nacao: 'CN', custo: 4, atk: 4, vida: 4, kw: ['furia'], signo: 'tigre', icone: '🐅', arte: 'a_cn_tigre',
   bencao: { nome: 'Rugido do general', texto: 'cause 3 de dano a um inimigo.', alvo: { quem: 'inimigo' }, efeito: (u, alvo) => AR.dano(alvo, 3, u) } });
 arUnidade({ id: 'a_cn_boi', nome: 'Boi de Bronze', nacao: 'CN', custo: 4, atk: 2, vida: 5, kw: ['robusto'], signo: 'boi', icone: '🐂', arte: 'a_cn_boi',
   bencao: { nome: 'Colheita farta', texto: 'seus aliados curam todo o dano e ele ganha +1/+1.', efeito: u => { for (const x of AR.aliados(AR.dono(u))) AR.curar(x, 99); AR.buff(u, 1, 1, false); } } });
-arUnidade({ id: 'a_cn_dragao', nome: 'Dragão das Nuvens', nacao: 'CN', custo: 6, atk: 4, vida: 5, kw: ['esmagar'], signo: 'dragao', icone: '🐉', arte: 'a_cn_dragao',
+arUnidade({ id: 'a_cn_dragao', nome: 'Dragão das Nuvens', nacao: 'CN', custo: 7, atk: 4, vida: 5, kw: ['esmagar'], signo: 'dragao', icone: '🐉', arte: 'a_cn_dragao',
   texto: 'Grito de Guerra: gire o dado do Zodíaco (o ano muda por sorteio).', grito: u => AR.girarAno(AR.dono(u)),
   bencao: { nome: 'Fúria celestial', texto: 'cause 2 de dano a todos os inimigos.', vale: p => AR.inimigos(p).length > 0, efeito: u => { for (const x of AR.inimigos(AR.dono(u))) AR.dano(x, 2, u); } } });
 
 /* ═════════════════════ Táticas ═════════════════════ */
-arTatica({ id: 'a_cn_roda', nome: 'Roda do Zodíaco', nacao: 'CN', custo: 1, velocidade: 'rapida', icone: '☯️', arte: 'a_cn_roda',
+arTatica({ id: 'a_cn_roda', nome: 'Roda do Zodíaco', nacao: 'CN', custo: 3, velocidade: 'rapida', icone: '☯️', arte: 'a_cn_roda',
   texto: 'Escolha o Ano: o signo de um Animal seu, em campo ou na mão.', efeito: u => AR.escolherAno(AR.dono(u), 'Roda do Zodíaco: qual ano?') });
 arTatica({ id: 'a_cn_fogos', nome: 'Fogos de Artifício', nacao: 'CN', custo: 2, velocidade: 'rapida', icone: '🎆', arte: 'a_cn_fogos',
   texto: 'Atordoe um inimigo e cause 1 de dano a ele.', alvo: { quem: 'inimigo' }, efeito: (u, alvo) => { AR.atordoar(alvo); AR.dano(alvo, 1, null); } });
@@ -177,7 +177,7 @@ arSegredo({ id: 'a_cn_fortaleza', nome: 'A Fortaleza Vazia', nacao: 'CN', custo:
   texto: 'Quando o rival atacar com mais unidades do que você tem em campo: todos recuam.', efeito: () => AR.recuarMenos(0) });
 
 /* ═════════════════════ Contínuas ═════════════════════ */
-arContinua({ id: 'a_cn_templo', nome: 'Templo do Céu', nacao: 'CN', custo: 2, icone: '⛩️', arte: 'a_cn_templo', escolheAno: true,
+arContinua({ id: 'a_cn_templo', nome: 'Templo do Céu', nacao: 'CN', custo: 4, icone: '⛩️', arte: 'a_cn_templo', escolheAno: true,
   texto: 'Contínua. No começo de cada rodada, em vez de a Roda avançar sozinha, você escolhe o Ano: o signo de um Animal seu (em campo ou na mão) ou o próximo da Roda.' });
 arContinua({ id: 'a_cn_lanternas', nome: 'Festival das Lanternas', nacao: 'CN', custo: 2, icone: '🏮', arte: 'a_cn_lanternas',
   texto: 'Contínua. Seus Animais do ano têm mais +1/+1.', auraAtk: u => AR.doAno(u) ? 1 : 0, auraVida: u => AR.doAno(u) ? 1 : 0 });

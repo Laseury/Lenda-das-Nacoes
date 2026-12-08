@@ -45,14 +45,14 @@ AR_DECKS.rm = {
   /* As 40 cartas: ['id da carta', cópias]. A soma das cópias tem que dar 40. */
   cartas: [
     /* Unidades */
-    ['a_rm_hastatus', 3],           // Hastatus (custo 1, 2/2)
-    ['a_rm_legionario', 3],         // Legionário (custo 2, 3/3)
-    ['a_rm_engenheiro', 2],         // Engenheiro de Aquedutos (custo 2, 1/3)
-    ['a_rm_senador', 3],            // Senador (custo 3, 2/3)
+    ['a_rm_hastatus', 3],           // Hastatus (custo 1, 3/3)
+    ['a_rm_legionario', 3],         // Legionário (custo 2, 4/4)
+    ['a_rm_engenheiro', 2],         // Engenheiro de Aquedutos (custo 1, 2/3)
+    ['a_rm_senador', 3],            // Senador (custo 2, 3/4)
     ['a_rm_frumentario', 2],        // Frumentário (custo 3, 3/2)
     ['a_rm_aquilifero', 2],         // Aquilífero (custo 3, 2/4)
     ['a_rm_espartaco', 1],          // Espártaco (custo 3, 3/2)
-    ['a_rm_centuriao', 3],          // Centurião (custo 4, 4/5)
+    ['a_rm_centuriao', 3],          // Centurião (custo 3, 5/5)
     ['a_rm_cipiao', 1],             // Cipião Africano (custo 4, 4/3)
     ['a_rm_pretoriano', 2],         // Pretoriano (custo 5, 4/7)
     ['a_rm_consul', 1],             // Cônsul (custo 6, 6/6)
@@ -106,19 +106,19 @@ AR_SAGAS.imperio = {
 };
 
 /* ═════════════════════ Unidades ═════════════════════ */
-arUnidade({ id: 'a_rm_hastatus', nome: 'Hastatus', nacao: 'RM', custo: 1, atk: 2, vida: 2, icone: '🗡️', arte: 'a_rm_hastatus',
+arUnidade({ id: 'a_rm_hastatus', nome: 'Hastatus', nacao: 'RM', custo: 1, atk: 3, vida: 3, icone: '🗡️', arte: 'a_rm_hastatus',
   texto: 'Grito de Guerra: se o rival tiver alguma Relíquia, compre 1 carta.', grito: u => { const p = AR.dono(u); if (AR.reliquias(AR.oponente(p))) AR.comprar(p, 1); } });
-arUnidade({ id: 'a_rm_legionario', nome: 'Legionário', nacao: 'RM', custo: 2, atk: 3, vida: 3, icone: '🛡️', arte: 'a_rm_legionario',
+arUnidade({ id: 'a_rm_legionario', nome: 'Legionário', nacao: 'RM', custo: 2, atk: 4, vida: 4, icone: '🛡️', arte: 'a_rm_legionario',
   texto: 'Grito de Guerra: se você tiver outro Legionário, ganha +1/+1 (Testudo).', grito: u => { if (AR.aliados(AR.dono(u)).some(a => a !== u && rmLegionario(a))) AR.buff(u, 1, 1, false); } });
-arUnidade({ id: 'a_rm_engenheiro', nome: 'Engenheiro de Aquedutos', nacao: 'RM', custo: 2, atk: 1, vida: 3, icone: '💧', arte: 'a_rm_engenheiro',
+arUnidade({ id: 'a_rm_engenheiro', nome: 'Engenheiro de Aquedutos', nacao: 'RM', custo: 1, atk: 2, vida: 3, icone: '💧', arte: 'a_rm_engenheiro',
   texto: 'Grito de Guerra: cure 2 da sua Capital. Se você tiver um Espólio em jogo, compre 1 carta.', grito: u => { const p = AR.dono(u); AR.curarCapital(p, 2); if (AR.espolios(p)) AR.comprar(p, 1); } });
-arUnidade({ id: 'a_rm_senador', nome: 'Senador', nacao: 'RM', custo: 3, atk: 2, vida: 3, icone: '📜', arte: 'a_rm_senador',
+arUnidade({ id: 'a_rm_senador', nome: 'Senador', nacao: 'RM', custo: 2, atk: 3, vida: 4, icone: '📜', arte: 'a_rm_senador',
   texto: 'Grito de Guerra: Tributo 2 (tire até 2 de Influência do rival e fique com ela).', grito: u => AR.tributo(AR.dono(u), 2) });
 arUnidade({ id: 'a_rm_frumentario', nome: 'Frumentário', nacao: 'RM', custo: 3, atk: 3, vida: 2, kw: ['elusivo'], icone: '🕵️', arte: 'a_rm_frumentario',
   texto: 'Espião. Grito de Guerra: capture uma Relíquia do rival (Saque). Se ele não tiver, leve 1 carta da mão dele.', grito: u => { const p = AR.dono(u); if (!AR.saquear(p)) AR.levarCativo(p); } });
 arUnidade({ id: 'a_rm_aquilifero', nome: 'Aquilífero', nacao: 'RM', custo: 3, atk: 2, vida: 4, kw: ['vigia'], icone: '🦅', arte: 'a_rm_aquilifero',
   texto: 'Sempre que você capturar algo, ganha +1/+0.', ouvir: (u, tipo, d) => { if (tipo === 'captura' && d.p.i === u.dono && AR.noCampo(u)) AR.buff(u, 1, 0, false); } });
-arUnidade({ id: 'a_rm_centuriao', nome: 'Centurião', nacao: 'RM', custo: 4, atk: 4, vida: 5, icone: '🪖', arte: 'a_rm_centuriao',
+arUnidade({ id: 'a_rm_centuriao', nome: 'Centurião', nacao: 'RM', custo: 3, atk: 5, vida: 5, icone: '🪖', arte: 'a_rm_centuriao',
   texto: 'Grito de Guerra: seus Legionários ganham +1/+1.', grito: u => { for (const a of AR.aliados(AR.dono(u))) if (rmLegionario(a)) AR.buff(a, 1, 1, false); } });
 arUnidade({ id: 'a_rm_pretoriano', nome: 'Pretoriano', nacao: 'RM', custo: 5, atk: 4, vida: 7, kw: ['robusto', 'vigia'], icone: '🔰', arte: 'a_rm_pretoriano',
   texto: 'No início de cada rodada, cure 1 da sua Capital para cada Espólio em jogo.', noInicio: u => { const p = AR.dono(u), n = AR.espolios(p); if (n) AR.curarCapital(p, n); } });
