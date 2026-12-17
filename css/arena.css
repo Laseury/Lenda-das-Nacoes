@@ -1692,3 +1692,12 @@ html { touch-action: manipulation; }
 .ar-compra-anim.minha { top:auto; bottom:14%; }
 @keyframes ar-comprar { 0% {opacity:0;transform:translateX(55%) rotateY(85deg)} 22%,75% {opacity:1;transform:none} 100% {opacity:0;transform:scale(.72)} }
 @media (prefers-reduced-motion:reduce){.ar-compra-anim{animation:none}}
+
+.n-MN { --n1:#992e22; --n2:#ffcf73; --n3:#163958; }
+.n-EG { --n1:#103753; --n2:#f4cf68; --n3:#137773; }
+.ar-carta.n-JP.evolucao-jp {
+  border: 4px double #ffdf83;
+  background-color: #941436;
+  outline: 2px solid #b4133f;
+  outline-offset: -5px;
+}

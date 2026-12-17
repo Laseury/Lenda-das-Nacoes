@@ -29,7 +29,7 @@
  * Animais do ano (d.signo): +1 de Ataque, o 1º de cada rodada custa 1 a menos, e liberam a Bênção (d.bencao, 1 vez por ano: u.bencaoAno).
  * Heróis (AR_HEROIS): até 2 por deck, 3 níveis; ganham XP em campo (1 por rodada e mais com a missão), guardado em p.herois. Caiu: volta ao deck.
  * Gelo (Rússia): u.gelo tira 1 de Vida cada, sem limite. Derrete 1 por rodada. Quem cai por causa do Gelo vira um Estilhaço de Gelo
- * na mão do dono: custo 0; na mão, fere cada unidade que ele invoca; ao ser jogado, fere a Capital dele (o valor soma as quedas da rodada).
+ * na mão do dono: custo 0; fere o próximo personagem jogado e desaparece; ao ser jogado, fere a Capital dele (o valor soma as quedas da rodada).
  * Pangeia: deck para quem todo Evento Mundial é bênção (api.bencao / api.sofre). Precipitar revela o próximo Evento na hora.
  * api.simular(i, fn): roda fn num clone do duelo, visto pelo jogador i (o que ele não vê é sorteado). É o que a IA usa para pensar.
  * Eventos Mundiais: a partir da rodada 3 e a cada 3 rodadas, um Evento muda as regras para os dois até o próximo.
@@ -725,8 +725,7 @@ const AR = (() => {
     fx('entrar', { u, daMao });
     if (api.temLei(api.oponente(p), 'neve') && !u.d.climax) api.gelar(api.oponente(p), u, 1);
     if (p.peste && !u.d.climax) { log(`A Peste atinge ${u.d.nome}.`, 'dano'); api.dano(u, 1, null); }
-    const est = u.d.climax ? 0 : api.estilhacosNaMao(p);
-    if (est) { log(`Os Estilhaços de Gelo na mão de ${p.nome} ferem ${u.d.nome}: ${est} de dano.`, 'dano'); api.dano(u, est, null); }
+    if (daMao) consumirEstilhacos(p, u);
     return u;
   }
   api.invocarFicha = (p, id) => {
@@ -773,8 +772,15 @@ const AR = (() => {
   }
   /* Estilhaço de Gelo: a carta é da mão do dono de quem caiu pelo frio. As quedas da mesma rodada somam numa carta só. */
   const defEstilhaco = n => ({ ...AR_CARTAS.a_ru_lasca, valor: n, nome: `Estilhaço de Gelo (${n})`,
-    texto: `Custo 0. Ao jogar: sua Capital sofre ${n} de dano. Enquanto estiver na sua mão, cada unidade que você invocar sofre ${n} de dano.` });
+    texto: `Custo 0. Ao jogar: sua Capital sofre ${n} de dano. Se jogar um personagem primeiro, ele sofre ${n} de dano e este Estilhaço desaparece.` });
   api.estilhacosNaMao = p => p.mao.reduce((s, c) => s + (c.d.estilhaco ? c.d.valor || 1 : 0), 0);
+  function consumirEstilhacos(p, u) {
+    const dano = api.estilhacosNaMao(p);
+    if (!dano) return;
+    p.mao = p.mao.filter(c => !c.d.estilhaco);
+    log('Estilhaços de Gelo de ' + p.nome + ' se desfazem e causam ' + dano + ' de dano a ' + u.d.nome + '.', 'dano');
+    api.dano(u, dano, null);
+  }
   function darEstilhaco(p) {
     const c = p.mao.find(x => x.d.estilhaco && x.rodadaEstilhaco === G.rodada);
     /* troca por uma carta nova (não muda a antiga: a IA, quando pensa, divide as cartas da mão com o duelo de verdade) */
@@ -951,11 +957,15 @@ const AR = (() => {
       if (!api.podeEvoluir(p, c) || !api.basesEvolucao(p, c).includes(alvo)) return false;
       pagar(p, custo, false);
       p.mao.splice(p.mao.indexOf(c), 1);
-      const antes = alvo.d.nome;
+      const antes = alvo.d.nome, ataqueAntes = api.atk(alvo);
+      // Os modificadores permanecem na unidade. Transfira só o ataque impresso.
+      if (c.d.nacao === 'JP') alvo.permAtk += alvo.d.atk;
       const bonus = somarForma(alvo, c.d);
       alvo.id = c.id; alvo.d = c.d;
       if (bonus) acelerar(alvo, false);
       alvo.dano = 0;
+      if (c.d.nacao === 'JP') log('Evolução de ' + antes + ': ' + ataqueAntes + ' + ' + c.d.atk + ' de ataque. Total em campo: ' + api.atk(alvo) + '.', 'evolucao');
+      consumirEstilhacos(p, alvo);
       log(`${p.nome} evolui ${antes} em ${c.d.nome}.`, 'evolucao');
       fx('evolucao', { u: alvo });
       if (c.d.grito) gritoCom(p, alvo, c.d, alvo2 && api.noCampo(alvo2) ? alvo2 : escolherAlvoGrito(p, alvo));
@@ -1095,7 +1105,7 @@ const AR = (() => {
   /* Investida do Campeão: ataca sozinho mesmo sem o Estandarte. Custa 5 de Influência; na mesma rodada, a seguinte custa 8, depois 11… */
   api.ataqueNormal = p => G.estandarte === p.i && !G.atacou;
   api.custoInvestida = p => 5 + 3 * (p.investidas || 0);
-  api.podeSerAtacante = u => !u.atordoado && !api.dorme(u) && !api.congelada(u) && api.atk(u) > 0 && (api.ataqueNormal(G.jog[u.dono]) || (!!u.d.campeao && G.jog[u.dono].inf >= api.custoInvestida(G.jog[u.dono])));
+  api.podeSerAtacante = u => (!u.d.ataqueAPartir || G.rodada >= u.d.ataqueAPartir) && !u.atordoado && !api.dorme(u) && !api.congelada(u) && api.atk(u) > 0 && (api.ataqueNormal(G.jog[u.dono]) || (!!u.d.campeao && G.jog[u.dono].inf >= api.custoInvestida(G.jog[u.dono])));
   /* Cú Chulainn com o Gelo no máximo dele (2) fica Entorpecido: não Investe sozinho; só ataca com o Estandarte. */
   api.entorpecido = () => false;
   /* Quantas unidades p pode pôr num ataque. */

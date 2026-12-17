@@ -14,7 +14,7 @@ AR_DECKS.jp = {
   resumo: 'Plante camponeses e evolua: Aspirante, Samurai e Xogum. Prove as 5 virtudes do Bushidō (evoluir, vencer duelos, proteger, ter um Samurai, chegar ao Xogum) e o Imperador desce.',
   /* Regras especiais desta nação: aparecem no Como Jogar, na aba da nação. Pode usar <b>negrito</b>. */
   regras: [
-    '⬆ <b>Evolução:</b> jogue a carta de evolução sobre a forma anterior (Camponês → Aspirante → Samurai → Xogum), que precisa estar em campo desde antes desta rodada. A unidade cura, cresce e mantém os bônus. Sem base, dá para jogar direto por um custo maior.',
+    '⬆ <b>Evolução:</b> jogue a carta de evolução sobre a forma anterior (Camponês → Aspirante → Samurai → Xogum), que precisa estar em campo desde antes desta rodada. A unidade cura e soma o ataque da nova carta ao que já tinha em campo. Jogada diretamente, a carta usa apenas seu próprio ataque. Sem base, dá para jogar direto por um custo maior.',
     '🎌 <b>Honra:</b> toda vez que o Japão evolui uma unidade, compra 1 carta.',
     '🏯 <b>Bushidō:</b> a Saga pede as 5 virtudes: evoluir, vencer um duelo de Desafio, uma Barreira anular dano, ter um Samurai e ter o Xogum em campo.',
   ],

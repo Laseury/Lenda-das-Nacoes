@@ -7,7 +7,7 @@
 const AR_IA = (() => {
   const ia = {};
   const fortao = p => Math.max(0, ...p.campo.map(u => AR.atk(u)));
-  const DANO = { a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
+  const DANO = { a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
     a_pt_fado: p => Math.max(1, Math.min(3, p.saudade || 0)),
     a_no_onda: p => Math.max(2, 1 + AR.crescimento(p)) };
   const danoDe = (p, id) => typeof DANO[id] === 'function' ? DANO[id](p) : DANO[id];
@@ -144,6 +144,8 @@ const AR_IA = (() => {
   function valeLenta(p, c) {
     const r = AR.oponente(p);
     switch (c.id) {
+      case 'a_eg_7': return r.campo.length >= 2;
+      case 'a_mn_8': case 'a_mn_9': return AR.ataqueNormal(p) && p.campo.length >= (c.id === 'a_mn_9' ? 2 : 1);
       case 'a_ru_lasca': return querEstilhaco(p);
       case 'a_br_feijoada': case 'a_jp_cha': case 'a_es_fiesta': case 'a_gr_oraculo': return p.mao.length <= 6;
       case 'a_no_hidromel': case 'a_pg_ciclo': case 'a_pg_tremor': case 'a_gl_rota': case 'a_ie_fergus': return p.mao.length <= 7;

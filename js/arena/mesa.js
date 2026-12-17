@@ -32,6 +32,8 @@ const AR_MESA = (() => {
     RM: `<rect width="30" height="21" ${f('--rm-1')}/><rect y="17" width="30" height="4" ${f('--rm-3')}/><path d="M15 4.2c-1 1.3-2.7 1.8-5 1.4 1 1.1 2.2 1.6 3.4 1.6-.9.6-1.4 1.5-1.4 2.6l1.6-.8.4 3.2-1.8 1.4h5.6l-1.8-1.4.4-3.2 1.6.8c0-1.1-.5-2-1.4-2.6 1.2 0 2.4-.5 3.4-1.6-2.3.4-4 0-5-1.4z" ${f('--rm-2')}/>`,
     PE: `<rect width="30" height="21" ${f('--pe-2')}/><rect width="10" height="21" ${f('--pe-1')}/><rect x="20" width="10" height="21" ${f('--pe-1')}/><circle cx="15" cy="10.5" r="3.2" ${f('--pe-3')}/><path d="M15 4.6v1.6M15 14.8v1.6M9.1 10.5h1.6M19.3 10.5h1.6M10.8 6.3l1.1 1.1M18.1 13.6l1.1 1.1M19.2 6.3l-1.1 1.1M11.9 13.6l-1.1 1.1" stroke="var(--pe-3)" stroke-width="1.1" stroke-linecap="round"/>`,
     AU: `<text x="0" y="18" font-size="23">🇦🇺</text>`,
+    MN: '<rect width="30" height="21" fill="#cf243c"/><path fill="#1661ae" d="M10 0h10v21H10z"/><path fill="#ffdc48" d="M2 9h1v8H2zm5 0h1v8H7zm-3 0h2v8H4z"/><circle cx="5" cy="6" r="2" fill="#ffdc48"/>',
+    EG: '<rect width="30" height="21" fill="#fff"/><path fill="#ce152b" d="M0 0h30v7H0z"/><path d="M0 14h30v7H0z"/><path fill="#c49b38" d="M12 9h6l-3 5z"/>',
     MA: `<rect width="30" height="21" fill="#c1272d"/><path d="M15 4.5l3.6 11.3-9.5-7h11.8l-9.5 7z" fill="none" stroke="#006233" stroke-width="1.3"/>`,
     TH: `<rect width="30" height="21" fill="#a51931"/><rect y="3.5" width="30" height="14" fill="#f4f5f8"/><rect y="7" width="30" height="7" fill="#2d2a4a"/>`,
     TR: `<rect width="10" height="21" ${f('--tr-1')}/><rect x="10" width="10" height="21" ${f('--tr-2')}/><rect x="20" width="10" height="21" ${f('--tr-3')}/><path d="M15 8.6c-.8-1.2-2.4-1.7-4.6-1.2 1 .6 1.3 1.5 1 2.4-.9-.5-2-.4-2.6.4 1.6.1 2.9.9 3.5 2.2.8-.9 1.9-1 2.7-.5.8-.5 1.9-.4 2.7.5.6-1.3 1.9-2.1 3.5-2.2-.6-.8-1.7-.9-2.6-.4-.3-.9 0-1.8 1-2.4-2.2-.5-3.8 0-4.6 1.2z" fill="#1b1b22"/>`,
@@ -65,7 +67,7 @@ const AR_MESA = (() => {
   }
   function textoCarta(d) {
     const partes = [];
-    if (d.evolui) partes.push(`<b>Evolução:</b> jogue sobre ${d.evolui.map(id => AR_CARTAS[id].nome).join(' ou ')} (custo ${d.custo}), ou direto por ${d.custoDireto}.`);
+    if (d.evolui) partes.push(`<b>Evolução:</b> jogue sobre ${d.evolui.map(id => AR_CARTAS[id].nome).join(' ou ')} (custo ${d.custo}), ou direto por ${d.custoDireto}.${d.nacao === 'JP' ? ' Sobre a base, soma seu ataque ao dela. Direto, usa o ataque impresso.' : ''}`);
     if (d.tipo === 'equipamento' && G() && G().jog.some(p => p.gaeAsc)) { partes.push(`<b>${esc(d.asc.nome)}.</b> ${esc(d.textoAsc)}`); return partes.join(' '); }
     if (d.texto && !(d.heroi && /^Feito:/.test(d.texto))) partes.push(esc(d.texto).replace(/^(Grito de Guerra|Último Suspiro|Feito|Palo|Clímax|Desperto)[:.]/, '<b>$1:</b>'));
     if (d.climas) {
@@ -114,7 +116,7 @@ const AR_MESA = (() => {
     const ev = u && d.tipo === 'unidade' && G() ? (AR.sofre(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo ruim" title="Inverno Rigoroso">❄️−1⚔</span>' : AR.bencao(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo bom" title="Inverno Rigoroso: bênção de Pangeia">❄️+1❤</span>' : AR.mundo() === 'ventos' && AR.emAtaque(u) ? `<span class="ar-evento-selo bom">🌪️+${AR.bencao(G().jog[u.dono], 'ventos') ? 2 : 1}⚔</span>` : '') : '';
     const est = u ? [u.romanizada ? 'romanizada' : '', u.infectado ? 'infectado' : '', G() && G().pilha.some(it => it.alvo === u && it.p !== u.dono) ? 'mirado' : '', AR.dorme(u) ? 'dorme' : '', u.atordoado ? 'atordoado' : '', AR.congelada(u) ? 'congelada' : '', AR.temKw(u, 'barreira') ? 'com-barreira' : ''].join(' ') : '';
     const selo = prev ? `<span class="ar-prev ${prev}">${prev === 'morre' ? '💀' : '✔'}</span>` : '';
-    return `<div class="ar-carta tam-${tam} n-${d.nacao} k-${d.tipo} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
+    return `<div class="ar-carta tam-${tam} n-${d.nacao} k-${d.tipo} ${d.evolui && d.nacao === 'JP' ? 'evolucao-jp' : ''} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
       ${custo}${u && d.id === "a_ma_caravana" ? `<span class="ar-estrelas">🐪 ${u.etapas || 0}/3</span>` : ""}
       <div class="ar-arte ${foto ? 'com-foto' : ''}">${foto}<span class="ar-icone" aria-hidden="true">${d.icone}</span><span class="ar-tipo">${tipo}</span></div>
       <div class="ar-nome">${esc(d.nome)}</div>
@@ -130,7 +132,7 @@ const AR_MESA = (() => {
   const TERMOS = [
     [/Agit/, '🐙 Agitar', 'o Tentáculo do Kraken cresce +1/+1 (até 12), mesmo antes de entrar em campo, e a Saga dos Nórdicos avança.'],
     [/Gelo|Congel/, '❄️ Gelo', 'cada um tira 1 de Vida, sem limite. Derrete 1 por rodada. Quem cai pelo frio vira um Estilhaço de Gelo na mão do dono.'],
-    [/Estilhaço de Gelo/, '🧊 Estilhaço de Gelo', 'custo 0. Na mão, cada unidade que o dono invocar sofre dano igual ao valor; ao jogar, a Capital dele sofre esse valor.'],
+    [/Estilhaço de Gelo/, '🧊 Estilhaço de Gelo', 'custo 0. O próximo personagem jogado sofre o dano acumulado e os Estilhaços somem. Jogar um Estilhaço causa o dano dele à própria Capital e o consome.'],
     [/Descubr/, '🧭 Descobrir', 'veja 3 cartas da sua nação e escolha 1 para a mão.'],
     [/Atordo/, '💫 Atordoar', 'o inimigo sai do combate e não ataca nem bloqueia nesta rodada.'],
     [/Saudade/, '💧 Saudade', 'Portugal ganha 1 a cada aliado que cai; alimenta o Fado.'],
@@ -346,6 +348,7 @@ const AR_MESA = (() => {
       if (g.pilha.length && !(c.d.tipo === 'tatica' && c.d.velocidade === 'rapida')) toast('Com a Pilha aberta, só entram Táticas ⚡ Rápidas.');
       else if (g.fase === 'janela' && !(c.d.tipo === 'tatica' && c.d.velocidade === 'rapida')) toast('No combate só entram Táticas ⚡ Rápidas.');
       else if (g.fase === 'bloqueio') toast('Primeiro escolha os bloqueios e toque em OK.');
+      else if (c.id === 'a_eg_10' && g.rodada < 10) toast('A Barca Solar de Rá só pode ser usada a partir da rodada 10.');
       else if (c.d.evolui && !AR.podeDireto(p, c) && !AR.podeEvoluir(p, c)) toast(AR.basesEvolucao(p, c).length ? `Falta Influência: evoluir custa ${n}.` : `Sem a forma base em campo (desde a rodada anterior). Direto custa ${c.d.custoDireto}.`);
       else if (n > (c.d.tipo === 'tatica' ? p.inf + p.reserva : p.inf)) toast(`Falta Influência: custa ${n} e você tem ${p.inf}${c.d.tipo === 'tatica' && p.reserva ? ` (+${p.reserva} de Reserva)` : ''}.`);
       else if (c.d.tipo === 'unidade' && p.campo.length >= AR.CAMPO_MAX) toast('Seu banco está cheio (6 unidades).');

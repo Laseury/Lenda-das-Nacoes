@@ -13,17 +13,17 @@ AR_DECKS.ru = {
   inverno: true,
   /* nome e cor no mapa-múndi (o desenho do país fica em js/arena/mapa.js) */
   pais: { nome: 'Rússia', cor: '#a9e4ff' },
-  resumo: 'Ninguém vence o inverno. Cubra os inimigos de Gelo ❄️: cada um tira 1 de Vida, sem limite. Quem cai pelo frio vira um Estilhaço de Gelo na mão do rival, que fere tudo o que ele invocar e a própria Capital dele. Segure a frente com as Matrioscas e o General Inverno marcha.',
+  resumo: 'Ninguém vence o inverno. Cubra os inimigos de Gelo ❄️: cada um tira 1 de Vida, sem limite. Quem cai pelo frio vira um Estilhaço de Gelo na mão do rival, que fere o próximo personagem jogado ou a Capital de quem usar o Estilhaço. Segure a frente com as Matrioscas e o General Inverno marcha.',
   /* Regras especiais desta nação: aparecem no Como Jogar, na aba da nação. Pode usar <b>negrito</b>. */
   regras: [
     '❄️ <b>Gelo:</b> cada Gelo tira 1 de Vida, sem limite. Derrete 1 por rodada. Se a Vida zerar, a unidade cai pelo frio.',
-    '🧊 <b>Estilhaço de Gelo:</b> quem cai pelo frio vira uma carta de custo 0 na mão do dono. Enquanto ela estiver lá, cada unidade que ele invocar sofre dano igual ao valor dos Estilhaços; ao jogá-la, a Capital dele sofre esse valor. As quedas da mesma rodada somam numa carta só (3 quedas = Estilhaço de 3).',
+    '🧊 <b>Estilhaço de Gelo:</b> quem cai pelo frio vira uma carta de custo 0 na mão do dono. Os Estilhaços ferem o próximo personagem jogado pelo dono e desaparecem. Se ele jogar um Estilhaço, sua Capital sofre o valor daquela carta e ela desaparece. As quedas da mesma rodada somam numa carta só (3 quedas = Estilhaço de 3).',
     '🌨 <b>Frio:</b> todo Gelo posto no rival faz a Saga avançar (8, 17, 27, 38 e 50). A Rússia não sofre com o Inverno Rigoroso.',
     '🪆 <b>Matrioscas:</b> ao cair, de dentro sai uma Matriosca menor.',
   ],
   /* Estratégia para quem pega o deck pela primeira vez (botão 🧭 Estratégia na partida). chave = cartas-chave mostradas com a arte. */
   estrategia: {
-    plano: 'Cubra os inimigos de Gelo ❄️: cada Gelo tira 1 de Vida. Quem cai pelo frio vira Estilhaço na mão do rival, que machuca tudo o que ele invocar. Todo Gelo vira Frio para a Saga.',
+    plano: 'Cubra os inimigos de Gelo ❄️: cada Gelo tira 1 de Vida. Quem cai pelo frio vira Estilhaço na mão do rival, que fere o próximo personagem jogado e desaparece. Todo Gelo vira Frio para a Saga.',
     passos: [
       ['Começo (rodadas 1 a 3)', 'Camponês e Domovoi seguram. Snegurochka e Rusalka põem Gelo; o Sopro do Norte (Poder, 2 de Influência) dá 2 de Gelo num inimigo.'],
       ['Meio', 'Ponha Gelo até a Vida zerar: Estilhaçar e Strelets do Kremlin terminam o serviço. Cada queda vira Estilhaço na mão do rival. As Matrioscas voltam menores quando caem.'],
@@ -161,7 +161,7 @@ arUnidade({ id: 'a_ru_general', nome: 'General Inverno', nacao: 'RU', custo: 0, 
 
 /* Estilhaço de Gelo: vai para a mão do RIVAL quando uma unidade dele cai pelo frio. O valor e o texto de cada cópia são do motor. */
 arTatica({ id: 'a_ru_lasca', nome: 'Estilhaço de Gelo', nacao: 'RU', custo: 0, velocidade: 'lenta', icone: '🧊', arte: 'a_ru_estilhaco', ficha: true, estilhaco: true, valor: 1,
-  texto: 'Custo 0. Ao jogar: sua Capital sofre dano igual ao valor. Enquanto estiver na sua mão, cada unidade que você invocar sofre esse dano.',
+  texto: 'Custo 0. Ao jogar: sua Capital sofre dano igual ao valor. Se jogar um personagem primeiro, ele sofre esse dano e o Estilhaço desaparece.',
   efeito: u => AR.danoCapital(AR.estado().jog[u.dono], u.d.valor || 1) });
 
 /* ═════════════════════ Heróis ═════════════════════ */
