@@ -44,6 +44,76 @@ const Som = (() => {
     s.start(a.currentTime + atraso);
   }
 
+  // Tema original por nação. O último trecho acelera quando uma Capital fica em perigo.
+  const trilha = (() => {
+    const escalas=[[0,2,3,7,8,10,12],[0,2,4,7,9,12,14],[0,1,4,5,7,8,12],[0,3,5,7,10,12,15]];
+    const temas={
+      JP:[3,50,660,'05323120'], CN:[1,55,550,'04325431'], TH:[1,50,435,'01243532'], AU:[1,48,680,'03541230'],
+      BR:[1,53,485,'02432134'], IE:[0,50,580,'02365231'], RU:[0,45,760,'36430210'], EG:[2,50,620,'01342310'],
+      MA:[2,48,470,'02341231'], MN:[3,45,505,'03135320'], GR:[0,52,565,'03214632'], TR:[0,43,790,'01365421'],
+      OE:[3,48,615,'03203142'], NO:[0,45,705,'01352431'], PT:[0,50,640,'34563210'], ES:[2,52,505,'02143120'],
+      PE:[3,53,590,'03543210'], RM:[0,48,510,'03053432'], PG:[3,43,730,'02305310']
+    };
+    let tema,base,timer,passo=0,volume=24,tensa=false;
+    try {const v=localStorage.getItem('ln-trilha');if(v!==null && +v>=0 && +v<=100)volume=+v;}catch{}
+    function parar(){
+      clearTimeout(timer);
+      if(!base)return;
+      const antiga=base;
+      antiga.gain.setTargetAtTime(0,ctx.currentTime,.04);
+      setTimeout(()=>antiga.disconnect(),220);
+      base=null;
+    }
+    function nota(midi,dur,ganho,onda){
+      const o=ctx.createOscillator(),env=ctx.createGain(),t=ctx.currentTime;
+      o.type=onda;
+      o.frequency.value=440*2**((midi-69)/12);
+      env.gain.setValueAtTime(.0001,t);
+      env.gain.exponentialRampToValueAtTime(ganho,t+.055);
+      env.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      o.connect(env).connect(base);o.start(t);o.stop(t+dur+.03);
+    }
+    function tocar(){
+      if(!base || !tema)return;
+      const [modo,raiz,tempo,frase]=temas[tema]||temas.PG;
+      const escala=escalas[modo],k=passo%8,compasso=Math.floor(passo/8)%4;
+      const intervalo=tempo*(tensa ? .77 : 1);
+      if(ctx.state==='running'){
+        const baixo=raiz-12+[0,5,3,7][compasso];
+        if(k%4===0){
+          nota(baixo,intervalo*.005,.17,'sine');
+          nota(baixo+7,intervalo*.004,.062,'triangle');
+        }
+        if(k!==7 || tensa)nota(raiz+12+escala[+frase[compasso===2?7-k:k]],intervalo*.0029,.083,'triangle');
+        if(tensa && k%2===0)nota(baixo-5,.29,.19,'sine');
+        passo++;
+      }
+      timer=setTimeout(tocar,intervalo);
+    }
+    function atualizar(){
+      if(!ligado || !volume || !tema || document.hidden)return parar();
+      try{
+        if(!base){
+          const a=audio();if(!a)return;
+          base=a.createGain();base.gain.value=0;base.connect(a.destination);
+          tocar();
+        }
+        base.gain.setTargetAtTime(volume/100,ctx.currentTime,.1);
+      }catch{parar();}
+    }
+    document.addEventListener('visibilitychange',atualizar);
+    window.addEventListener('pagehide',parar);
+    return {get volume(){return volume;}, definir(v){
+      volume=Math.min(100,Math.max(0,Number(v)||0));
+      try{localStorage.setItem('ln-trilha',String(volume));}catch{}
+      atualizar();
+    },tema(id,perigo=false){
+      tensa=perigo;
+      if(tema===id)return;
+      tema=id;passo=0;parar();atualizar();
+    },atualizar};
+  })();
+
   const SONS = {
     clique: a => tom(a, { f: 900, f2: 700, t: 0.05, onda: 'triangle', vol: 0.06 }),
     compra: a => ruido(a, { t: 0.12, vol: 0.12, freq: 3200, q: 0.6, tipo: 'highpass' }),
@@ -65,6 +135,7 @@ const Som = (() => {
   };
 
   return {
+    trilha,
     get ligado() { return ligado; },
     tocar(nome) {
       if (!ligado || !SONS[nome]) return;
@@ -72,6 +143,7 @@ const Som = (() => {
     },
     alternar() {
       ligado = !ligado;
+      trilha.atualizar();
       try { localStorage.setItem('ln-som', ligado ? 'on' : 'off'); } catch (e) { /* armazenamento indisponível */ }
       if (ligado) this.tocar('clique');
       return ligado;

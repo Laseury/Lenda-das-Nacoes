@@ -15,7 +15,7 @@ function arEfeitos(lugar,elUid) {
   indicar();
   const temporarios='.ar-vfx,.ar-flutua,.ar-fantasma,.ar-voo,.ar-estilhaco,.ar-estouro,.ar-projetil,.ar-ciclo-anim';
   document.addEventListener('animationstart',e=>{
-    if(ritmo!==2 || !e.target.closest('#ar-jogo,'+temporarios))return;
+    if(ritmo!==2 || e.target.closest('#ar-cine') || !e.target.closest('#ar-jogo,'+temporarios))return;
     for(const anim of e.target.getAnimations()){
       if(anim.animationName===e.animationName && anim.effect.getTiming().iterations!==Infinity)
         anim.playbackRate=2;

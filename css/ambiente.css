@@ -1,0 +1,86 @@
+/* Os dois territórios e o clima mundial ficam sob as zonas interativas. */
+.ar-terra,#ar-atmosfera {position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate}
+.ar-terra {color:#ffda7c;opacity:.68}
+.ar-terra > b,.ar-terra > i,#ar-atmosfera i {position:absolute;display:block}
+.ar-terra > b {font:26px Georgia,serif;text-shadow:0 0 8px currentColor;left:8%;top:33%;animation:ar-cintila 5s ease-in-out infinite alternate}
+.ar-terra > b:last-child {left:auto;right:8%;top:52%;animation-delay:-3s}
+.ar-terra > i {left:5%;top:0}
+.ar-terra > i+i {left:auto;right:5%;animation-delay:-3.5s}
+.ar-terra.mata i,.ar-terra.opala i,.ar-terra.areia i {
+  width:42%;height:120%;background:linear-gradient(110deg,transparent 32%,#fffcd438 34%,#ffdd8808 46%,transparent 47% 52%,#fff8b937 54%,transparent 61%);
+  animation:ar-deriva 9s ease-in-out infinite alternate
+}
+.ar-terra.opala {color:#82ffe6;filter:hue-rotate(30deg)}
+.ar-terra.opala i {background:conic-gradient(from 15deg at 53% 72%,transparent,#ff71bc5c,transparent,#5efffd6e,transparent)}
+.ar-terra.templo i,.ar-terra.dragao i {width:clamp(13px,2vw,25px);height:32px;top:17%;border-block:4px solid #543219;border-radius:42%;box-shadow:0 0 21px #ff672b;transform-origin:50% -45px;background:radial-gradient(#fff6bc,#ff7932 36%,#ae1712 80%);animation:ar-pende 3.2s ease-in-out infinite alternate}
+.ar-terra.templo i:before,.ar-terra.dragao i:before {content:"";position:absolute;left:50%;bottom:100%;height:80px;border-left:2px solid #2a170b}
+.ar-terra.estepe i,.ar-terra.bazar i {height:43%;width:5%;background:linear-gradient(100deg,#72151d,#f29048,#922521);clip-path:polygon(0 0,100% 0,90% 95%,50% 74%,8% 100%);transform-origin:top;animation:ar-pende 2s ease-in-out infinite alternate}
+.ar-terra.estepe i {height:28%;width:3%;background:linear-gradient(90deg,#123358,#f7ce65,#1d5482)}
+.ar-terra.chama i {height:70%;width:19%;top:40%;background:radial-gradient(ellipse at bottom,#ff9d11,transparent 68%);animation:ar-cintila .9s infinite alternate}
+.ar-terra.ruinas,.ar-terra.neve {color:#acffff}
+.ar-terra.ruinas i,.ar-terra.nuvens i,.ar-terra.neve i,#ar-atmosfera.peste:after {
+  width:90%;height:85%;top:20%;background:radial-gradient(ellipse,#eaf8ff61,transparent 65%);animation:ar-deriva 11s ease-in-out infinite alternate
+}
+.ar-terra.nuvens b {animation:ar-raio 9s infinite}
+#ar-atmosfera i {left:var(--x);top:-10%;width:5px;height:5px;background:#ffdd7d;border-radius:50%;box-shadow:0 0 8px currentColor;animation:ar-precipita var(--dur) linear var(--atraso) infinite}
+#ar-atmosfera.tempestade {background:linear-gradient(#10274466,#16394922)}
+#ar-atmosfera.tempestade i {width:1px;height:42px;background:linear-gradient(transparent,#beefffc4);box-shadow:none}
+#ar-atmosfera.tempestade:before {content:"";position:absolute;inset:0;background:linear-gradient(110deg,#fff,#aeccff 60%,transparent);animation:ar-raio 8s infinite}
+#ar-atmosfera.inverno i {background:white;color:#bbecff}
+#ar-atmosfera.ventos {background:linear-gradient(transparent 62%,#fa4a142e)}
+#ar-atmosfera.ventos i {background:#ff7521;color:#ff9726;animation-direction:reverse}
+#ar-atmosfera.peste:after {content:"";position:absolute;background:radial-gradient(ellipse,#8df13665,transparent 72%)}
+#ar-atmosfera.paz,#ar-atmosfera.ouro {background:radial-gradient(ellipse at top,#ffd47755,transparent 72%)}
+#ar-atmosfera.anoiteceu {background-color:#05113540}
+.ar-luar {position:absolute;right:9%;top:30%;width:clamp(28px,6vw,71px);aspect-ratio:1;border-radius:50%;background:radial-gradient(at 33% 30%,#fff,#b9dfff);box-shadow:0 0 36px #a6ccff;opacity:.82}
+.lua .ar-luar {background:radial-gradient(at 33% 30%,#ffa68e,#df162f);box-shadow:0 0 36px #ff6254}
+#ar-atmosfera.renascimento i {top:auto;bottom:0;width:17px;height:15%;background:linear-gradient(#a7f348,#18753a);border-radius:90% 0;transform-origin:bottom;animation:ar-brota var(--dur) var(--atraso) ease-in-out infinite alternate}
+#ar-atmosfera.festival i:nth-child(odd),#ar-atmosfera.feira i:nth-child(odd){color:#ec88fd;background:currentColor}
+@keyframes ar-precipita {from{transform:translate(4vw,0) rotate(15deg)}to{top:110%;transform:translate(-6vw,0) rotate(15deg)}}
+@keyframes ar-brota {from{transform:scaleY(.2) rotate(-14deg)}to{transform:scaleY(1) rotate(13deg)}}
+@keyframes ar-cintila {from{opacity:.16;transform:scale(.75)}to{opacity:.98;transform:scale(1.12)}}
+@keyframes ar-pende {from{transform:rotate(-9deg) skewX(-4deg)}to{transform:rotate(9deg) skewX(5deg)}}
+@keyframes ar-deriva {from{transform:translateX(-22%);opacity:.42}to{transform:translateX(22%);opacity:.95}}
+@keyframes ar-raio {0%,79%,91%,100%{opacity:0}82%{opacity:.34}}
+#ar-cine.invocacao,#ar-cine.climax {background:radial-gradient(ellipse,#0b253777,#020c18ec);z-index:82}
+#ar-cine .ar-terra {opacity:1}
+#ar-cine .ar-terra b {font-size:clamp(32px,7vw,86px)}
+#ar-cine .ar-chamado {display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px;position:relative;width:min(86vw,580px);height:min(68vh,440px);border-radius:20px;border:2px solid #f1c87b;box-shadow:0 0 65px #edb14c66;background:center/cover;color:#fff;padding:20px;text-shadow:0 2px 8px #000;animation:ar-revelar var(--duracao) both}
+.ar-chamado strong {font:700 clamp(20px,4vw,38px) Georgia,serif;text-align:center}
+.ar-chamado small,.ar-laureis small {text-transform:uppercase;letter-spacing:2px;color:#ffdf95;font:bold 14px var(--f-num)}
+#ar-cine.mostrar,#ar-cine.mostrar .ar-cine-caixa {animation-duration:var(--duracao)}
+#ar-cine .ar-pular {position:absolute;bottom:6%;right:5%;pointer-events:auto;color:#ffe5a7;background:#081921dd;padding:9px 18px;border:1px solid #deb664;border-radius:22px;cursor:pointer}
+#ar-cine[data-classe="Campeão"] .ar-chamado {border:4px double #ffdc8a;box-shadow:0 0 80px #ff933b82,inset 0 0 38px #ffb34a55}
+#ar-cine[data-classe="Campeão"] .ar-chamado:before {content:"♛";position:absolute;top:-23px;background:#241a13;color:#ffda7f;border:2px solid;border-radius:50%;font:32px Georgia;width:48px;line-height:48px}
+#ar-cine.climax[data-nacao=IE]:before {content:"";position:absolute;width:22px;height:90vh;left:50%;background:linear-gradient(90deg,#90132a,#ffe7a0,#a11632);clip-path:polygon(41% 0,60% 0,60% 80%,100% 76%,50% 100%,0 76%,41% 80%);animation:ar-desce 1s both;z-index:2}
+@keyframes ar-desce {0%{transform:translateY(-100%)}62%{transform:none}100%{opacity:0}}
+@keyframes ar-revelar {0%{opacity:0;transform:perspective(700px) rotateY(55deg) scale(.64)}19%,78%{transform:scale(1);opacity:1}100%{transform:scale(1.08);opacity:0}}
+#ar-mix {inset:54px 14px auto auto;margin:0;width:205px;padding:14px;border-radius:15px;border:1px solid #ae884c;background:#081e26;color:#fff;font:600 16px var(--f-num)}
+#ar-mix div,#ar-mix label {display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#ar-volume {width:100%;accent-color:#f1cb78}
+#ar-fim .ar-resultado {padding:0;overflow:hidden;display:flex;flex-direction:column;width:min(94vw,660px);max-width:94vw;max-height:94dvh;border-radius:20px;background:#081921;color:#fffaea}
+.ar-laureis {position:relative;isolation:isolate;flex-shrink:0;padding:clamp(14px,4vh,42px) 18px 15px;text-align:center;background:center 42%/cover;text-shadow:0 2px 6px black}
+.ar-laureis .ar-terra {z-index:-1}
+#ar-fim .ar-laureis h2 {font:700 clamp(24px,5vh,48px) Georgia,serif;color:#ffe3a7;margin:8px 0}
+#ar-fim .derrota h2 {color:#ffb7a8}
+.ar-laureis p {margin:6px auto;max-width:52ch}
+.ar-laureis strong {font:600 14px var(--f-num);color:#e9d4af}
+.ar-balanco {overflow:auto;min-height:0;max-height:49dvh;scrollbar-color:#ba9a5c #081921}
+.ar-balanco table {border-collapse:collapse;width:100%;text-align:center;font:16px var(--f-num);font-variant-numeric:tabular-nums}
+.ar-balanco th,.ar-balanco td {padding:8px 3px}
+.ar-balanco thead {position:sticky;top:0;background:#14313a;color:#ffe2a4}
+.ar-balanco thead small {display:block;color:#c8dce1}
+.ar-balanco tbody th {font-weight:400;color:#d1e3dc}
+.ar-balanco td {font-weight:700;width:24%;color:#fff}
+.ar-balanco tr:nth-child(even){background:#ffffff08}
+#ar-fim .ar-resultado .janela-botoes {margin:0;padding:12px 6px;flex-wrap:wrap;gap:7px;justify-content:center;border-top:1px solid #b18f5a4d}
+@media(max-width:550px),(max-height:540px){
+ .ar-balanco table {font-size:13px}
+ #ar-fim .ar-resultado .btn {font-size:12px;padding:7px}
+ .ar-laureis small {font-size:11px}
+ .ar-laureis p {font-size:13px}
+ #ar-tab #ar-audio {width:25px;height:25px}
+}
+#ar-jogo[data-ritmo="0"] #ar-atmosfera i,#ar-jogo[data-ritmo="0"] #ar-atmosfera.tempestade:before {display:none}
+@media(prefers-reduced-motion:reduce){.ar-terra *,#ar-atmosfera *,#ar-atmosfera:before,#ar-atmosfera:after {animation:none!important}}
+

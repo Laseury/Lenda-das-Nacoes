@@ -203,7 +203,7 @@ const AR_MESA = (() => {
     const luzes = p.saga ? p.saga.d.marcos.filter(m => p.saga.feitos.has(m.id)).map((m, k) => `<span class="ar-palco-luz" style="--k:${k}">${m.icone}</span>`).join('') : '';
     const n = Math.min(20, 4 + cap * 3);
     const parts = Array.from({ length: n }, () => `<span class="ar-part" style="--x:${(Math.random() * 100).toFixed(1)}%;--t:${(5 + Math.random() * 7).toFixed(1)}s;--d:${(-Math.random() * 10).toFixed(1)}s;--s:${(0.6 + Math.random() * 0.9).toFixed(2)}"></span>`).join('');
-    el.innerHTML = `<span class="ar-palco-cena" style="background-image:url('arte/ce_${p.nacao.toLowerCase()}.jpg')"></span>` + luzes + parts;
+    el.innerHTML = `<span class="ar-palco-cena" style="background-image:url('arte/ce_${p.nacao.toLowerCase()}.jpg')"></span>` + ambiente.ornamento(p.nacao) + luzes + parts;
   }
 
   /* O Evento ativo pinta o meio do tabuleiro, por trás de tudo (ew_: panorama; sem ele, a arte da carta desfocada). */
@@ -888,6 +888,8 @@ const AR_MESA = (() => {
     /* o Campeão ganhou um retrato novo */
     for (const u of AR.todas()) if (u.d.artes) { const a = arteDe(u, u.d), k = 'fase' + u.dono; if (E[k] && E[k].g === g && E[k].a !== a) E.marcas.push({ uid: u.uid, cls: 'ar-evolui' }); E[k] = { g, a }; }
     ceu(g);
+    ambiente.clima(g);
+    Som.trilha.tema(E.replay || g.vencedor!==null || (E.assistindo && E.pausa) ? null : eu().nacao,g.jog.some(p=>p.capital<=6));
     rodaAno(g);
     $('#ar-fila-cpu').innerHTML = rv(filaHtml(cpu()));
     $('#ar-fila-eu').innerHTML = filaHtml(eu());
@@ -1180,6 +1182,7 @@ const AR_MESA = (() => {
     E.fantasmas.push({ g, ms });
   }
   function ouvir(tipo, d) {
+    if(!E.replay) ambiente.observar(tipo,d||{},EU,E.assistindo,E.partida);
     if (!E.replay && !E.assistindo) AR_MEMORIA.observar(tipo,d);
     historia(tipo, d);
     if (d && E.partida && !E.replay) efeitos.registrar(tipo,d,E.assistindo || d.publica || d.p?.i===EU);
@@ -1205,7 +1208,10 @@ const AR_MESA = (() => {
     else if (tipo === 'chamado') { if (d.p.i === EU && !E.assistindo) E.banner = { txt: '⭐ Chamado do Herói', sub: `${d.c.d.nome} atende ao chamado`, cls: 'ouro' }; else toast(`${nomeDe(d.p)} chamou um Herói para a mão.`); }
     else if (tipo === 'heroi') { E.cines.push({ tipo: 'heroi', p: d.p, base: d.base, nivel: d.nivel }); E.tremor = 'leve'; }
     else if (tipo === 'atordoar') E.marcas.push({ uid: d.u.uid, cls: 'ar-tonto' });
-    else if (tipo === 'entrar') { E.marcas.push({ uid: d.u.uid, cls: 'ar-entra' }); if (d.u.dono === EU) E.ultimaEntrada = d.u.uid; if (d.u.dono !== EU && !d.u.d.ficha) mostrarJogada({ uid: -1, d: d.u.d, dono: d.u.dono }, d.u.d.climax ? 'Clímax' : 'Jogou', false, true); }
+    else if (tipo === 'entrar') {
+      const destaque=ambiente.invocacao(d.u,G().jog[d.u.dono]);
+      if(destaque) E.cines.push(destaque);
+      E.marcas.push({ uid: d.u.uid, cls: 'ar-entra' }); if (d.u.dono === EU) E.ultimaEntrada = d.u.uid; if (d.u.dono !== EU && !d.u.d.ficha) mostrarJogada({ uid: -1, d: d.u.d, dono: d.u.dono }, d.u.d.climax ? 'Clímax' : 'Jogou', false, true); }
     else if (tipo === 'evolucao') { E.marcas.push({ uid: d.u.uid, cls: 'ar-evolui' }); if (d.u.dono !== EU) mostrarJogada({ uid: -1, d: d.u.d, dono: d.u.dono }, 'Evoluiu em', false, true); }
     else if (tipo === 'tatica') mostrarJogada({ uid: -1, d: d.c.d }, E.assistindo ? `${d.p.nome} usou` : d.p.i === EU ? 'Você usou' : 'Usou', d.p.i === EU);
     else if (tipo === 'sacrificio') { E.sacrUid = d.u.uid; E.banner = { txt: '🔥 Sacrifício', sub: `${d.u.d.nome} dá lugar`, cls: 'pequeno sacrificio' }; }
@@ -1246,24 +1252,34 @@ const AR_MESA = (() => {
     else if (tipo === 'regenera') E.marcas.push({ uid: d.u.uid, cls: 'ar-cura' });
     else if (tipo === 'cura') { E.fx.push({ uid: d.u.uid, txt: `+${d.n}`, cls: 'pos' }); E.marcas.push({ uid: d.u.uid, cls: 'ar-buffado' }); }
     else if (tipo === 'descobrir' && d.p.i !== EU) toast('A CPU está descobrindo uma carta…');
-    else if (tipo === 'fim') setTimeout(fimDeJogo, 1100);
+    else if (tipo === 'fim') {
+      const partida=G();
+      setTimeout(()=>{if(G()===partida && E.partida)fimDeJogo();},efeitos.ritmo?1100/efeitos.ritmo:0);
+    }
   }
   /* Cinemática de Capítulo e de Clímax (uma por vez). */
   function tocarCine() {
     const el = $('#ar-cine');
-    if (!E.cines.length || E.cineAte > Date.now()) return;
+    if (!E.cines.length || E.cineAte > Date.now() || E.leituras.length || G()?.pendente || G()?.vencedor!==null) return;
     const c = E.cines.shift();
     if (c.tipo === 'heroi') {
       const H = AR_HEROIS[c.base], d = AR_CARTAS[H.niveis[c.nivel - 1]], a = H.campeao ? (c.nivel === 3 ? 'a_ie_cu10' : 'a_ie_cu5') : d.arte;
       el.innerHTML = `<div class="ar-cine-caixa ar-cine-heroi com-foto n-${d.nacao}" ${bg(a)}><small>${E.assistindo ? c.p.nome : c.p.i === EU ? 'Seu Herói' : 'Herói da CPU'} · Nível ${c.nivel}</small><strong>${esc(d.nome)}</strong><p class="ar-cine-estrelas">${'★'.repeat(c.nivel)}<i>${'★'.repeat(3 - c.nivel)}</i></p><p>${H.campeao ? esc(H.missoes[c.nivel - 2].split(': ')[1]) : `<b>${d.atk}/${d.vida}</b> ${esc(d.texto || '')}`}${c.nivel === 3 ? ` <b>Assinatura: ${esc(AR_CARTAS[H.assinatura].nome)}</b>` : ''}</p></div>`;
     }
-    const S = c.p.saga.d, deQuem = E.assistindo ? `Saga · ${c.p.nome}` : c.p.i === EU ? 'Sua Saga' : 'Saga da CPU';
-    if (c.tipo !== 'heroi') el.innerHTML = c.tipo === 'climax'
+    const S = c.p.saga?.d, deQuem = E.assistindo ? `Saga · ${esc(c.p.nome)}` : c.p.i === EU ? 'Sua Saga' : 'Saga da CPU';
+    if (c.tipo==='invocacao') el.innerHTML=ambiente.cartaz(c);
+    else if (c.tipo !== 'heroi') el.innerHTML = c.tipo === 'climax'
       ? `<div class="ar-cine-caixa com-foto n-${S.nacao}" ${bg(S.arte)}><span class="ar-cine-ico">${S.icone}</span><small>${deQuem} · Clímax</small><strong>${esc(S.climaxNome)}</strong><p>${esc(S.climaxTexto)}</p></div>`
       : `<div class="ar-cine-caixa com-foto n-${S.nacao}" style="background-image:url('arte/ce_${S.nacao.toLowerCase()}.jpg')"><span class="ar-cine-ico">${c.m.icone}</span><small>${deQuem} · Capítulo ${['I', 'II', 'III', 'IV', 'V'][c.cap - 1]}${c.folego ? ' · Fôlego' : ''}</small><strong>${esc(c.m.nome)}</strong><p><b>Lei:</b> ${esc(c.m.leiTexto)}</p>${c.cap === 3 ? '<p class="ar-cine-extra">✦ O Líder ascende!</p>' : ''}</div>`;
+    if(c.tipo==='climax')el.insertAdjacentHTML('afterbegin',ambiente.ornamento(c.p.nacao));
     el.innerHTML = rv(el.innerHTML);
-    const dur = (c.tipo === 'climax' ? 2800 : c.tipo === 'heroi' ? 2500 : 2100) / Math.max(efeitos.ritmo,E.assistindo ? E.vel : 1);
+    const tempo = c.tipo === 'climax' ? 2800 : c.tipo === 'heroi' || c.classe==='Campeão' ? 2500 : c.classe==='Herói' ? 1450 : 2100;
+    const dur = tempo / Math.max(efeitos.ritmo,E.assistindo ? E.vel : 1);
+    el.insertAdjacentHTML('beforeend','<button class="ar-pular" type="button" data-ar="pular-cine">Pular ▸</button>');
     el.className = `ar-cine ${c.tipo}`;
+    el.dataset.nacao=c.p.nacao;
+    el.dataset.classe=c.classe||'';
+    el.style.setProperty('--duracao',dur+'ms');
     el.hidden = false; void el.offsetWidth; el.classList.add('mostrar');
     E.cineAte = Date.now() + dur;
     clearTimeout(E.timerCine);
@@ -1451,6 +1467,7 @@ const AR_MESA = (() => {
   const arteLider = id => AR_CARTAS[AR_LIDERES[AR_DECKS[id].lider].carta].arte;
   const cena = id => { const arte = 'ce_' + AR_DECKS[id].nacao.toLowerCase(); return `arte/${temFoto(arte) ? arte : 'ce_arena'}.jpg`; };
   const nomePais = id => AR_MAPA.PAISES[id].nome;
+  const ambiente=arAmbiente(esc,nomePais,bandeira,cena);
   /* Com o oponente secreto, nada no mapa nem no painel diz qual deck vem. */
   function painelDeck(id) {
     const D = AR_DECKS[id], L = AR_LIDERES[D.lider], carta = AR_CARTAS[L.carta], S = AR_SAGAS[D.saga];
@@ -1746,7 +1763,7 @@ const AR_MESA = (() => {
     const ids = Object.keys(AR_DECKS).filter(id => id !== E.minha && id !== ultimoSorteio);
     return (ultimoSorteio = ids[Math.floor(Math.random() * ids.length)]);
   }
-  function abrir(nacao) { limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
+  function abrir(nacao) { Som.trilha.tema(null); limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
   function comecar() {
     parar(); AR.encerrar();
     if (E.sala) { comecarSala(); return; }
@@ -1828,11 +1845,16 @@ const AR_MESA = (() => {
     document.body.classList.add('ar-em-jogo');
     window.scrollTo(0, 0);
     AR_MEMORIA.iniciar(decks[EU],opcoes,EU);
+    ambiente.iniciar();
     AR.ouvinte = ouvir;
     $('#ar-jogo').classList.toggle('assistindo', E.assistindo);
     for (const id of ['#ar-palco-0', '#ar-palco-1']) $(id).dataset.k = '';
     AR.iniciar(decks[0], decks[1], opcoes);
     E.partida = true;
+    for(const p of G().jog)for(const u of p.campo)if(u.d.campeao){
+      const chamada=ambiente.invocacao(u,p);
+      if(chamada)E.cines.push(chamada);
+    }
     if (E.assistindo) { E.lerNovas = []; E.leituras = []; } else if (E.lerNovas.length) fecharLeitura(0);
     render();
     proximo();
@@ -1848,12 +1870,12 @@ const AR_MESA = (() => {
   function fimDeJogo() {
     const g = G();
     if (!g || g.vencedor === null || E.replay) return;
+    limparEfeitos();
     gravar(g);
     if (g.vencedor === -1) { $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela"><h2>Duelo interrompido</h2><p class="janela-texto">${esc(g.motivo)}</p><div class="janela-botoes"><button class="btn primario" data-ar="menu-arena">Voltar ao mapa</button></div></div>`; $('#ar-fim').hidden = false; return; }
     const venci = E.assistindo || g.vencedor === EU;
     const tit = E.assistindo ? `🏆 ${g.jog[g.vencedor].nome} venceu: ${AR_DECKS[g.jog[g.vencedor].deckId].nome}` : venci ? '🏆 Vitória!' : 'Derrota';
-    $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela ${venci ? 'vitoria' : 'derrota'}"><h2>${esc(tit)}</h2><p class="janela-texto">${esc(g.motivo)}</p>
-      <p class="janela-sub">Rodadas: ${g.rodada}.</p>
+    $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela ar-resultado ${venci ? 'vitoria' : 'derrota'}">${ambiente.resumo(g,EU,tit)}
       <div class="janela-botoes"><button class="btn" data-ar="menu-arena">Voltar ao mapa</button>${E.quadros && E.quadros.length > 1 ? '<button class="btn" data-ar="replay">🎬 Replay</button>' : ''}<button class="btn primario" data-ar="revanche">${E.assistindo ? 'Assistir de novo' : emOnline() ? (ON.papel === 'anfitriao' ? 'Revanche' : 'Esperar revanche') : 'Jogar de novo'}</button></div></div>`;
     $('#ar-fim').hidden = false;
   }
@@ -1925,7 +1947,7 @@ const AR_MESA = (() => {
       const abaA = e.target.closest('[data-aba-ajuda]');
       if (abaA) { abrirAjuda(abaA.dataset.abaAjuda); return; }
       if (e.target.closest('[data-ar="regras"], [data-ar="ajuda"]') || e.target.id === 'ar-ajuda') { const a = $('#ar-ajuda'); if (a.hidden) abrirAjuda(); else a.hidden = true; return; }
-      if (e.target.closest('[data-ir]')) { if (ON.sala) sairSala(''); parar(); AR.encerrar(); document.body.classList.remove('ar-em-jogo'); return; }
+      if (e.target.closest('[data-ir]')) { if (ON.sala) sairSala(''); Som.trilha.tema(null); limparEfeitos(); E.partida=false; parar(); AR.encerrar(); document.body.classList.remove('ar-em-jogo'); return; }
       if (document.body.dataset.tela !== 'arena') return;
       const fo = e.target.closest('#ar-foco');
       if (fo) {
@@ -1989,6 +2011,12 @@ const AR_MESA = (() => {
         if (k === 'modo') { E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
         if (k === 'lado') { E.lado = b.dataset.v; renderInicio(); return; }
         if (k === 'nivel') { E.nivel = b.dataset.v; lembrar(); renderInicio(); return; }
+        if (k === 'pular-cine') {
+          clearTimeout(E.timerCine); E.cineAte=0; E.cines=[];
+          $('#ar-cine').hidden=true;
+          if (G()?.jog[G().vez]?.ia) proximo();
+          return;
+        }
         if (k === 'ritmo') { limparEfeitos(); efeitos.alternar(); return; }
         if (k === 'vel') { E.vel = +b.dataset.vel; render(); proximo(); return; }
         if (k === 'sair') { if (emOnline() && G().vencedor === null && AR.rede) AR.rede.enviar({ sair: true }); if (G() && G().vencedor === null && !E.assistindo) AR.desistir(eu()); parar(); AR.encerrar(); $('#ar-fim').hidden = true; abrir(); return; }
