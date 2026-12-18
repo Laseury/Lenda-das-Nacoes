@@ -6,19 +6,31 @@
  * O efeito de cada um está no motor (js/arena/motor.js); aqui ficam o nome, o ícone e o texto. */
 const AR_MUNDO = {
   tempestade: { id: 'tempestade', nome: 'Tempestade no Atlântico', icone: '⛈️', texto: 'Ninguém tem Elusivo e as Táticas custam 1 a mais.' },
-  eclipse: { id: 'eclipse', nome: 'Eclipse', icone: '🌑', texto: 'Os dois compram 5 cartas e depois descartam 3. Enquanto durar, é Noite.' },
-  feira: { id: 'feira', nome: 'Grande Feira', icone: '🎪', texto: 'No começo de cada rodada, os dois compram 1 carta a mais.' },
-  inverno: { id: 'inverno', nome: 'Inverno Rigoroso', icone: '❄️', texto: 'Todas as unidades têm -1 de Ataque. Quem ficar com 0 de Ataque é destruído.' },
+  eclipse: { id: 'eclipse', nome: 'Eclipse', icone: '🌑', texto: 'Os dois compram até 3 cartas e devolvem 2 ao deck. Enquanto durar, é Noite.' },
+  feira: { id: 'feira', nome: 'Grande Feira', icone: '🎪', texto: 'No começo de cada rodada, os dois compram 1 carta a mais. Cada jogador pode renovar uma oferta do Mercado gratuitamente por rodada.' },
+  inverno: { id: 'inverno', nome: 'Inverno Rigoroso', icone: '❄️', texto: 'Todas as unidades têm -1 de Ataque. Com 0 de Ataque, continuam no campo e podem defender, mas não atacar.' },
   lua: { id: 'lua', nome: 'Lua de Sangue', icone: '🩸', texto: 'Todas as unidades têm Fúria: quem derruba em combate e sobrevive ganha +1/+1.' },
-  ouro: { id: 'ouro', nome: 'Era de Ouro', icone: '👑', texto: 'Os dois começam cada rodada com +1 de Influência, que pode passar do limite de 10. Some quando o evento acaba.' },
+  ouro: { id: 'ouro', nome: 'Era de Ouro', icone: '👑', texto: 'Em vez da compra normal de cada rodada, escolha uma carta do seu deck para a mão.' },
   peste: { id: 'peste', nome: 'Peste', icone: '☠️', texto: 'Contágio: no começo de cada rodada, a unidade mais forte de cada jogador pega a Peste 🦠. A infectada sofre 1 de dano no fim da rodada e passa a Peste para quem lutar com ela. Qualquer cura a salva. Se uma infectada cair, a Capital do dono sofre 1 de dano.' },
-  paz: { id: 'paz', nome: 'Paz Armada', icone: '🕊️', texto: 'Só 2 unidades podem atacar por vez (as mais fortes).' },
-  ventos: { id: 'ventos', nome: 'Ventos de Guerra', icone: '🌪️', texto: 'Unidades que atacam ganham +1 de Ataque.' },
-  renascimento: { id: 'renascimento', nome: 'Renascimento', icone: '🌱', texto: 'Na 1ª vez em cada rodada que um aliado seu cair, compre 1 carta.' },
+  paz: { id: 'paz', nome: 'Paz Armada', icone: '🕊️', texto: 'Até 3 atacantes por combate. Cada defensor recebe 1 de Vida temporária durante o combate.' },
+  ventos: { id: 'ventos', nome: 'Ventos de Guerra', icone: '🌪️', texto: 'Os dois primeiros atacantes recebem +1 de Ataque durante o combate.' },
+  renascimento: { id: 'renascimento', nome: 'Renascimento', icone: '🌱', texto: 'Na 1ª vez em cada rodada que um aliado seu que não seja ficha cair, compre 1 carta.' },
+  torneio: {id:'torneio',nome:'Torneio dos Campeões',icone:'⚔️',arte:'ce_th',texto:'Ao atacar sozinho, ganhe +2/+2 durante o combate. Se derrotar o defensor e sobreviver, compre 1 carta, uma vez por rodada.'},
+  conhecimento: {id:'conhecimento',nome:'Era do Conhecimento',icone:'📚',arte:'ce_gr',texto:'Na compra da rodada, escolha 1 das 3 cartas do topo. As outras vão ao fundo do deck.'},
+  revolta: {id:'revolta',nome:'Revolta dos Mortos',icone:'👻',arte:'ce_tr',texto:'Ao iniciar a rodada com espaço, cada jogador ressuscita uma unidade aleatória do cemitério com 1 de Vida. Ao cair de novo, ela é banida.'},
+  reis: {id:'reis',nome:'Ascensão dos Reis',icone:'👑',arte:'ce_rm',texto:'Cada jogador pode usar o Poder do Líder duas vezes por rodada, pagando o custo de cada uso.'},
+  convergencia: {id:'convergencia',nome:'Convergência das Nações',icone:'💫',arte:'ce_arena',texto:'Ao revelar, cada jogador escolhe uma entre três cartas de outras nações e recebe uma cópia na mão.'},
+  despertar: {id:'despertar',nome:'Despertar das Lendas',icone:'🐉',arte:'ce_cn',texto:'Ao revelar, cada jogador busca uma unidade com Lenda no deck. Ela custa 2 a menos enquanto durar este evento.'},
   festival: { id: 'festival', nome: 'Festival das Nações', icone: '🎆', texto: 'Ao usar o Poder do Líder, compre 2 cartas e devolva 1 ao deck.' },
 };
 const AR_CLIMAS = { guerra: { icone: '🔥', nome: 'Guerra' }, vida: { icone: '🌿', nome: 'Vida' }, ruina: { icone: '🌑', nome: 'Ruína' } };
-for (const [id, c] of Object.entries({ ventos: 'guerra', lua: 'guerra', paz: 'guerra', tempestade: 'guerra', feira: 'vida', ouro: 'vida', festival: 'vida', renascimento: 'vida', inverno: 'ruina', peste: 'ruina', eclipse: 'ruina' })) AR_MUNDO[id].clima = c;
+for (const [id, c] of Object.entries({ torneio:'guerra', conhecimento:'vida', revolta:'ruina', reis:'guerra', convergencia:'vida', despertar:'ruina', ventos: 'guerra', lua: 'guerra', paz: 'guerra', tempestade: 'guerra', feira: 'vida', ouro: 'vida', festival: 'vida', renascimento: 'vida', inverno: 'ruina', peste: 'ruina', eclipse: 'ruina' })) AR_MUNDO[id].clima = c;
+for (const [rodada,raridade,ids] of [
+  [3,'Comum',['ventos','paz','feira','renascimento','inverno']],
+  [6,'Raro',['lua','festival','tempestade','torneio','conhecimento']],
+  [9,'Épico',['ouro','peste','eclipse','revolta']],
+  [12,'Lendário',['reis','convergencia','despertar']]
+]) for(const id of ids) Object.assign(AR_MUNDO[id],{rodada,raridade});
 
 /* ═════════════════════ A Peste ═════════════════════ */
 arUnidade({ id: 'a_peste', nome: 'A Peste', nacao: 'GL', custo: 0, atk: 0, vida: 0, icone: '☠️', arte: 'a_peste', ficha: true, peste: true,

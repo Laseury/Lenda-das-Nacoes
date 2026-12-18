@@ -39,6 +39,7 @@ for (const a of decks) {
         const P = G.pendente, i = P ? P.p : G.vez, p = G.jog[i];
         if (P) {
           const op = P.opcoes && P.opcoes[0];
+          if (P.tipo === 'cartaMundo') { AR.escolherCartaMundo(p,op); continue; }
           if (P.tipo === 'troca') AR.manterMao(p); else if (P.tipo === 'descobrir') AR.escolherDescoberta(p, op); else if (P.tipo === 'evento') AR.escolherEvento(p, op);
           else if (P.tipo === 'ano') AR.responderAno(p, op); else if (P.tipo === 'heroi') AR.escolherHeroi(p, op); else AR.responderMao(p, p.mao.slice(0, P.n).map(c => c.uid));
           continue;

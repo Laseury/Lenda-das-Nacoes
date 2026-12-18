@@ -1544,7 +1544,7 @@ const UI = (() => {
       const codigo = o === 'criar' ? codigoNovo() : (($('#sala-codigo') || {}).value || '').trim().toLowerCase();
       if (!/^[a-z0-9]{3,12}$/.test(codigo)) { ON.status = 'Digite o código da sala (letras e números).'; renderSala(); return; }
       ON.ocupado = true;
-      ON.status = 'Conectando à sala…';
+      ON.status = o === 'criar' ? 'Testando a comunicação da sala… Aguarde até 10 segundos.' : 'Procurando a sala…';
       renderSala();
       try {
         const rede = o === 'criar' ? await AR_REDE.criar(codigo, 'classico') : await AR_REDE.entrar(codigo, 'classico');
@@ -1552,6 +1552,7 @@ const UI = (() => {
       } catch (e) {
         ON.status = e.message === 'sem-sala' ? 'Sala não encontrada. Confira o código e se o anfitrião está com a sala do Clássico aberta.'
           : e.message === 'ocupado' ? 'Esse código já está em uso. Crie outra sala.'
+          : e.message === 'cheia' ? 'Essa sala já tem dois jogadores.'
           : 'Não foi possível conectar ao servidor de salas. Confira a conexão e tente de novo.';
         return;
       } finally {

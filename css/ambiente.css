@@ -1,4 +1,18 @@
 /* Os dois territórios e o clima mundial ficam sob as zonas interativas. */
+.ar-guia-mundo {margin:8px 0;border:1px solid #cfa76466;border-radius:10px;padding:10px 14px}
+.ar-guia-mundo summary {cursor:pointer;color:#f4d49c;font-weight:bold}
+.ar-guia-mundo em {color:#a8ebce}
+#ar-descobrir .ar-busca-mundo {width:min(1100px,96vw);max-width:96vw;max-height:94dvh;overflow:auto}
+.ar-ofertas-mundo {display:flex;flex-wrap:wrap;gap:8px;align-items:start;justify-content:center;padding:8px}
+.ar-ofertas-mundo .ar-desc-op .ar-carta.tam-grande {--w:clamp(136px,23vw,220px);min-height:calc(var(--w)*1.45)}
+.ar-ofertas-mundo .ar-desc-op:focus-visible {outline:3px solid #eac780}
+#ar-mercado [data-renovar] {color:#a6ffda;border-color:#608e86}
+@media(max-width:480px){
+  #ar-descobrir .ar-busca-mundo {padding:10px}
+  .ar-ofertas-mundo {gap:4px;padding:2px}
+  .ar-ofertas-mundo .ar-desc-op {padding:3px}
+  .ar-ofertas-mundo .ar-desc-op .ar-carta.tam-grande {--w:39vw}
+}
 .ar-terra,#ar-atmosfera {position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate}
 .ar-terra {color:#ffda7c;opacity:.68}
 .ar-terra > b,.ar-terra > i,#ar-atmosfera i {position:absolute;display:block}

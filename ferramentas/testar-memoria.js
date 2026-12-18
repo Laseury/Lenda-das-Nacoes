@@ -76,6 +76,9 @@ for(const nivel of ['lendario','imperador']){
   m.apagar();
   const g=novo(),[p,cpu]=g.jog;
   g.vez=1; cpu.capital=8;
+  // Isole a reação ao estilo do jogador das mudanças na fila de eventos.
+  g.mundo=vm.runInContext('AR_MUNDO.lua',ctx);
+  g.mundoFixo=true;
   for(const c of ['a_eg_0','a_eg_9','a_eg_11','a_eg_3','a_eg_12'])AR.paraMao(cpu,c);
   for(const c of ['a_mn_1','a_mn_2'])AR.invocar(p,c);
   function comparar(agressivo) {

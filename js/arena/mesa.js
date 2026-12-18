@@ -113,7 +113,7 @@ const AR_MESA = (() => {
     const tipo = d.campeao ? 'Campeão' : d.heroi ? 'Herói' : d.assinatura ? 'Assinatura' : d.tipo === 'equipamento' ? 'Lança lendária' : d.tentaculo ? 'Tentáculo' : d.tipo === 'continua' ? 'Contínua' : d.tipo === 'segredo' ? 'Segredo' : d.palo ? 'Palo' : d.climax ? 'Clímax' : d.tipo === 'tatica' ? 'Tática' : d.ficha ? 'Ficha' : d.evolui ? 'Evolução' : d.doLider ? 'Líder' : (d.kw || []).includes('lenda') ? 'Lenda' : 'Unidade';
     const mostraTexto = tam !== 'campo';
     const texto = textoCarta(d);
-    const ev = u && d.tipo === 'unidade' && G() ? (AR.sofre(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo ruim" title="Inverno Rigoroso">❄️−1⚔</span>' : AR.bencao(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo bom" title="Inverno Rigoroso: bênção de Pangeia">❄️+1❤</span>' : AR.mundo() === 'ventos' && AR.emAtaque(u) ? `<span class="ar-evento-selo bom">🌪️+${AR.bencao(G().jog[u.dono], 'ventos') ? 2 : 1}⚔</span>` : '') : '';
+    const ev = u?.revoltada ? '<span class="ar-evento-selo ruim" title="Banida ao morrer novamente">👻</span>' : u && d.tipo === 'unidade' && G() ? (AR.sofre(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo ruim" title="Inverno Rigoroso">❄️−1⚔</span>' : AR.bencao(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo bom" title="Inverno Rigoroso: bênção de Pangeia">❄️+1❤</span>' : AR.vento(u) ? `<span class="ar-evento-selo bom">🌪️+${AR.vento(u)}⚔</span>` : '') : '';
     const est = u ? [u.romanizada ? 'romanizada' : '', u.infectado ? 'infectado' : '', G() && G().pilha.some(it => it.alvo === u && it.p !== u.dono) ? 'mirado' : '', AR.dorme(u) ? 'dorme' : '', u.atordoado ? 'atordoado' : '', AR.congelada(u) ? 'congelada' : '', AR.temKw(u, 'barreira') ? 'com-barreira' : ''].join(' ') : '';
     const selo = prev ? `<span class="ar-prev ${prev}" title="Vida prevista após os golpes">${prev === 'morre' ? '☠' : '♥ '+E.previsao.vidas.get(c.uid)}</span>` : '';
     return `<div class="ar-carta tam-${tam} n-${d.nacao} k-${d.tipo} ${d.evolui && d.nacao === 'JP' ? 'evolucao-jp' : ''} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
@@ -137,7 +137,7 @@ const AR_MESA = (() => {
     [/Atordo/, '💫 Atordoar', 'o inimigo sai do combate e não ataca nem bloqueia nesta rodada.'],
     [/Saudade/, '💧 Saudade', 'Portugal ganha 1 a cada aliado que cai; alimenta o Fado.'],
     [/Eco/, '🌀 Eco', 'um efeito conforme o Clima do Evento: 🔥 aliados +1/+0, 🌿 cura 2 da Capital e 1 dos aliados, 🌑 1 de dano ao inimigo mais fraco.'],
-    [/Precipit/, '🌩 Precipitar', 'veja 3 Eventos Mundiais e escolha qual entra agora.'],
+    [/Precipit/, '🌩 Precipitar', 'antes da rodada 3, receba um Eco de Vida. Depois, escolha entre 3 Eventos liberados.'],
     [/Fix[ae]/, '📌 Fixar', 'a próxima troca natural de Evento não acontece.'],
     [/Ano|signo/, '☯ Ano do Animal', 'cada rodada é o ano de um signo; os Animais do ano ficam mais fortes e liberam a Bênção.'],
     [/Romanizad|Província|Espólio|Tesouro/, '🦅 Roma', 'carta capturada é Romanizada (unidade entra com +2/+1; Tática ou Relíquia custa 1 a menos) e pode ir ao Tesouro (vira Influência e Província). Cada captura é 1 Província.'],
@@ -212,18 +212,21 @@ const AR_MESA = (() => {
     if (el.dataset.ev === id) return;
     el.dataset.ev = id;
     if (!id) { el.classList.remove('vale'); return; }
-    const largo = temFoto('ew_' + id);
-    el.style.backgroundImage = `url('arte/${largo ? 'ew_' : 'ev_'}${id}.jpg')`;
+    const largo = temFoto('ew_' + id) || !!g.mundo.arte;
+    el.style.backgroundImage = `url('arte/${g.mundo.arte || (largo?'ew_':'ev_')+id}.jpg')`;
     el.classList.toggle('desfoca', !largo);
     el.classList.add('vale');
   }
   function htmlMundo(d, antes = null) {
     const g = G();
     const temPg = g && g.jog.some(p => AR.pangeia(p));
-    return `<div class="ar-mundo-carta mundo-${d.id}"><span class="ar-mundo-arte" style="background-image:url('arte/ev_${d.id}.jpg')"><span class="ar-mundo-ico">${d.icone}</span></span><small>🌍 Evento Mundial${d.clima ? ` · ${AR_CLIMAS[d.clima].icone} ${AR_CLIMAS[d.clima].nome}` : ''}</small><strong>${esc(d.nome)}</strong>${antes ? `<span class="ar-mundo-sai">Sai: ${antes.icone} ${esc(antes.nome)}</span>` : ''}<p>${esc(d.texto)}</p>${temPg && d.pangeia ? `<p class="ar-mundo-pg">🌏 <b>Para Pangeia:</b> ${esc(d.pangeia)}</p>` : ''}${g && g.mundo === d ? `<em>Vale até a rodada ${g.mundoAte - 1}${g.mundoFixo ? ' 📌 Fixado' : ''}.</em>` : ''}</div>`;
+    return `<div class="ar-mundo-carta mundo-${d.id}"><span class="ar-mundo-arte" style="background-image:url('arte/${d.arte || 'ev_'+d.id}.jpg')"><span class="ar-mundo-ico">${d.icone}</span></span><small>🌍 ${d.raridade} · R${d.rodada}+${d.clima ? ` · ${AR_CLIMAS[d.clima].icone} ${AR_CLIMAS[d.clima].nome}` : ''}</small><strong>${esc(d.nome)}</strong>${antes ? `<span class="ar-mundo-sai">Sai: ${antes.icone} ${esc(antes.nome)}</span>` : ''}<p>${esc(d.texto)}</p>${temPg && d.pangeia ? `<p class="ar-mundo-pg">🌏 <b>Para Pangeia:</b> ${esc(d.pangeia)}</p>` : ''}${g && g.mundo === d ? `<em>Vale até a rodada ${g.mundoAte - 1}${g.mundoFixo ? ' 📌 Fixado' : ''}.</em>` : ''}</div>`;
   }
 
   /* ───────── previsão de combate ───────── */
+  function ordemDoAtaque(){
+    return [...E.ataque.sel].map(id=>eu().campo.find(u=>u.uid===id)).filter(Boolean);
+  }
   function projetar() {
     const g = G();
     if (g.combate) {
@@ -231,7 +234,7 @@ const AR_MESA = (() => {
       return AR.preverCombate(g.combate.atacante,pares);
     }
     if (!E.ataque) return null;
-    return AR.preverCombate(EU, eu().campo.filter(a=>E.ataque.sel.has(a.uid))
+    return AR.preverCombate(EU, ordemDoAtaque()
       .map(a=>({a,b:E.ataque.desafios[a.uid]})));
   }
   /* Quem pode perder agora: compara o dano previsto com a Capital. Ajuda visual, não é regra (efeitos e Segredos podem mudar o resultado). */
@@ -331,7 +334,7 @@ const AR_MESA = (() => {
       else if (g.fase === 'janela' && !(c.d.tipo === 'tatica' && c.d.velocidade === 'rapida')) toast('No combate só entram Táticas ⚡ Rápidas.');
       else if (g.fase === 'bloqueio') toast('Primeiro escolha os bloqueios e toque em OK.');
       else if (c.id === 'a_eg_10' && g.rodada < 10) toast('A Barca Solar de Rá só pode ser usada a partir da rodada 10.');
-      else if (c.d.evolui && !AR.podeDireto(p, c) && !AR.podeEvoluir(p, c)) toast(AR.basesEvolucao(p, c).length ? `Falta Influência: evoluir custa ${n}.` : `Sem a forma base em campo (desde a rodada anterior). Direto custa ${c.d.custoDireto}.`);
+      else if (c.d.evolui && !AR.podeDireto(p, c) && !AR.podeEvoluir(p, c)) toast(AR.basesEvolucao(p, c).length ? `Falta Influência: evoluir custa ${n}.` : `Sem a forma base em campo (desde a rodada anterior). Direto custa ${AR.custoDireto(c)}.`);
       else if (n > (c.d.tipo === 'tatica' ? p.inf + p.reserva : p.inf)) toast(`Falta Influência: custa ${n} e você tem ${p.inf}${c.d.tipo === 'tatica' && p.reserva ? ` (+${p.reserva} de Reserva)` : ''}.`);
       else if (c.d.tipo === 'unidade' && p.campo.length >= AR.CAMPO_MAX) toast('Seu banco está cheio (6 unidades).');
       else if (c.d.tipo === 'equipamento') toast(AR.campeao(p) ? 'Só fora do combate, e se ele ainda não tem a lança.' : 'Cú Chulainn precisa estar em campo para empunhar a lança.');
@@ -344,7 +347,7 @@ const AR_MESA = (() => {
     if (c.d.evolui) {
       const bases = AR.podeEvoluir(p, c) ? AR.basesEvolucao(p, c) : [];
       E.modo = { tipo: 'evolucao', c, alvos: bases, direto: AR.podeDireto(p, c),
-        dica: bases.length ? `Toque na unidade que evolui em ${c.d.nome} (custo ${AR.custo(p, c)})${AR.podeDireto(p, c) ? `, ou jogue direto por ${c.d.custoDireto}` : ''}.` : `Sem forma base pronta: jogue direto por ${c.d.custoDireto}.` };
+        dica: bases.length ? `Toque na unidade que evolui em ${c.d.nome} (custo ${AR.custo(p, c)})${AR.podeDireto(p, c) ? `, ou jogue direto por ${AR.custoDireto(c)}` : ''}.` : `Sem forma base pronta: jogue direto por ${AR.custoDireto(c)}.` };
       render();
       return;
     }
@@ -488,7 +491,7 @@ const AR_MESA = (() => {
     }
     const m = E.modo;
     if (m) {
-      const extra = (m.tipo === 'evolucao' && m.direto ? `<button class="btn primario pequeno" data-ar="direto">Jogar direto (💎${m.c.d.custoDireto})</button>` : '')
+      const extra = (m.tipo === 'evolucao' && m.direto ? `<button class="btn primario pequeno" data-ar="direto">Jogar direto (💎${AR.custoDireto(m.c)})</button>` : '')
         + (m.opcional ? '<button class="btn pequeno" data-ar="semalvo">Jogar sem alvo</button>' : '');
       return { txt: `🎯 ${esc(m.dica)}`, extra };
     }
@@ -518,7 +521,7 @@ const AR_MESA = (() => {
     if (k === 'passar') return acao(() => AR.passar(p));
     if (k === 'todos') { if (!E.ataque) E.ataque = { sel: new Set(), desafios: {}, ultimo: null }; for (const u of p.campo.slice().sort((a, b) => AR.atk(b) - AR.atk(a))) if (AR.podeSerAtacante(u) && E.ataque.sel.size < AR.limiteAtaque(p)) E.ataque.sel.add(u.uid); E.ataque.ultimo = null; render(); return; }
     if (k === 'confirmar-ataque') {
-      const sel = p.campo.filter(u => E.ataque.sel.has(u.uid));
+      const sel = ordemDoAtaque();
       const des = E.ataque.desafios;
       return acao(() => AR.atacar(p, sel, des));
     }
@@ -554,7 +557,7 @@ const AR_MESA = (() => {
       if (!podeAgir()) return;
       if (!AR.podePoder(p)) {
         const P = AR.poderAtual(p), g = G();
-        toast(p.lider.usado === g.rodada ? 'O Poder já foi usado nesta rodada.' : g.fase !== 'acao' ? 'O Poder só pode ser usado fora do combate.' : AR.custoPoder(p) > p.inf ? `Falta Influência: o Poder custa ${AR.custoPoder(p)}.` : 'Precisa de um aliado em campo.');
+        toast(AR.usosPoder(p)>=AR.limitePoder(p) ? 'O Poder já foi usado nesta rodada.' : g.fase !== 'acao' ? 'O Poder só pode ser usado fora do combate.' : AR.custoPoder(p) > p.inf ? `Falta Influência: o Poder custa ${AR.custoPoder(p)}.` : 'Precisa de um aliado em campo.');
         render(); return;
       }
       const P = AR.poderAtual(p);
@@ -576,8 +579,8 @@ const AR_MESA = (() => {
         <span class="ar-lider-txt"><strong>${esc(L.d.nome)}${L.nivel >= 2 ? ' ✦' : ''}</strong>
           <span class="ar-asc">${L.nivel >= 2 ? 'Ascendido' : `Ascensão <span class="ar-pips">${pips}</span>`}</span></span>
       </div>
-      <button class="ar-poder ${podePoder ? 'pode' : ''} ${L.usado === g.rodada ? 'usado' : ''}" ${meu ? 'data-ar="poder"' : `data-lider="${p.i}"`}>
-        <span class="ar-gema">${AR.custoPoder(p)}</span><span class="ar-poder-txt"><b>${esc(P.nome)}</b><small>${L.usado === g.rodada ? 'usado nesta rodada' : esc(P.texto)}</small></span></button>`
+      <button class="ar-poder ${podePoder ? 'pode' : ''} ${AR.usosPoder(p)>=AR.limitePoder(p) ? 'usado' : ''}" ${meu ? 'data-ar="poder"' : `data-lider="${p.i}"`}>
+        <span class="ar-gema">${AR.custoPoder(p)}</span><span class="ar-poder-txt"><b>${esc(P.nome)}${AR.limitePoder(p)>1?` · ${AR.usosPoder(p)}/2`:''}</b><small>${AR.usosPoder(p)>=AR.limitePoder(p) ? 'usado nesta rodada' : esc(P.texto)}</small></span></button>`
       + '<div class="ar-contadores">' + chipsHeroi(p) + (AR_DECKS[p.deckId].saga === 'kraken' ? `<span class="ar-contador agitar" title="Agitado: o Tentáculo tem +${AR.crescimento(p)}/+${AR.crescimento(p)}">🐙 ${p.agitado}</span>` : '')
       + (AR_DECKS[p.deckId].saga === 'carnaval' ? `<span class="ar-contador batucada" title="Batucada: aliados que já atacaram">🥁 ${p.samba || 0}</span>` : '')
       + (AR_DECKS[p.deckId].saga === 'zodiaco' ? `<span class="ar-contador zodiaco" title="Anos celebrados: ${esc(Object.values(AR_SIGNOS).map(x => x.nome + (p.zodiaco.has(x.id) ? ' ✔' : '')).join(', '))}">🐉 ${p.zodiaco.size}/12</span>` : '')
@@ -587,7 +590,7 @@ const AR_MESA = (() => {
       + (AR.temSol(p) ? (p.deuses ? '<span class="ar-contador sol deuses" title="Era dos Deuses: o deck virou o Panteão (só deuses) até o fim da partida.">🌀 Deuses</span>' : `<span class="ar-contador sol ${p.sol <= 5 ? 'baixo' : ''}" title="Sol de Inti: começa em ${AR_AJUSTES.solInicial} e cai 1 por rodada (e mais quando acelerado). Em 0 vem o Pachakuti: o deck vira o Panteão, só deuses.">☀️ ${p.sol}</span>`) : '')
       + (AR_DECKS[p.deckId].saga === 'oeste' ? `<span class="ar-contador ouro" title="Recompensas cobradas: Procurados que caíram">💰 ${p.ouro || 0}</span>` : '')
       + (AR_DECKS[p.deckId].saga === 'inverno' ? `<span class="ar-contador frio" title="Gelo que você já pôs nos inimigos">❄️ ${p.frio || 0}</span>` : '')
-      + (AR_DECKS[p.deckId].saga === 'eras' ? `<span class="ar-contador eras" title="Eras vividas: Guerra, Vida e Ruína (cada rodada que termina sob um Evento)">🔥${p.erasClima.guerra} 🌿${p.erasClima.vida} 🌑${p.erasClima.ruina}</span>` : '')
+      + (AR_DECKS[p.deckId].saga === 'eras' ? `<span class="ar-contador eras" title="Eras vividas: Guerra, Vida e Ruína (a primeira rodada de cada clima vale duas Eras)">🔥${p.erasClima.guerra} 🌿${p.erasClima.vida} 🌑${p.erasClima.ruina}</span>` : '')
       + (AR_DECKS[p.deckId].campeao ? `<span class="ar-contador gae ${p.gaeAsc ? 'asc' : ''}" title="${p.gaeAsc ? 'Gáe Bulg ascendeu' : 'Da rodada 10 em diante, comece a rodada com 13 de mana (10 de Influência + 3 de Reserva, sem bônus de Evento) e a Gáe Bulg ascende'}">🔱 ${p.gaeAsc ? 'Ascendida' : `R${g.rodada}/10 · ${AR.manaGae(p)}/13`}</span>` : '')
       + (AR_DECKS[p.deckId].campeao && !AR.campeao(p) ? `<span class="ar-contador caido" title="O Campeão caiu e guarda estes bônus. Chame-o com o Poder, Sono de Lugh ou Lugh.">🪨 caído +${p.cao.permAtk}/+${p.cao.permVida}</span>` : '')
       + (AR_DECKS[p.deckId].saudade ? `<span class="ar-contador saudade" title="Saudade: aliados seus que caíram">💧 ${p.saudade}</span>` : '') + '</div>';
@@ -672,7 +675,7 @@ const AR_MESA = (() => {
     const alvos = alvosDoModo();
     const d = dica();
     const pv = E.previsao;
-    const pares = g.combate?.pares || (E.ataque ? eu().campo.filter(a=>E.ataque.sel.has(a.uid))
+    const pares = g.combate?.pares || (E.ataque ? ordemDoAtaque()
       .map(a=>({a,b:E.ataque.desafios[a.uid],desafio:!!E.ataque.desafios[a.uid]})) : []);
     const souDef = !!E.bloqueio && podeAgir();
     const cols = pares.length ? pares.map(x=>{
@@ -882,7 +885,7 @@ const AR_MESA = (() => {
     const quem = g.vencedor !== null ? null : g.pendente ? (g.pendente.tipo === 'troca' && (g.pendente.quem || []).length > 1 ? 'ambos' : g.pendente.p) : g.vez;
     $('#ar-tab').dataset.ciclo = g.ciclo ? (g.noite ? 'noite' : 'dia') : g.mundo && g.mundo.id === 'eclipse' ? 'noite' : '';
     $('#ar-tab').dataset.vez = quem == null ? '' : quem === 'ambos' ? 'ambos' : lugar(quem) === 0 && !E.assistindo ? 'eu' : 'cpu';
-    $('#ar-rodada-info').innerHTML = `${g.ciclo ? `<span class="ar-ciclo-chip ${g.noite ? 'noite' : 'dia'}" title="${g.noiteEterna ? 'Noite Eterna: não amanhece mais.' : 'Dia e Noite: vira a cada rodada. De Dia os Vampiros dormem; à Noite batem mais forte e drenam.'}">${g.noite ? (g.noiteEterna ? '🌕 Noite Eterna' : '🌙 Noite') : '☀️ Dia'}</span>` : ''}${g.mundo ? `<span class="ar-mundo-chip" data-mundo="1" title="${esc(g.mundo.texto)}">${g.mundo.clima ? AR_CLIMAS[g.mundo.clima].icone : ''} ${g.mundo.icone} ${esc(g.mundo.nome)} <small>até R${g.mundoAte - 1}${g.mundoFixo ? ' 📌' : ''}</small></span>` : ''}Rodada <b>${g.rodada}</b> · ${{ acao: 'Ações', bloqueio: 'Defesa', janela: 'Combate' }[g.fase] || ''} · ${E.assistindo ? `<b class="ar-vez ${g.vez === EU ? '' : 'cpu'}">Vez: ${g.jog[g.vez].nome}</b>` : g.vez === EU ? '<b class="ar-vez">Sua vez</b>' : `<b class="ar-vez cpu">${rv('Vez da CPU')}</b>`}`;
+    $('#ar-rodada-info').innerHTML = `${g.ciclo ? `<span class="ar-ciclo-chip ${g.noite ? 'noite' : 'dia'}" title="${g.noiteEterna ? 'Noite Eterna: não amanhece mais.' : 'Dia e Noite: vira a cada rodada. De Dia os Vampiros dormem; à Noite batem mais forte e drenam.'}">${g.noite ? (g.noiteEterna ? '🌕 Noite Eterna' : '🌙 Noite') : '☀️ Dia'}</span>` : ''}${g.mundo ? `<span class="ar-mundo-chip" data-mundo="1" title="${g.mundo.raridade} · ${esc(g.mundo.texto)}">${g.mundo.clima ? AR_CLIMAS[g.mundo.clima].icone : ''} ${g.mundo.icone} ${esc(g.mundo.nome)} <small>até R${g.mundoAte - 1}${g.mundoFixo ? ' 📌' : ''}</small></span>` : ''}Rodada <b>${g.rodada}</b> · ${{ acao: 'Ações', bloqueio: 'Defesa', janela: 'Combate' }[g.fase] || ''} · ${E.assistindo ? `<b class="ar-vez ${g.vez === EU ? '' : 'cpu'}">Vez: ${g.jog[g.vez].nome}</b>` : g.vez === EU ? '<b class="ar-vez">Sua vez</b>' : `<b class="ar-vez cpu">${rv('Vez da CPU')}</b>`}`;
     /* cartas que vieram de efeito ou do Mercado (c.publica) ficam à mostra; as compradas do deck, viradas */
     $('#ar-mao-cpu').innerHTML = cpu().mao.map(c => E.assistindo || (E.replay && E.replay.ver) || c.publica ? `<div class="ar-verso aberta ${c.publica ? 'publica' : ''} n-${c.d.nacao}" ${bg(c.d.arte)} data-vista="${c.uid}" title="${esc(c.d.nome)}${c.publica ? ' (à mostra: veio de um efeito ou do Mercado)' : ''}"><b>${AR.custo(cpu(), c)}</b><span>${c.d.icone}</span>${c.d.estilhaco ? `<i class="ar-verso-val" title="Estilhaço: ${c.d.valor || 1} de dano">💥${c.d.valor || 1}</i>` : ''}</div>` : '<div class="ar-verso"></div>').join('');
     /* o Campeão ganhou um retrato novo */
@@ -920,13 +923,13 @@ const AR_MESA = (() => {
     const g = G(), el = $('#ar-mercado');
     if (!el) return;
     const b = document.querySelector('[data-ar="mercado"]');
-    if (b) b.classList.toggle('pode', podeAgir() && g.mercado.some((_, k) => AR.podeMercado(eu(), k)));
+    if (b) b.classList.toggle('pode', podeAgir() && g.mercado.some((_, k) => AR.podeMercado(eu(), k)||AR.podeRenovarMercado(eu(),k)));
     if (!E.mercadoAberto) { el.hidden = true; return; }
     const p = eu();
     el.innerHTML = `<div class="ar-mercado-topo com-foto"><strong>🏪 Mercado Mundial</strong><button class="ar-icone-btn" data-ar="mercado" title="Fechar">✕</button></div>
       <p class="ar-mercado-txt">Cartas neutras à venda nesta rodada. ${AR.bencao(p, 'feira') ? 'Com a Grande Feira, para Pangeia é <b>de graça</b> (1 compra por rodada):' : `Custa ${AR.MERCADO_PRECO} de Influência e você compra <b>1 por rodada</b>:`} a carta vai para a mão e depois é jogada pelo custo normal.</p>
       <p class="ar-mercado-req ${p.mao.length <= AR.MERCADO_MAO ? 'ok' : 'nao'}">✋ Requisito: estar com <b>${AR.MERCADO_MAO} cartas ou menos</b> na mão. Você tem ${p.mao.length}.${AR.motivoMercado(p) && p.mao.length <= AR.MERCADO_MAO ? ` ${esc(AR.motivoMercado(p))}` : ''}</p>
-      <div class="ar-mercado-itens">${g.mercado.map((m, k) => `<div class="ar-mercado-item">${htmlCarta({ uid: 0, d: AR_CARTAS[m.id], dono: E.assistindo ? null : EU }, { tam: 'grande' })}<button class="btn primario" data-comprar="${k}" ${podeAgir() && AR.podeMercado(p, k) ? '' : 'disabled'}>${AR_DECKS[p.deckId].soCampeao && AR_CARTAS[m.id].tipo === 'unidade' ? 'Só Cú Chulainn luta' : p.mao.length > AR.MERCADO_MAO ? `✋ Mão com ${p.mao.length}` : `Comprar (💎${AR.precoMercado(p, k)})`}</button></div>`).join('') || '<p>O Mercado está vazio nesta rodada.</p>'}</div>`;
+      <div class="ar-mercado-itens">${g.mercado.map((m, k) => `<div class="ar-mercado-item">${htmlCarta({ uid: 0, d: AR_CARTAS[m.id], dono: E.assistindo ? null : EU }, { tam: 'grande' })}<button class="btn primario" data-comprar="${k}" ${podeAgir() && AR.podeMercado(p, k) ? '' : 'disabled'}>${AR_DECKS[p.deckId].soCampeao && AR_CARTAS[m.id].tipo === 'unidade' ? 'Só Cú Chulainn luta' : p.mao.length > AR.MERCADO_MAO ? `✋ Mão com ${p.mao.length}` : `Comprar (💎${AR.precoMercado(p, k)})`}</button>${podeAgir()&&AR.podeRenovarMercado(p,k)?`<button class="btn pequeno" data-renovar="${k}">↻ Renovar grátis</button>`:''}</div>`).join('') || '<p>O Mercado está vazio nesta rodada.</p>'}</div>`;
     el.hidden = false;
   }
   /* Eclipse e Festival: escolher cartas da mão */
@@ -955,6 +958,14 @@ const AR_MESA = (() => {
     if (!el) return;
     if (E.replay) { el.hidden = true; return; }
     const P = g && g.pendente;
+    if(P?.tipo==='cartaMundo' && P.p===EU){
+      const d=AR_MUNDO[P.modo];
+      el.innerHTML=`<div class="janela ar-desc-janela ar-busca-mundo"><h2>${d.icone} ${esc(d.nome)}</h2>
+        <p class="janela-sub">${esc(AR.pangeia(eu())?d.pangeia:d.texto)} · Selecione uma carta.</p>
+        <div class="ar-ofertas-mundo">${P.opcoes.map((id,k)=>`<button class="ar-desc-op" data-carta-mundo="${id}" data-posicao="${k}">${htmlCarta({uid:0,d:AR_CARTAS[id],dono:EU},{tam:'grande'})}</button>`).join('')}</div></div>`;
+      el.hidden=false;
+      return;
+    }
     if (P && P.tipo === 'evento' && P.p === EU) {
       const e = eu().erasClima, falta = AR.pangeia(eu()) ? Object.keys(AR_CLIMAS).filter(c => e[c] < 3).map(c => `${AR_CLIMAS[c].icone} ${AR_CLIMAS[c].nome} (${e[c]}/3)`) : [];
       el.innerHTML = `<div class="janela ar-desc-janela ar-ev-janela"><h2>🌍 ${esc(P.titulo)}</h2><p class="janela-sub">${g.mundo ? `Agora: ${g.mundo.icone} <b>${esc(g.mundo.nome)}</b>. ` : ''}${falta.length ? `Climas que faltam na sua Saga: <b>${falta.join(', ')}</b>.` : ''}</p>
@@ -1070,7 +1081,7 @@ const AR_MESA = (() => {
       case 'climax': hNovo({ p: d.p.i, ic: '🌟', verbo: 'Clímax', nome: d.p.saga.d.climaxNome, arte: d.p.saga.d.arte, icone: d.p.saga.d.icone, txt: d.p.saga.d.climaxTexto }); break;
       case 'ascensao': hNovo({ p: d.p.i, ic: '✦', verbo: 'Líder ascendeu', nome: d.p.lider.d.nome, arte: AR_CARTAS[d.p.lider.d.carta].arte, icone: d.p.lider.d.icone }); break;
       case 'heroi': { const H = AR_HEROIS[d.base], def = AR_CARTAS[H.niveis[d.nivel - 1]]; hNovo({ p: d.p.i, ic: '⭐', verbo: `Herói nível ${d.nivel}`, nome: def.nome, id: def.id, arte: def.arte, icone: def.icone }); break; }
-      case 'mundo': hNovo({ p: null, ic: d.d.icone, verbo: 'Evento Mundial', nome: d.d.nome, mundo: d.d.id, icone: d.d.icone, arte: 'ev_' + d.d.id, txt: d.d.texto }); break;
+      case 'mundo': hNovo({ p: null, ic: d.d.icone, verbo: 'Evento Mundial', nome: d.d.nome, mundo: d.d.id, icone: d.d.icone, arte: d.d.arte || 'ev_' + d.d.id, txt: d.d.texto }); break;
       case 'fim': hNovo({ p: g.vencedor >= 0 ? g.vencedor : null, ic: '🏆', verbo: 'Fim', nome: g.motivo, icone: '🏆', fim: true }); break;
     }
   }
@@ -1625,7 +1636,7 @@ const AR_MESA = (() => {
     if (ON.ocupado) return;
     let codigo = criar ? codigoNovo() : (($('#ar-sala-cod') || {}).value || '').trim().toLowerCase();
     if (!/^[a-z0-9]{3,12}$/.test(codigo)) { avisoSala('Digite o código da sala (letras e números).'); return; }
-    ON.ocupado = true; avisoSala('Conectando…');
+    ON.ocupado = true; avisoSala(criar ? 'Testando a comunicação da sala… Aguarde até 10 segundos.' : 'Procurando a sala…');
     try {
       /* Primeiro o servidor de mensagens (qualquer navegador, qualquer rede, celular no 4G incluído).
        * Se ele não abrir (ou a sala não estiver lá), tenta a sala do próprio claude.ai, quando o jogo está aberto nele. */
@@ -1911,7 +1922,7 @@ const AR_MESA = (() => {
         <h3>Cartas-chave <small>(passe o mouse ou toque para ler)</small></h3>
         <div class="ar-est-cartas">${T.chave.map(carta).join('')}</div>
         <h3>Seu Líder: ${esc(L.nome)}</h3>
-        <ul><li><b>${esc(L.poder.nome)}</b> (💎${L.poder.custo}): ${esc(L.poder.texto)} Use 1 vez por rodada, na sua vez.</li><li><b>Ascensão:</b> ${esc(L.ascensao.texto)} Depois o Poder vira <b>${esc(L.poder2.nome)}</b>.</li></ul>
+        <ul><li><b>${esc(L.poder.nome)}</b> (💎${L.poder.custo}): ${esc(L.poder.texto)} Use uma vez por rodada ou duas durante a Ascensão dos Reis.</li><li><b>Ascensão:</b> ${esc(L.ascensao.texto)} Depois o Poder vira <b>${esc(L.poder2.nome)}</b>.</li></ul>
         <h3>Cuidado</h3><ul>${T.cuidado.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       </div>
       <div class="janela-botoes"><button class="btn" data-aba-ajuda="n-${id}">📜 Regras da nação</button><button class="btn primario" data-ar="ajuda">Entendi</button></div></div>`;
@@ -1929,6 +1940,13 @@ const AR_MESA = (() => {
     else {
       const s = secoes.find(x => x.dataset.aba === aba) || secoes[0];
       corpo = s.innerHTML;
+      if(aba==='mundo'){
+        corpo+='<h3>Eventos disponíveis por rodada</h3><p>As raridades se acumulam. As duas primeiras rodadas não têm evento. A primeira Era de cada clima vale duas para a Saga de Pangeia.</p>';
+        for(const n of [3,6,9,12]){
+          const eventos=Object.values(AR_MUNDO).filter(d=>d.rodada===n);
+          corpo+=`<details class="ar-guia-mundo"><summary>Rodada ${n}+ · ${eventos[0].raridade} · ${eventos.length} eventos</summary>${eventos.map(d=>`<p><b>${d.icone} ${esc(d.nome)} · ${AR_CLIMAS[d.clima].nome}</b><br>${esc(d.texto)}<br><em>🌏 Pangeia · ${esc(d.pangeia)}</em></p>`).join('')}</details>`;
+        }
+      }
       if (s.querySelector('#ar-regras-kw')) corpo = corpo.replace('<div id="ar-regras-kw"></div>', `<h3>Palavras-chave</h3><ul class="ar-regra-kw">${Object.values(AR_KW).map(k => `<li><b>${k.icone} ${esc(k.nome)}:</b> ${esc(k.texto)}</li>`).join('')}</ul>`);
     }
     a.innerHTML = `<div class="janela ar-ajuda-janela"><div class="ar-ajuda-topo"><h2>Como jogar</h2><button class="ar-icone-btn" data-ar="ajuda" title="Fechar">✕</button></div>
@@ -1964,6 +1982,16 @@ const AR_MESA = (() => {
       if (rv) { E.rival = rv.dataset.arRival; if (E.lado === 'rival') ultimoPainel = ''; lembrar(); renderInicio(); return; }
       const dsc = e.target.closest('[data-descobrir]');
       if (dsc && G()) { if (AR.escolherDescoberta(eu(), dsc.dataset.descobrir)) { render(); proximo(); } return; }
+      const escolhaMundo=e.target.closest('[data-carta-mundo]');
+      if(escolhaMundo && G()){
+        if(AR.escolherCartaMundo(eu(),escolhaMundo.dataset.cartaMundo,+escolhaMundo.dataset.posicao)){render();proximo();}
+        return;
+      }
+      const renovar=e.target.closest('[data-renovar]');
+      if(renovar && G()){
+        if(podeAgir() && AR.renovarMercado(eu(),+renovar.dataset.renovar))render();
+        return;
+      }
       const evt = e.target.closest('[data-evento]');
       if (evt && G()) { const n = G().log.length; if (AR.escolherEvento(eu(), evt.dataset.evento)) { E.lerNovas = E.lerNovas.filter(x => !x.global); fecharLeitura(n); render(); proximo(); } return; }
       const an = e.target.closest('[data-ano-op]');

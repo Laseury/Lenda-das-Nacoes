@@ -7,21 +7,27 @@
 /* ═════════════════════ Ferramentas deste deck (usadas pelas cartas abaixo) ═════════════════════ */
 const BENCAOS_PANGEIA = {
   tempestade: 'seus Elusivos continuam Elusivos e suas Táticas custam 1 a menos.',
-  eclipse: 'você compra 2 cartas e não descarta nada.',
-  feira: 'o Mercado fica de graça (continua 1 compra por rodada).',
-  inverno: 'suas unidades não perdem Ataque nem caem, e têm +1 de Vida.',
+  eclipse: 'compre até 2 sem devolver, preservando as últimas 5 cartas do deck.',
+  feira: 'em vez da compra extra do deck, você compra no Mercado de graça e pode renovar uma oferta.',
+  inverno: 'suas unidades não perdem Ataque, e têm +1 de Vida.',
   lua: 'a sua Fúria dá +2/+2 em vez de +1/+1.',
-  ouro: 'você recebe +2 de Influência em vez de +1.',
+  ouro: 'escolha a compra da rodada e receba +1 de Influência.',
   peste: 'suas unidades não pegam a Peste e curam 1 por rodada; cada infectada rival que cair cura 1 da sua Capital.',
-  paz: 'você pode atacar com todas as suas unidades.',
-  ventos: 'suas unidades que atacam ganham +2 de Ataque em vez de +1.',
+  paz: 'sem o limite de três atacantes, seus defensores recebem +2 de Vida temporária.',
+  ventos: 'seus dois primeiros atacantes recebem +2 de Ataque.',
   renascimento: 'a primeira queda da rodada também cura 2 da sua Capital.',
+  torneio:'seu atacante solitário recebe +3/+3.',
+  conhecimento:'escolha entre as 5 primeiras cartas. A Era de Ouro tem prioridade no Clímax.',
+  revolta:'sua unidade volta com até 2 de Vida.',
+  reis:'você mantém os dois usos por rodada após o Clímax se viveu esta Era.',
+  convergencia:'escolha entre 4 cartas de outras nações na revelação.',
+  despertar:'sua Lenda custa 3 a menos durante o evento.',
   festival: 'você compra 2 e não devolve nada.',
 };
 for (const [id, t] of Object.entries(BENCAOS_PANGEIA)) AR_MUNDO[id].pangeia = t;
 const ECO_CLIMAS = { titulo: 'Eco', explica: 'Com base no Evento atual:', itens: { guerra: 'aliados +1/+0 na rodada', vida: 'cure 2 da Capital e 1 de cada aliado', ruina: '1 de dano ao inimigo mais fraco' } };
-const arEco = p => {
-  const c = AR.clima();
+const arEco = (p,clima) => {
+  const c = clima || AR.clima();
   if (!c) { AR.log(`Eco de ${p.nome}: sem Evento ativo, nada acontece.`); return; }
   AR.log(`Eco de ${p.nome}: ${AR_CLIMAS[c].icone} ${AR_CLIMAS[c].nome}.`, 'mundo');
   if (c === 'guerra') for (const u of AR.aliados(p)) AR.buff(u, 1, 0, true);
@@ -43,8 +49,8 @@ AR_DECKS.pg = {
   regras: [
     '🌍 <b>Bênção:</b> todo Evento Mundial é bom para Pangeia (cada Evento tem uma versão só para ela).',
     '🔥🌿🌑 <b>Clima:</b> cada Evento é de Guerra, Vida ou Ruína, e as cartas de Pangeia mudam com ele.',
-    '🌩 <b>Precipitar</b> (1 por rodada): veja 3 Eventos e escolha qual entra; repetido na rodada, vira Eco. <b>Eco:</b> 🔥 aliados +1/+0 · 🌿 cure 2 da Capital e 1 de cada aliado · 🌑 1 de dano ao inimigo mais fraco. <b>Fixar:</b> a próxima troca natural de Evento não acontece.',
-    '⏳ <b>Eras:</b> cada rodada que termina sob um Evento é uma Era daquele Clima. A Saga pede Eras dos três Climas; no Clímax, todas as bênçãos valem juntas.',
+    '🌩 <b>Precipitar</b> (1 por rodada): antes da rodada 3, receba um Eco de Vida. Depois, escolha entre 3 Eventos liberados; repetido na rodada, vira Eco. <b>Eco:</b> 🔥 aliados +1/+0 · 🌿 cure 2 da Capital e 1 de cada aliado · 🌑 1 de dano ao inimigo mais fraco. <b>Fixar:</b> a próxima troca natural de Evento não acontece.',
+    '⏳ <b>Eras:</b> cada rodada que termina sob um Evento conta para a Saga. A primeira de cada Clima vale duas. No Clímax, acumulam-se as bênçãos contínuas das Eras vividas.',
   ],
   /* Estratégia para quem pega o deck pela primeira vez (botão 🧭 Estratégia na partida). chave = cartas-chave mostradas com a arte. */
   estrategia: {
@@ -102,7 +108,7 @@ AR_LIDERES.pg = {
 /* ═════════════════════ Saga ═════════════════════ */
 AR_SAGAS.eras = {
   id: 'eras', arte: 'a_pg_pangeia', nome: 'As Eras da Terra', icone: '🌏', nacao: 'PG',
-  resumo: 'Cada rodada que termina sob um Evento é uma Era daquele Clima. Viva os três Climas.',
+  resumo: 'Cada rodada com Evento soma uma Era. A primeira de cada Clima vale duas para a Saga.',
   marcos: [
     { id: 'laurasia', nome: 'Laurásia', icone: '🌿', texto: '3 Eras de Vida.', lei: 'laurasia', leiTexto: 'No fim de cada rodada, cure 1 da sua Capital.' },
     { id: 'rodinia', nome: 'Rodínia', icone: '🔥', texto: '3 Eras de Guerra.', lei: 'rodinia', leiTexto: 'Seus aliados têm +1 de Ataque.' },
@@ -111,7 +117,7 @@ AR_SAGAS.eras = {
     { id: 'pangeia', nome: 'Pangeia', icone: '🌏', texto: '9 Eras no total.', lei: null, leiTexto: 'A Terra volta a ser uma só.' },
   ],
   climaxNome: 'A Terra volta a ser uma só',
-  climaxTexto: 'Todas as bênçãos dos Eventos que você viveu valem ao mesmo tempo até o fim, e Pangeia (7/7, Esmagar, Robusto) se ergue.',
+  climaxTexto: 'As bênçãos contínuas das Eras vividas ficam ativas até o fim. Efeitos de revelação não se repetem. Pangeia (7/7, Esmagar, Robusto) se ergue.',
   ouvir(p, tipo, d) {
     if (tipo !== 'era' || d.p !== p) return;
     const e = p.erasClima;

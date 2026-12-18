@@ -103,6 +103,23 @@ const AR = (() => {
   api.emAtaque = u => !!G.combate && G.combate.pares.some(x => x.a === u);
   api.bloqueando = u => !!G.combate && G.combate.pares.some(x => x.b === u);
   api.emCombate = u => api.emAtaque(u) || api.bloqueando(u);
+  // A ordem declarada é estável mesmo que um atacante saia antes dos golpes.
+  api.vento = u => {
+    const C=G.combate;
+    if(!C || !api.emAtaque(u)) return 0;
+    const i=C.ordem ? C.ordem.indexOf(u.uid) : C.pares.findIndex(x=>x.a===u);
+    return i>=0 && i<2 ? (api.bencao(G.jog[u.dono],'ventos') ? 2 : api.mundo()==='ventos' ? 1 : 0) : 0;
+  };
+  function torneio(u) {
+    const C=G.combate;
+    if(!C || (C.ordem||C.pares).length!==1 || !api.emAtaque(u)) return 0;
+    return api.bencao(G.jog[u.dono],'torneio') ? 3 : api.mundo()==='torneio' ? 2 : 0;
+  }
+  function vigor(u) {
+    if(!G.combate)return 0;
+    const bonus=api.bloqueando(u) ? (api.bencao(G.jog[u.dono],'paz') ? 2 : api.mundo()==='paz' ? 1 : 0) : torneio(u);
+    return Math.max(0,bonus-(G.combate.gasto?.[u.uid]||0));
+  }
   api.atk = u => {
     let v = u.d.atk + u.permAtk + u.tempAtk;
     if (api.temSol(G.jog[u.dono])) v += solAtk(G.jog[u.dono], u);
@@ -110,7 +127,7 @@ const AR = (() => {
     if (u.romanizada && api.temLei(G.jog[u.dono], 'legioes')) v += 1;
     if (api.temKw(u, 'procurado') && G.jog.some(q => q.i !== u.dono && api.temLei(q, 'cartazes'))) v -= 1;
     if (api.sofre(G.jog[u.dono], 'inverno')) v -= 1;
-    if (api.emAtaque(u)) v += api.bencao(G.jog[u.dono], 'ventos') ? 2 : api.mundo() === 'ventos' ? 1 : 0;
+    v += api.vento(u) + torneio(u);
     if (api.temKw(u, 'ginga') && api.emAtaque(u) && G.combate.pares.filter(x => !x.a.atordoado).length >= GINGA_MIN) v += 1;
     const p = G.jog[u.dono];
     if (api.temLei(p, 'buleria') && G.combate && api.emAtaque(u)) v += 1;
@@ -137,7 +154,7 @@ const AR = (() => {
   };
   const equipVale = u => (G.jog[u.dono].gaeAsc && u.equip.d.asc ? u.equip.d.asc : u.equip.d);
   api.gaeAtiva = u => !!(u && u.equip && G.jog[u.dono].gaeAsc);
-  api.vidaMax = u => { const p = G.jog[u.dono]; return (G.ciclo ? cicloVida(u) : 0) + (api.temSol(p) ? solVida(p, u) : 0) + (api.temLei(p, 'trem') ? 1 : 0) + u.d.vida + u.permVida + u.tempVida + (u.equip ? equipVale(u).vida : 0) + (api.bencao(p, 'inverno') ? 1 : 0) + (api.temLei(p, 'pantalassa') ? 1 : 0) + (api.temLei(p, 'taiga') ? 1 : 0) + ((u.d.signo || u.d.todosSignos) && api.temLei(p, 'jade4') ? 1 : 0) + (api.temLei(p, 'hipolita') ? 1 : 0) + (api.temLei(p, 'alegoria') ? 1 : 0) + (u.id === 'a_br_passista' && api.temLei(p, 'comissao') ? 1 : 0) + p.continuas.reduce((n, k) => n + (k.d.auraVida ? k.d.auraVida(u, p) : 0), 0) + (u.d.tentaculo ? api.crescimento(p) : 0); };
+  api.vidaMax = u => { const p = G.jog[u.dono]; return vigor(u) + (G.ciclo ? cicloVida(u) : 0) + (api.temSol(p) ? solVida(p, u) : 0) + (api.temLei(p, 'trem') ? 1 : 0) + u.d.vida + u.permVida + u.tempVida + (u.equip ? equipVale(u).vida : 0) + (api.bencao(p, 'inverno') ? 1 : 0) + (api.temLei(p, 'pantalassa') ? 1 : 0) + (api.temLei(p, 'taiga') ? 1 : 0) + ((u.d.signo || u.d.todosSignos) && api.temLei(p, 'jade4') ? 1 : 0) + (api.temLei(p, 'hipolita') ? 1 : 0) + (api.temLei(p, 'alegoria') ? 1 : 0) + (u.id === 'a_br_passista' && api.temLei(p, 'comissao') ? 1 : 0) + p.continuas.reduce((n, k) => n + (k.d.auraVida ? k.d.auraVida(u, p) : 0), 0) + (u.d.tentaculo ? api.crescimento(p) : 0); };
   api.vida = u => api.vidaMax(u) - u.dano - (u.gelo || 0);
 
   /* ───────── eventos: Saga, Feitos e unidades que reagem ───────── */
@@ -593,7 +610,9 @@ const AR = (() => {
     if (api.temKw(u, 'barreira')) { u.barreiraGasta = true; log(`A Barreira de ${u.d.nome} anula o dano.`); fx('barreira', { u }); evento('barreira', { u, p: G.jog[u.dono] }); return 0; }
     n = danoAjustado(u,n,fonte);
     if (!n) return 0;
-    u.dano += n;
+    const absorvido=Math.min(n,vigor(u));
+    if(absorvido){const gasto=G.combate.gasto ||= {}; gasto[u.uid]=(gasto[u.uid]||0)+absorvido;}
+    u.dano += n-absorvido;
     log(`${u.d.nome} (${G.jog[u.dono].nome}) sofre ${n} de dano${fonte?.d?.nome ? ' de ' + fonte.d.nome : ''}. Vida restante: ${Math.max(0,api.vida(u))}.`, 'dano');
     fx('dano', { u, n, fonte });
     if (fonte && fonte.kw && api.temKw(fonte, 'drenar')) api.curarCapital(api.dono(fonte), n);
@@ -766,7 +785,11 @@ const AR = (() => {
     fx('voltar', { u });
     if (u.d.campeao) guardarCampeao(u);
     else if (u.d.fusao) log(`${u.d.nome} se desfaz: a Fusão não volta para a mão.`);
-    else if (!u.d.ficha && !u.d.climax && p.mao.length < MAO_MAX) p.mao.push(cartaVista(u.id, p.i));
+    else if (!u.d.ficha && !u.d.climax && p.mao.length < MAO_MAX) {
+      const c=cartaVista(u.id,p.i);
+      if(u.revoltada)c.revoltada=true;
+      p.mao.push(c);
+    }
   };
   /* Velho Oeste: Recompensa por um Procurado que caiu. +1 de Influência na hora (pode passar do teto), compra 1 e avança a Saga. */
   function cobrarRecompensa(q, u) {
@@ -809,11 +832,12 @@ const AR = (() => {
     p.campo.splice(k, 1);
     const eHeroi = !u.d.campeao && api.heroi(u);
     const captor = u.capturadaPor != null && u.capturadaPor !== p.i ? G.jog[u.capturadaPor] : null;
-    if (!captor && !u.d.ficha && !u.d.climax && !u.d.fusao && !u.d.campeao && !eHeroi) p.mortos.push(u.id);
-    if (eHeroi) { p.deck.push(carta(u.id, p.i)); embaralhar(p.deck); log(`${u.d.nome} volta ao deck de ${p.nome} e guarda o nível ${u.d.heroi.nivel}.`, 'lider'); }
+    if (u.revoltada) log(u.d.nome+" foi banida pela Revolta dos Mortos.","mundo");
+    if (!u.revoltada && !captor && !u.d.ficha && !u.d.climax && !u.d.fusao && !u.d.campeao && !eHeroi) p.mortos.push(u.id);
+    if (!u.revoltada && eHeroi) { p.deck.push(carta(u.id, p.i)); embaralhar(p.deck); log(`${u.d.nome} volta ao deck de ${p.nome} e guarda o nível ${u.d.heroi.nivel}.`, 'lider'); }
     log(`${u.d.nome} de ${p.nome} cai.`, 'morte');
     fx('morte', { u });
-    if (captor && G.vencedor === null) api.capturarCarta(captor, u.id, 'Espólio de guerra');
+    if (!u.revoltada && captor && G.vencedor === null) api.capturarCarta(captor, u.id, 'Espólio de guerra');
     if (u.infectado && api.mundo() === 'peste') { log(`A Peste de ${u.d.nome} atinge a Capital de ${p.nome}.`, 'mundo'); api.danoCapital(p, 1); const r = api.oponente(p); if (api.pangeia(r)) api.curarCapital(r, 1); }
     if (api.temKw(u, 'procurado')) for (const q of G.jog) if (q !== p && AR_DECKS[q.deckId].recompensa) cobrarRecompensa(q, u);
     /* caiu por causa do Gelo (sem ele, ainda teria Vida): vira Estilhaço na mão do dono */
@@ -832,7 +856,7 @@ const AR = (() => {
     let mudou = true;
     while (mudou) {
       mudou = false;
-      for (const u of api.todas()) if (api.vida(u) <= 0 || (api.sofre(G.jog[u.dono], 'inverno') && api.atk(u) <= 0)) { if (api.vida(u) > 0) log(`Inverno Rigoroso: ${u.d.nome} não tem mais Ataque e cai.`); morrer(u); mudou = true; }
+      for (const u of api.todas()) if (api.vida(u) <= 0) { morrer(u); mudou = true; }
       for (const p of G.jog) if (p.peste && api.vida(p.peste) <= 0) { log(`A Peste de ${p.nome} foi destruída.`, 'mundo'); fx('pesteFim', { p, u: p.peste }); p.peste = null; mudou = true; }
     }
     if (G.combate) G.combate.pares = G.combate.pares.filter(x => api.noCampo(x.a)).map(x => (x.b && !api.noCampo(x.b) ? { ...x, b: null, bloqueado: true } : x));
@@ -880,8 +904,10 @@ const AR = (() => {
 
   /* ───────── custos ───────── */
   const usaReserva = c => c.d.tipo === 'tatica' || c.d.tipo === 'segredo' || c.d.tipo === 'continua';
+  const descontoLenda = c => c.despertar && c.despertar===G.edicaoMundo && api.mundo()==='despertar' ? c.descontoLenda : 0;
+  api.custoDireto = c => Math.max(0,c.d.custoDireto-descontoLenda(c));
   api.custo = (p, c) => {
-    let n = c.d.custo;
+    let n = c.d.custo-descontoLenda(c);
     if (c.d.evolui) n -= p.campo.filter(u => u.d.descontoEvolucao).reduce((s, u) => s + u.d.descontoEvolucao, 0) + (api.temLei(p, 'gi') ? 1 : 0);
     if (c.d.tipo === 'tatica' && (api.temLei(p, 'solea') || api.temLei(p, 'armas')) && !p.taticasRodada) n -= 1;
     if (c.descoberta && api.temLei(p, 'bojador')) n -= 1;
@@ -903,7 +929,7 @@ const AR = (() => {
   /* Uma carta de evolução também pode ser jogada direto, sem forma base, pelo custo maior (custoDireto). */
   api.podeEvoluir = (p, c) => !!c.d.evolui && api.custo(p, c) <= p.inf && api.basesEvolucao(p, c).length > 0;
   api.podeSacrificar = p => p.campo.some(u => !api.emCombate(u));
-  api.podeDireto = (p, c) => !!c.d.evolui && c.d.custoDireto <= p.inf && (p.campo.length < CAMPO_MAX || api.podeSacrificar(p));
+  api.podeDireto = (p, c) => !!c.d.evolui && api.custoDireto(c) <= p.inf && (p.campo.length < CAMPO_MAX || api.podeSacrificar(p));
   /* Banco cheio: jogar esta unidade pede um sacrifício. */
   api.precisaSacrificio = (p, c) => c.d.tipo === 'unidade' && p.campo.length >= CAMPO_MAX;
 
@@ -956,9 +982,9 @@ const AR = (() => {
       if (!api.podeDireto(p, c)) return false;
       if (p.campo.length >= CAMPO_MAX && !(op.sacrificio && p.campo.includes(op.sacrificio) && !api.emCombate(op.sacrificio))) return false;
       if (!abrirEspaco(p, c, op)) return G.vencedor !== null;
-      pagar(p, c.d.custoDireto, false);
+      pagar(p, api.custoDireto(c), false);
       p.mao.splice(p.mao.indexOf(c), 1);
-      const u = entrar(p, novaUnidade(c.id, p), true);
+      const u = entrar(p, Object.assign(novaUnidade(c.id, p),{revoltada:!!c.revoltada}), true);
       log(`${p.nome} joga ${c.d.nome} direto, sem evoluir.`, 'invocar');
       if (u && c.d.grito) gritoCom(p, u, c.d, alvo2 && api.noCampo(alvo2) ? alvo2 : escolherAlvoGrito(p, u));
       if (u) evento('invocar', { p, u });
@@ -986,7 +1012,7 @@ const AR = (() => {
       if (!abrirEspaco(p, c, op)) return G.vencedor !== null;
       pagar(p, custo, false);
       p.mao.splice(p.mao.indexOf(c), 1);
-      const u = entrar(p, novaUnidade(c.id, p), true);
+      const u = entrar(p, Object.assign(novaUnidade(c.id, p),{revoltada:!!c.revoltada}), true);
       if (u && c.romanizada) { u.romanizada = true; u.permAtk += 2; u.permVida += 1; }
       jogouRomanizada(p, c);
       if (c.d.signo && G.ano === c.d.signo) p.nascido = G.rodada;
@@ -1075,8 +1101,10 @@ const AR = (() => {
   api.escolhaGrito = null;
 
   api.custoPoder = p => Math.max(0, api.poderAtual(p).custo - (G && G.ano === 'macaco' && daRoda(p) ? 1 : 0));
+  api.usosPoder = p => p.lider.usado===G.rodada ? (p.lider.usos||1) : 0;
+  api.limitePoder = p => api.mundo()==='reis'||api.bencao(p,'reis') ? 2 : 1;
   api.podePoder = p => {
-    if (!api.minhaVez(p) || G.fase !== 'acao' || G.pilha.length || p.lider.usado === G.rodada) return false;
+    if (!api.minhaVez(p) || G.fase !== 'acao' || G.pilha.length || api.usosPoder(p)>=api.limitePoder(p)) return false;
     const P = api.poderAtual(p);
     return p.inf >= api.custoPoder(p) && (!P.alvo || api.alvos(p, P.alvo).length > 0);
   };
@@ -1104,6 +1132,7 @@ const AR = (() => {
     const custo = api.custoPoder(p);
     p.inf -= custo;
     gastou(p, custo);
+    p.lider.usos=api.usosPoder(p)+1;
     p.lider.usado = G.rodada;
     empilhar(p, { tipo: 'poder', P, alvo });
     return true;
@@ -1120,7 +1149,7 @@ const AR = (() => {
   /* Quantas unidades p pode pôr num ataque. */
   api.limiteAtaque = p => {
     const r = api.oponente(p);
-    let n = api.sofre(p, 'paz') ? 2 : 99;
+    let n = api.sofre(p, 'paz') ? 3 : 99;
     if (api.temLei(r, 'vau') && api.campeao(r)) n = Math.min(n, 2);
     for (const k of r.continuas) if (k.d.limiteRival) n = Math.min(n, k.d.limiteRival(r));
     return n;
@@ -1145,7 +1174,7 @@ const AR = (() => {
     else { const n = api.custoInvestida(p); p.inf -= n; gastou(p, n); log(`${atacantes[0].d.nome} investe sozinho (💎${n})!`, 'ataque'); p.investidas = (p.investidas || 0) + 1; }
     const r = api.oponente(p);
     const usados = new Set();
-    G.combate = { atacante: p.i, pares: atacantes.map(a => {
+    G.combate = { atacante: p.i, ordem:atacantes.map(u=>u.uid), pares: atacantes.map(a => {
       const alvo = desafios[a.uid];
       if (alvo && api.temKw(a, 'desafio') && r.campo.includes(alvo) && !alvo.atordoado && !usados.has(alvo)) { usados.add(alvo); return { a, b: alvo, desafio: true }; }
       return { a, b: null };
@@ -1269,6 +1298,12 @@ const AR = (() => {
       if (x.b && x.bMorre && !x.aMorre && api.noCampo(x.a) && api.temKw(x.a, 'furia')) crescerFuria(x.a);
       if (x.b && x.aMorre && !x.bMorre && api.noCampo(x.b) && api.temKw(x.b, 'furia')) crescerFuria(x.b);
     }
+    const duelo=resumo.pares[0];
+    if(duelo?.bMorre && !duelo.aMorre && torneio(duelo.a) && atac.torneio!==G.rodada){
+      atac.torneio=G.rodada;
+      log('Torneio dos Campeões · '+duelo.a.d.nome+' venceu o duelo e rende uma compra.','mundo');
+      comprarSeguro(atac);
+    }
     G.combate = null;
     for (const x of resumo.pares) {
       if (x.b && x.bMorre && x.a.d.campeao) api.gaeMatou(x.a, x.atkB);
@@ -1350,8 +1385,10 @@ const AR = (() => {
   function viverEra(p) {
     const c = G.mundo.clima;
     p.eras.add(G.mundo.id);
-    p.erasN++;
-    p.erasClima = { ...p.erasClima, [c]: p.erasClima[c] + 1 };
+    const passo=p.erasClima[c]===0 ? 2 : 1;
+    p.erasN+=passo;
+    p.erasClima = { ...p.erasClima, [c]: p.erasClima[c] + passo };
+    if(passo===2) log('Pangeia · Primeiro contato com '+AR_CLIMAS[c].nome+' concede 1 Era extra à Saga.','saga');
     log(`${p.nome} vive uma Era de ${AR_CLIMAS[c].nome} (${p.erasN} ao todo).`, 'saga');
     fx('era', { p, c });
     evento('era', { p, c });
@@ -1368,7 +1405,23 @@ const AR = (() => {
       const u = p.campo.find(x => x.d.venceSeSobreviver && x.entrou < G.rodada);
       if (u) { fim(p.i, u.d.venceSeSobreviver); return; }
     }
-    if (G.rodada >= 3 && (G.rodada - 3) % 3 === 0 && typeof AR_MUNDO !== 'undefined') revelarMundo();
+    G.inicioMundo='evento';
+    if (G.rodada >= 3 && G.rodada % 3 === 0 && typeof AR_MUNDO !== 'undefined') revelarMundo();
+    retomarRodada();
+  }
+  // As escolhas de evento, compra e Chamado precisam enxergar o deck atualizado.
+  function retomarRodada(){
+    if(G.pendente || G.vencedor!==null)return;
+    if(G.inicioMundo==='evento'){
+      G.inicioMundo='compras';
+      prepararRodada();
+    }
+    if(G.inicioMundo==='compras' && !G.pendente && G.vencedor===null){
+      G.inicioMundo=null;
+      concluirInicio();
+    }
+  }
+  function prepararRodada() {
     if (G.vencedor !== null) return;
     if (api.mundo() === 'peste') {
       for (const p of G.jog) {
@@ -1380,17 +1433,23 @@ const AR = (() => {
     for (const p of G.jog) {
       if (api.temSol(p) && G.rodada > 1) solCai(p, 1, false);
       p.maxInf = Math.min(INF_MAX, p.maxInf + 1);
-      p.inf = p.infTeto = p.maxInf + (api.bencao(p, 'ouro') ? 2 : api.mundo() === 'ouro' ? 1 : 0);
+      p.inf = p.infTeto = p.maxInf + (api.bencao(p, 'ouro') ? 1 : 0);
       p.comprasRodada = 0;
       p.investidas = 0;
       if (p.caoVolta) api.chamarCampeao(p);
       p.taticasRodada = 0;
-      api.comprar(p, 1, 'Compra da rodada ' + G.rodada);
+      if (api.mundo()==='revolta'||api.bencao(p,'revolta')) ressurgir(p);
+      const modo=api.bencao(p,'ouro')||api.mundo()==='ouro'?'ouro':
+        api.bencao(p,'conhecimento')||api.mundo()==='conhecimento'?'conhecimento':null;
+      if(modo && p.deck.length && p.mao.length<MAO_MAX) oferecerCartas(p,modo);
+      else api.comprar(p,1,'Compra da rodada '+G.rodada);
       if (api.mundo() === 'feira') comprarEvento(p, 1);
       if (api.temLei(p, 'alegrias')) api.curarCapital(p, 1);
       if (api.temLei(p, 'esperanca')) api.curarCapital(p, 1);
       if (api.temLei(p, 'emain')) api.curarCapital(p, 1);
     }
+  }
+  function concluirInicio(){
     reporMercado();
     anoDaRodada();
     if (G.vencedor !== null) return;
@@ -1411,13 +1470,78 @@ const AR = (() => {
   /* Compra dada por um Evento: Pangeia não é levada ao fim do deck por ela. */
   const comprarEvento = (p, n) => { if (!api.pangeia(p)) api.comprar(p, n); };
   const comprarSeguro = (p, n = 1) => { for (let k = 0; k < n && p.deck.length && p.mao.length < MAO_MAX; k++) api.comprar(p, 1); };
-  /* Eclipse: os dois compram até ter 5 e descartam 3. */
   function eclipse() {
-    log('Eclipse: os dois compram 5 cartas e descartam 3. Enquanto durar, é Noite.', 'mundo');
-    api.virarCiclo(true, 'Eclipse');
-    for (const p of G.jog) comprarSeguro(p, api.pangeia(p) ? Math.min(2, Math.max(0, p.deck.length - 5)) : 5);
-    for (const p of G.jog) if (!api.pangeia(p)) escolherMao(p, 'descartar', 3, 'Eclipse: descarte 3 cartas');
+    api.virarCiclo(true,'Eclipse');
+    for(const p of G.jog){
+      if(api.pangeia(p)){comprarSeguro(p,Math.min(2,Math.max(0,p.deck.length-5)));continue;}
+      comprarSeguro(p,3);
+      escolherMao(p,'devolver',2,'Eclipse · Devolva duas cartas ao deck');
+    }
   }
+  function ressurgir(p){
+    if(!p.mortos.length || p.campo.length+(p.vaga||0)>=CAMPO_MAX || AR_DECKS[p.deckId].soCampeao)return;
+    const k=Math.floor(api.rand()*p.mortos.length);
+    const u=novaUnidade(p.mortos.splice(k,1)[0],p);
+    u.revoltada=true;
+    u.dano=Math.max(0,api.vidaMax(u)-(api.bencao(p,'revolta')?2:1));
+    entrar(p,u);
+    log('Revolta dos Mortos · '+u.d.nome+' retornou e será banida quando cair.','mundo');
+    fx('reviver',{p,u});evento('reviver',{p,u});
+  }
+  // Cartas estrangeiras devem funcionar fora da infraestrutura de sua nação.
+  const visitantes = d => d.nacao!=='GL' && !d.heroi && !d.evolui && !d.campeao && !d.signo &&
+    !d.lendaria && !d.climax && !d.ficha && !d.desperto && !d.assinatura && !d.doLider &&
+    !d.tentaculo && !d.bencao && !d.palo && !d.peste &&
+    (d.tipo==='unidade' && !d.grito && !d.ultimo && !d.noInicio && !d.atkExtra ||
+     d.tipo==='tatica' && ['a_jp_flecha','a_jp_corte','a_es_moinhos','a_gr_leao','a_ru_maca','a_ru_strelets','a_mn_7','a_eg_9','a_ie_funda'].includes(d.id));
+  function oferecerCartas(p,modo){
+    if(p.mao.length>=MAO_MAX){log(AR_MUNDO[modo].nome+' · '+p.nome+' está com a mão cheia.','mundo');return;}
+    const pg=api.pangeia(p);
+    let opcoes;
+    if(modo==='convergencia'){
+      const pool=Object.values(AR_CARTAS).filter(d=>visitantes(d) && d.nacao!==p.nacao &&
+        (!AR_DECKS[p.deckId].soCampeao || d.tipo==='tatica'));
+      opcoes=embaralhar(pool.map(d=>d.id)).slice(0,pg?4:3);
+    }else{
+      const cartas=modo==='conhecimento'?p.deck.slice(0,pg?5:3):modo==='despertar'?
+        p.deck.filter(c=>c.d.tipo==='unidade' && c.d.kw?.includes('lenda')):p.deck;
+      opcoes=modo==='conhecimento' ? cartas.map(c=>c.id) : [...new Set(cartas.map(c=>c.id))];
+      if(modo!=='conhecimento')opcoes.sort((a,b)=>AR_CARTAS[a].custo-AR_CARTAS[b].custo || (a<b?-1:1));
+    }
+    if(!opcoes.length){log(AR_MUNDO[modo].nome+' · '+p.nome+' não tem carta elegível.','mundo');return;}
+    const P={tipo:'cartaMundo',modo,p:p.i,opcoes,titulo:AR_MUNDO[modo].nome};
+    if(p.ia || opcoes.length===1) receberMundo(p,P,opcoes.length===1?opcoes[0]:AR_IA.melhorDescoberta(p,opcoes));
+    else pender(P);
+  }
+  function receberMundo(p,P,id,posicao){
+    const modo=P.modo;
+    if(modo==='convergencia'){
+      api.paraMao(p,id);
+      log(P.titulo+' · '+p.nome+' recebeu '+AR_CARTAS[id].nome+'.','mundo');
+      return;
+    }
+    const k=modo==='conhecimento' && p.deck[posicao]?.id===id ? posicao : p.deck.findIndex(c=>c.id===id);
+    const c=p.deck.splice(k,1)[0];
+    if(modo==='conhecimento'){
+      const n=api.pangeia(p)?5:3;
+      p.deck.push(...p.deck.splice(0,n-1));
+    }
+    if(modo==='despertar'){
+      c.despertar=G.edicaoMundo;
+      c.descontoLenda=api.pangeia(p)?3:2;
+    }
+    p.mao.push(c);
+    log(P.titulo+' · '+p.nome+' escolheu uma carta do deck.','compra');
+    fx('comprouDeck',{p,c,motivo:P.titulo});
+  }
+  api.escolherCartaMundo=(p,id,posicao)=>{
+    const P=G?.pendente;
+    if(!P || P.tipo!=='cartaMundo'|| P.p!==p.i || !P.opcoes.includes(id))return false;
+    if(posicao!==undefined && (!Number.isInteger(posicao)||P.opcoes[posicao]!==id))return false;
+    if(p.mao.length<MAO_MAX && (P.modo==='convergencia'||p.deck.some(c=>c.id===id)))receberMundo(p,P,id,posicao);
+    proximaPendencia();
+    return true;
+  };
   /* Se duas escolhas caem juntas, a segunda espera a primeira. */
   function pender(P) { if (G.pendente) G.pendFila.push(P); else G.pendente = P; }
   function proximaPendencia() {
@@ -1447,7 +1571,7 @@ const AR = (() => {
     const P = G && G.pendente;
     if (!P || P.tipo !== 'mao' || P.p !== p.i) return false;
     const cs = uids.map(id => p.mao.find(c => c.uid === id)).filter(Boolean);
-    if (cs.length !== P.n) return false;
+    if (cs.length !== P.n || new Set(cs).size!==P.n) return false;
     aplicarMao(p, P.acao, cs);
     proximaPendencia();
     limpar();
@@ -1468,6 +1592,19 @@ const AR = (() => {
   api.motivoMercado = p => (p.mao.length > A.mercadoMaoMax ? `Só com ${A.mercadoMaoMax} cartas ou menos na mão (você tem ${p.mao.length}).` : (p.comprasRodada || 0) >= api.comprasMercado(p) ? 'Você já comprou nesta rodada.' : '');
   api.comprasMercado = () => A.mercadoPorRodada || 1;
   api.precoMercado = (p, k) => api.bencao(p, 'feira') ? 0 : G.mercado[k].preco;
+  api.podeRenovarMercado=(p,k)=>api.minhaVez(p) && G.fase==='acao' && !G.pilha.length &&
+    (api.mundo()==='feira'||api.bencao(p,'feira')) && p.renovou!==G.rodada && Number.isInteger(k) && !!G.mercado[k];
+  api.renovarMercado=(p,k)=>{
+    if(!api.podeRenovarMercado(p,k))return false;
+    const ops=Object.keys(AR_CARTAS).filter(id=>AR_CARTAS[id].mercado && !G.mercado.some(m=>m.id===id));
+    if(!ops.length)return false;
+    const antes=G.mercado[k].id,id=ops[Math.floor(api.rand()*ops.length)];
+    G.mercado[k]={id,preco:MERCADO_PRECO};
+    p.renovou=G.rodada;
+    log('Grande Feira · '+p.nome+' trocou '+AR_CARTAS[antes].nome+' por '+AR_CARTAS[id].nome+' gratuitamente.','mercado');
+    fx('mercado',{});
+    return true;
+  };
   api.comprarMercado = (p, k) => {
     if (!api.podeMercado(p, k)) return false;
     const item = G.mercado[k], preco = api.precoMercado(p, k);
@@ -1567,16 +1704,18 @@ const AR = (() => {
     return true;
   };
   /* Os próximos n Eventos da fila (nunca o que já está ativo). */
+  api.eventosLiberados = rodada => Object.keys(AR_MUNDO).filter(id=>AR_MUNDO[id].rodada<=rodada);
   function proximosEventos(n) {
-    if (!G.mundoFila) G.mundoFila = embaralhar(Object.keys(AR_MUNDO));
-    const atual = G.mundo && G.mundo.id;
-    let xs = G.mundoFila.filter(id => id !== atual);
-    if (xs.length < n) {
-      const novos = embaralhar(Object.keys(AR_MUNDO).filter(id => id !== atual && !xs.includes(id)));
-      G.mundoFila = [...xs, ...novos];
-      xs = G.mundoFila.slice();
+    const liberados=api.eventosLiberados(G.rodada).filter(id=>id!==api.mundo());
+    let fila=(G.mundoFila||[]).filter(id=>liberados.includes(id));
+    // Ao abrir uma raridade, suas cartas já podem entrar no sorteio da rodada.
+    if(G.rodada!==G.ultimaLiberacao && [3,6,9,12].includes(G.rodada)){
+      fila=embaralhar([...new Set([...fila,...liberados.filter(id=>AR_MUNDO[id].rodada===G.rodada)])]);
+      G.ultimaLiberacao=G.rodada;
     }
-    return xs.slice(0, n);
+    if(fila.length<n)fila.push(...embaralhar(liberados.filter(id=>!fila.includes(id))));
+    G.mundoFila=fila;
+    return fila.slice(0,n);
   }
   /* naturais: rodada 3 e a cada 3. Se alguém tem a Pedra do Calendário, essa pessoa escolhe entre 3. */
   function revelarMundo() {
@@ -1613,23 +1752,25 @@ const AR = (() => {
     const antes = G.mundo, d = AR_MUNDO[id];
     G.mundoFila = (G.mundoFila || []).filter(x => x !== id);
     G.mundo = d;
+    G.edicaoMundo=(G.edicaoMundo||0)+1;
     G.mundoFixo = false;
     G.mundoAte = Math.max(3, 3 * Math.floor(G.rodada / 3) + 3);
     log(`EVENTO MUNDIAL: ${d.nome}${antes ? ` (no lugar de ${antes.nome})` : ''}. ${d.texto}`, 'mundo');
     fx('mundo', { d, antes, por });
-    /* Escolhido no meio da rodada: o que aconteceria no começo dela acontece já. */
-    if (por) for (const p of G.jog) {
-      if (d.id === 'ouro') { const n = api.bencao(p, 'ouro') ? 2 : 1; p.inf += n; p.infTeto = Math.max(p.infTeto || 0, p.maxInf + n); log(`Era de Ouro: ${p.nome} recebe +${n} de Influência.`, 'mundo'); }
-      if (d.id === 'feira') comprarEvento(p, 1);
+    if(por && !G.inicioMundo)for(const p of G.jog){
+      if(id==='feira')comprarEvento(p,1);
+      if(id==='revolta')ressurgir(p);
     }
     if (G.vencedor !== null) return;
     evento('mundo', { d });
     if (d.id === 'eclipse') eclipse();
+    if(id==='convergencia'||id==='despertar')for(const p of G.jog)oferecerCartas(p,id);
     limpar();
   }
   /* Precipitar (Pangeia, 1 por rodada): ver 3 Eventos e escolher 1. Repetido na mesma rodada, vira Eco. */
   api.precipitar = (p, depois = null) => {
     if (!G || G.vencedor !== null || typeof AR_MUNDO === 'undefined') return;
+    if (G.rodada<3){log('Precipitar · Antes da rodada 3, Pangeia recebe um Eco de Vida.','mundo');arEco(p,'vida');return;}
     if (p.precipitou === G.rodada) { log(`${p.nome} já Precipitou nesta rodada: recebe o Eco.`, 'mundo'); arEco(p); return; }
     p.precipitou = G.rodada;
     log(`${p.nome} Precipita um novo Evento.`, 'mundo');
@@ -1696,7 +1837,7 @@ const AR = (() => {
    * opcoes.online = { eu: 0 ou 1 }; api.rede = { enviar(msg) } é o transporte; o que chega entra por api.receber(msg). */
   api.rede = null;
   const sorteio = semente => { let s = semente >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
-  const ACOES = ['jogar', 'usarPoder', 'atacar', 'bloquear', 'passar', 'fundir', 'comprarMercado', 'ofertar', 'usarBencao', 'escolherDescoberta', 'escolherEvento', 'responderMao', 'trocarMao', 'manterMao', 'escolherHeroi', 'responderAno', 'tesouro'];
+  const ACOES = ['jogar', 'usarPoder', 'atacar', 'bloquear', 'passar', 'fundir', 'comprarMercado', 'renovarMercado', 'escolherCartaMundo', 'ofertar', 'usarBencao', 'escolherDescoberta', 'escolherEvento', 'responderMao', 'trocarMao', 'manterMao', 'escolherHeroi', 'responderAno', 'tesouro'];
   const ser = v => {
     if (v == null || typeof v !== 'object') return v === undefined ? null : v;
     if (G.jog.includes(v)) return { P: v.i };
@@ -1723,7 +1864,7 @@ const AR = (() => {
       const a = manda ? args.map(ser) : null, g = G;
       dentro++;
       let r;
-      try { r = original(...args); } finally { dentro--; }
+      try { r = original(...args); if(r && G?.inicioMundo && !G.pendente && dentro===1)retomarRodada(); } finally { dentro--; }
       if (manda && r) api.rede.enviar({ f: nome, a, h: G === g ? (DA_TROCA.includes(nome) ? resumoTroca(args[0]) : api.resumo()) : '' });
       return r;
     };

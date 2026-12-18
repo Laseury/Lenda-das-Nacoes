@@ -216,7 +216,7 @@ const AR_IA = (() => {
     }
     /* 2. Unidades: a mais cara que cabe. */
     /* Evolução sem base: joga direto se não houver unidade normal melhor. */
-    const custoJ = c => c.d.evolui ? c.d.custoDireto : c.d.custo;
+    const custoJ = c => c.d.evolui ? AR.custoDireto(c) : AR.custo(p,c);
     const w = perfil(p);
     const prioridade = c => custoJ(c) + w.ataque*c.d.atk + w.vida*c.d.vida
       + (AR_DECKS[p.deckId].estrategia?.chave?.includes(c.id) ? w.chave : 0);
@@ -275,10 +275,13 @@ const AR_IA = (() => {
     const ataco = G.estandarte === p.i && !G.atacou;
     const falta = c => (p.erasClima && p.erasClima[c] < 3 ? 2.5 : 0);
     const N = {
-      ventos: () => (ataco ? meus.length * 1.4 : .5), lua: () => meus.length * .8 - dele.length * .3,
-      paz: () => (ataco ? 0 : Math.max(0, dele.length - 2) * 1.8), tempestade: () => p.mao.filter(c => c.d.tipo === 'tatica').length * .8 + dele.filter(u => temKw(u, 'elusivo')).length * 1.5,
+      torneio:()=>ataco && meus.length ? 3.6 : 1, conhecimento:()=>2.5, revolta:()=>Math.min(3,p.mortos.length)*1.4-r.mortos.length*.1,
+      reis:()=>p.inf>=AR.custoPoder(p)*2?3:1, convergencia:()=>p.mao.length<8?2:0,
+      despertar:()=>p.deck.some(c=>c.d.kw?.includes('lenda'))?4:0,
+      ventos: () => (ataco ? Math.min(2,meus.length) * 1.4 : .5), lua: () => meus.length * .8 - dele.length * .3,
+      paz: () => (ataco ? 0 : Math.max(0, dele.length - 3) * 1.8), tempestade: () => p.mao.filter(c => c.d.tipo === 'tatica').length * .8 + dele.filter(u => temKw(u, 'elusivo')).length * 1.5,
       feira: () => 2.2 + Math.min(p.mao.length, 10) * -.1, ouro: () => 2.8, festival: () => (p.lider.usado === G.rodada ? 1.2 : 2.2), renascimento: () => 1 + (20 - p.capital) * .1,
-      inverno: () => dele.reduce((n, u) => n + (atk(u) <= 1 ? 4 : 1.1), 0) + meus.length * .5,
+      inverno: () => dele.reduce((n, u) => n + (atk(u) <= 1 ? 1.7 : .8), 0) + meus.length * .5,
       peste: () => (dele.length - meus.length) * .8 + 1,
       eclipse: () => 2 * 1.2 + 2,
     };
@@ -343,10 +346,16 @@ const AR_IA = (() => {
   /* Mercado: compra 1 por rodada quando sobra Influência e há espaço na mão. */
   function mercado(p) {
     const G = AR.estado();
+    const troca=ofertaFraca(p);
+    if(troca>=0)return AR.renovarMercado(p,troca);
     if (p.inf < 5 || p.mao.length > 5 || p.campo.length < 2) return false;
     const ops = G.mercado.map((x, k) => ({ k, d: AR_CARTAS[x.id] })).filter(x => AR.podeMercado(p, x.k))
       .sort((a, b) => notaMerc(p, b.d) - notaMerc(p, a.d));
     return !!ops[0] && notaMerc(p, ops[0].d) > 4 && AR.comprarMercado(p, ops[0].k);
+  }
+  function ofertaFraca(p){
+    const xs=AR.estado().mercado;
+    return xs.findIndex((m,k)=>AR.podeRenovarMercado(p,k) && notaMerc(p,AR_CARTAS[m.id])<=4);
   }
   const notaMerc = (p, d) => d.tipo === 'unidade' ? (d.custo <= p.maxInf ? d.custo * 1.5 + 2 : 0) : 4 + (DANO[d.id] ? 3 : 0);
   /* Fusão: pares com receita sempre que der; pares comuns só para liberar espaço. */
@@ -519,6 +528,7 @@ const AR_IA = (() => {
       }
       case 'poder': return AR.usarPoder(p, achar(j.a));
       case 'fundir': return AR.fundir(p, achar(j.a), achar(j.b));
+      case 'renovar': return AR.renovarMercado(p,j.n);
       case 'mercado': return AR.comprarMercado(p, j.n);
       case 'ofertar': return AR.ofertar(p, p.mao.find(c => c.uid === j.c.uid));
       case 'bencao': { const u = achar(j.a); return !!u && AR.usarBencao(p, u, achar(j.b)); }
@@ -685,6 +695,8 @@ const AR_IA = (() => {
         const xs = AR.fundiveis(p);
         for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) if (AR.receitaFusao(xs[i], xs[j]) || xs.length <= 3 || p.campo.length >= 5) r.push({ k: 'fundir', a: xs[i].uid, b: xs[j].uid });
       }
+      const troca=ofertaFraca(p);
+      if(troca>=0)r.push({k:'renovar',n:troca});
       for (let n = 0; n < G.mercado.length; n++) if (AR.podeMercado(p, n)) r.push({ k: 'mercado', n });
       if (AR.podeOfertar(p) && p.mao.length >= 3) for (const c of p.mao.filter(c => AR.valeOferta(p, c) > 1).sort((a, b) => notaMao(p, a) - notaMao(p, b)).slice(0, 3)) r.push({ k: 'ofertar', c });
     }

@@ -11,7 +11,7 @@
  * AR_REDE.convite()        → { texto, aceitar(resposta) → sala }
  * AR_REDE.responder(texto) → { texto, pronto: Promise<sala> } */
 const AR_REDE = (() => {
-  const SERVIDORES = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const SERVIDORES = ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://mqtt.iotbhai.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   const TOPICO = (codigo, modo) => 'lendas-das-nacoes/' + modo + '/v2/' + codigo + '/';
   /* STUN: cada navegador descobre o próprio endereço público (só o Convite direto usa). */
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
@@ -67,8 +67,9 @@ const AR_REDE = (() => {
   const str = t => { const b = enc.encode(t); return [b.length >> 8, b.length & 255, ...b]; };
   const tam = n => { const r = []; do { let x = n % 128; n = Math.floor(n / 128); if (n > 0) x |= 128; r.push(x); } while (n > 0); return r; };
   const pacote = (tipo, corpo) => new Uint8Array([tipo, ...tam(corpo.length), ...corpo]);
-  function conectarMqtt(url, vontade) {
+  function conectarMqtt(url, vontade, sinal) {
     return new Promise((ok, nao) => {
+      if (sinal?.aborted) { nao(new Error('sem-corretor')); return; }
       let ws;
       try { ws = new WebSocket(url, 'mqtt'); } catch (e) { nao(new Error('sem-corretor')); return; }
       ws.binaryType = 'arraybuffer';
@@ -98,6 +99,7 @@ const AR_REDE = (() => {
         aoCair: null,
         fechar() { clearInterval(bate); try { if (ws.readyState === 1) ws.send(new Uint8Array([0xe0, 0])); ws.close(); } catch (e) { /* nada */ } },
       };
+      sinal?.addEventListener('abort', C.fechar, { once: true });
       ws.onopen = () => {
         const id = 'ln' + aleatorio(14);
         let flags = 0x02, corpo = [...str(id)];
@@ -134,6 +136,7 @@ const AR_REDE = (() => {
       };
       ws.onerror = () => { if (!pronto) ws.close(); };
       ws.onclose = () => {
+        sinal?.removeEventListener('abort', C.fechar);
         clearTimeout(t);
         clearInterval(bate);
         for (const concluir of assinaturas.values()) concluir(false);
@@ -145,19 +148,17 @@ const AR_REDE = (() => {
 
   /* ───── a sala pelo servidor de mensagens ───── */
   async function salaMqtt(C, base, eu) {
-    let minha = {}, saiu = false;
+    let minha = {}, saiu = false, ativa = false;
     const outros = new Map(), ouvintes = [];
     const avisa = () => setTimeout(() => { for (const f of ouvintes) try { f({}); } catch (e) { console.error(e); } }, 0);
     const publicar = () => { if (minha.papel) C.publicar(base + eu, JSON.stringify(minha)); };
     const procurar = () => C.publicar(base + 'busca', eu);
     const ligar = async c => {
       C = c;
-      let confirmou = false;
       C.ouvir((topico, texto) => {
         const quem = topico.slice(base.length);
         if (quem === 'busca') {
-          if (texto === eu) confirmou = true;
-          else publicar();
+          if (texto !== eu && !texto.startsWith('teste-')) publicar();
           return;
         }
         if (quem === eu) return;
@@ -173,18 +174,15 @@ const AR_REDE = (() => {
       });
       try {
         await C.assinar(base + '+');
-        for (let n = 0; n < 4 && !confirmou && !saiu && C.aberto(); n++) {
-          procurar();
-          await new Promise(r => setTimeout(r, 350));
-        }
-        if (!confirmou || saiu || !C.aberto()) throw new Error('sem-corretor');
+        if (saiu || !C.aberto()) throw new Error('sem-corretor');
       } catch (e) {
         C.fechar();
         throw e;
       }
+      procurar();
       publicar();
       C.aoCair = () => {
-        if (saiu) return;
+        if (saiu || !ativa) return;
         outros.clear();
         avisa();
         reconectar();
@@ -206,6 +204,7 @@ const AR_REDE = (() => {
         leave: async () => { saiu = true; C.publicar(base + eu, ''); C.fechar(); },
       },
       ligado: () => C.aberto(),
+      ativar: () => { ativa = true; },
       procurar,
       anfitriao: () => [...outros.values()].some(p => p.presenca.papel === 'anfitriao'),
     };
@@ -221,43 +220,70 @@ const AR_REDE = (() => {
     return false;
   }
 
-  async function criar(codigo, modo = 'arena') {
-    const base = TOPICO(codigo, modo);
-    for (const url of SERVIDORES) {
-      let S;
-      try {
-        const eu = 'p' + aleatorio(10);
-        S = await salaMqtt(await conectarMqtt(url, base + eu), base, eu);
-        if (await espiar(S, 1000)) throw new Error('ocupado');
-        await S.sala.presence({ papel: 'anfitriao' });
-        return S;
-      } catch (e) {
-        if (S) await S.sala.leave();
-        if (e.message === 'ocupado') throw e;
+  // O eco do próprio navegador não prova que outro jogador consegue entrar.
+  // Antes de mostrar o código, valide ida e volta com uma segunda conexão.
+  async function testarSala(C, base, sinal) {
+    const teste = await conectarMqtt(C.url, null, sinal);
+    const ida = 'teste-' + aleatorio(16), volta = ida + '-ok';
+    let confirmou = false;
+    try {
+      teste.ouvir((t, msg) => { if (msg === ida) teste.publicar(t, volta); });
+      C.ouvir((t, msg) => { if (t === base + 'busca' && msg === volta) confirmou = true; });
+      await teste.assinar(base + 'busca');
+      for (let i = 0; i < 5 && !confirmou && C.aberto() && teste.aberto(); i++) {
+        C.publicar(base + 'busca', ida);
+        await new Promise(r => setTimeout(r, 400));
       }
-    }
-    throw new Error('sem-corretor');
+      if (!confirmou) throw new Error('sem-corretor');
+    } finally { teste.fechar(); }
   }
-  /* Convidado: procura a sala em todos os servidores ao mesmo tempo; fica com o que tiver o anfitrião. */
-  async function entrar(codigo, modo = 'arena') {
+
+  async function buscar(codigo, modo, criar) {
     const base = TOPICO(codigo, modo);
-    const tentativas = SERVIDORES.map(async url => {
+    const controles = SERVIDORES.map(() => new AbortController());
+    const limite = setTimeout(() => controles.forEach(c => c.abort()), criar ? 10000 : 15000);
+    const tentativas = SERVIDORES.map(async (url, i) => {
+      const { signal } = controles[i];
       const eu = 'p' + aleatorio(10);
-      const S = await salaMqtt(await conectarMqtt(url, base + eu), base, eu);
+      const C = await conectarMqtt(url, base + eu, signal);
       try {
-        if (await espiar(S, 7000)) return S;
-        throw new Error('sem-sala');
+        const S = await salaMqtt(C, base, eu);
+        if (criar) {
+          await Promise.all([
+            espiar(S, 1000).then(ocupado => { if (ocupado) throw new Error('ocupado'); }),
+            testarSala(C, base, signal)
+          ]);
+          if (S.anfitriao()) throw new Error('ocupado');
+        } else {
+          if (!await espiar(S, 7000)) throw new Error('sem-sala');
+          if (S.sala.peers().some(p => p.presence.papel === 'convidado')) throw new Error('cheia');
+        }
+        if (!S.ligado()) throw new Error('sem-corretor');
+        return { S, i };
       } catch (e) {
-        await S.sala.leave();
+        controles[i].abort();
+        if (e.message === 'ocupado' || e.message === 'cheia') return { erro: e };
         throw e;
       }
     });
-    /* fica com o primeiro que achar o anfitrião; os outros desistem */
-    return new Promise((ok, nao) => {
-      let falhas = 0, semSala = false, feito = false;
-      for (const t of tentativas) t.then(S => { if (feito) { S.sala.leave(); return; } feito = true; ok(S); }, e => { if (e.message === 'sem-sala') semSala = true; if (++falhas === tentativas.length && !feito) nao(new Error(semSala ? 'sem-sala' : 'sem-corretor')); });
-    });
+    let vencedor;
+    try {
+      vencedor = await Promise.any(tentativas);
+    } catch (e) {
+      const erros = e.errors.map(x => x.message);
+      throw new Error(erros.includes('sem-sala') ? 'sem-sala' : 'sem-corretor');
+    } finally {
+      clearTimeout(limite);
+      controles.forEach((c, i) => { if (i !== vencedor?.i) c.abort(); });
+    }
+    if (vencedor.erro) throw vencedor.erro;
+    const { S } = vencedor;
+    S.ativar();
+    await S.sala.presence({ papel: criar ? 'anfitriao' : 'convidado' });
+    return S;
   }
+  const criar = (codigo, modo = 'arena') => buscar(codigo, modo, true);
+  const entrar = (codigo, modo = 'arena') => buscar(codigo, modo, false);
 
   /* ───── Convite direto (copiar e colar) ───── */
   const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

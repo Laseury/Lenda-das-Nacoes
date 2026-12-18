@@ -182,6 +182,8 @@ Código em `js/arena/`: `motor.js` (`AR`, motor síncrono por ações), `ia.js` 
 ### Online da Arena
 
 Lockstep como no Clássico: cada tela roda o motor inteiro com a mesma semente (`api.rand`); só as ações viajam, numeradas e com `ack`, na presença da sala, com um resumo do estado (`AR.resumo()`) para acusar diferença. Ação nova que o jogador toma precisa estar em `ACOES` e nunca usar `Math.random` no motor.
-Transporte: primeiro `AR_REDE`, um repasse por servidor público de mensagens MQTT (broker.emqx.io, broker.hivemq.com ou test.mosquitto.org, por WebSocket), no tópico `lendas-das-nacoes/arena/v1/<código>/<id>`, com a presença de cada um retida e um "last will" que apaga a presença se a conexão cair; reconecta sozinho. Se nenhum servidor abrir, a sala `room` do claude.ai. Reserva: Convite direto (WebRTC, copiando e colando). As salas têm o mesmo jeito (`presence`, `peers`, `onPeers`, `leave`).
+A Arena e o Clássico usam `AR_REDE` com MQTT por WebSocket. Os servidores são consultados em paralelo, inclusive pela porta 443. Antes de exibir o código, o anfitrião testa a comunicação com uma segunda conexão. Os jogadores trocam presença no tópico `lendas-das-nacoes/<modo>/v2/<codigo>/<id>`. Na Arena, o Convite direto por WebRTC continua disponível se a rede bloquear as salas.
+
+Execute `node ferramentas/testar-rede.js` para testar os dois modos com transporte simulado. Com Node 24, use `node ferramentas/testar-rede.js --online` para também criar, localizar e fechar uma sala temporária pela internet.
 
 Para um deck novo, siga o roteiro em COMO-EDITAR.md: arquivo da nação em `js/arena/dados/` e a linha no `index.html`; regras próprias em `motor.js`; dicas em `ia.js`; bandeira (`BAND`) e contador em `mesa.js`; contorno em `PAISES` de `mapa.js`; artes `a_xx_*`, `sg_*` e o cenário `ce_xx` em `arte/` (e `Atualizar artes.bat`). Eventos têm a arte da carta (`ev_*`) e o panorama do tabuleiro (`ew_*`).
