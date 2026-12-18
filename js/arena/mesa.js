@@ -717,6 +717,7 @@ const AR_MESA = (() => {
     E.leituras = []; E.lerNovas = []; E.cines = []; E.fx = []; E.marcas = []; E.fantasmas = []; E.projeteis = []; E.estilhacos = []; E.voo = null; E.jogada = null; E.banner = null; E.tremor = null;
     limparModo(); E.mercadoAberto = false;
     fecharFoco();
+    limparEfeitos();
     for (const id of ['#ar-fim', '#ar-cine', '#ar-jogada', '#ar-banner', '#ar-leitura']) { const el = $(id); if (el) el.hidden = true; }
     $('#ar-jogo').classList.add('replay');
     irQuadro(0);
@@ -851,7 +852,7 @@ const AR_MESA = (() => {
     $('#ar-lider-eu').innerHTML = liderZona(eu());
     for (const p of [cpu(),eu()]) {
       const identidade = $('#ar-identidade-' + lugar(p.i));
-      if (identidade) identidade.innerHTML = `${bandeira(p.nacao)} <b>${esc(nomePais(p.deckId))}</b><span title="Deck · Mão · Mortos">🂠 ${p.deck.length}　✋ ${p.mao.length}　☠ ${p.mortos.length}</span>`;
+      if (identidade) identidade.innerHTML = `${bandeira(p.nacao)} <b>${esc(nomePais(p.deckId))}</b><span title="Deck · Mão · Mortos">🂠 ${p.deck.length}　✋ ${p.mao.length}　<span class="ar-mortos">☠ ${p.mortos.length}</span></span>`;
     }
     $('#ar-pilha-eu').innerHTML = `<span class="ar-pilha-deck ${eu().deuses ? 'deuses' : ''}" title="${eu().deuses ? 'O Panteão: seu deck agora só tem deuses' : 'Cartas no seu deck'}"><b>${eu().deck.length}</b></span><small>Deck</small>`;
     $('#ar-capital-1').innerHTML = rv(capital(cpu()));
@@ -1161,6 +1162,13 @@ const AR_MESA = (() => {
 
   /* ───────── efeitos visuais ───────── */
   const elUid = uid => document.querySelector(`#ar-tab [data-uid="${uid}"]`);
+  const efeitos = arEfeitos(lugar,elUid);
+  function limparEfeitos() {
+    efeitos.limpar();
+    E.cines=[]; E.cineAte=0;
+    clearTimeout(E.timerCine);
+    for (const id of ['#ar-cine','#ar-jogada','#ar-banner']) $(id).hidden=true;
+  }
   function fantasma(el, cls, ms = 900) {
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -1174,17 +1182,7 @@ const AR_MESA = (() => {
   function ouvir(tipo, d) {
     if (!E.replay && !E.assistindo) AR_MEMORIA.observar(tipo,d);
     historia(tipo, d);
-    if (tipo === 'comprouDeck' && E.partida && !E.replay && !document.hidden) {
-      const visivel = E.assistindo || d.publica || d.p.i === EU;
-      const painel = $('#ar-jogo');
-      const carta = document.createElement('div');
-      carta.className = 'ar-compra-anim' + (d.p.i === EU ? ' minha' : '');
-      carta.style.setProperty('--ordem', painel.querySelectorAll('.ar-compra-anim').length % 5);
-      if (visivel && temFoto(d.c.d.arte)) carta.style.backgroundImage = "url('arte/" + d.c.d.arte + ".jpg')";
-      carta.textContent = visivel ? d.c.d.nome : 'Compra rival';
-      painel.append(carta);
-      setTimeout(() => carta.remove(), 1550);
-    }
+    if (d && E.partida && !E.replay) efeitos.registrar(tipo,d,E.assistindo || d.publica || d.p?.i===EU);
     if (tipo === 'captura' || tipo === 'saque') { if (!E.banner) E.banner = { txt: tipo === 'saque' ? '💰 Saque' : '🦅 Captura', sub: `${d.c.d.tipo === 'segredo' && d.p.i !== EU ? 'um Segredo' : d.c.d.nome} agora é de ${E.assistindo ? d.p.nome : d.p.i === EU ? 'Roma (você)' : 'Roma (CPU)'}`, cls: 'pequeno roma' }; }
     else if (tipo === 'tributo') toast(`🪙 Tributo: ${d.p.i === EU ? 'você recebe' : 'a CPU toma'} ${d.n} de Influência`);
     else if (tipo === 'infectar') { E.fx.push({ uid: d.u.uid, txt: '🦠 Peste', cls: 'neg' }); E.marcas.push({ uid: d.u.uid, cls: 'ar-golpeado' }); }
@@ -1264,7 +1262,7 @@ const AR_MESA = (() => {
       ? `<div class="ar-cine-caixa com-foto n-${S.nacao}" ${bg(S.arte)}><span class="ar-cine-ico">${S.icone}</span><small>${deQuem} · Clímax</small><strong>${esc(S.climaxNome)}</strong><p>${esc(S.climaxTexto)}</p></div>`
       : `<div class="ar-cine-caixa com-foto n-${S.nacao}" style="background-image:url('arte/ce_${S.nacao.toLowerCase()}.jpg')"><span class="ar-cine-ico">${c.m.icone}</span><small>${deQuem} · Capítulo ${['I', 'II', 'III', 'IV', 'V'][c.cap - 1]}${c.folego ? ' · Fôlego' : ''}</small><strong>${esc(c.m.nome)}</strong><p><b>Lei:</b> ${esc(c.m.leiTexto)}</p>${c.cap === 3 ? '<p class="ar-cine-extra">✦ O Líder ascende!</p>' : ''}</div>`;
     el.innerHTML = rv(el.innerHTML);
-    const dur = (c.tipo === 'climax' ? 2800 : c.tipo === 'heroi' ? 2500 : 2100) / (E.assistindo ? E.vel : 1);
+    const dur = (c.tipo === 'climax' ? 2800 : c.tipo === 'heroi' ? 2500 : 2100) / Math.max(efeitos.ritmo,E.assistindo ? E.vel : 1);
     el.className = `ar-cine ${c.tipo}`;
     el.hidden = false; void el.offsetWidth; el.classList.add('mostrar');
     E.cineAte = Date.now() + dur;
@@ -1296,21 +1294,29 @@ const AR_MESA = (() => {
     if (el.hidden) { el.hidden = false; el.classList.remove('mostrar'); void el.offsetWidth; el.classList.add('mostrar'); }
   }
   function aplicarFx() {
+    const ritmo=efeitos.ritmo;
+    efeitos.tocar();
+    if (!ritmo) {
+      E.marcas=[]; E.fantasmas=[]; E.estilhacos=[]; E.projeteis=[];
+      E.voo=null; E.tremor=null; E.varrer=false; E.ciclo=null;
+    }
     for (const m of E.marcas.splice(0)) {
       const el = m.cap != null ? $(`#ar-capital-${lugar(m.cap)}`) : m.lider != null ? $(`#ar-lider-${m.lider}`) : m.palco != null ? $(`#ar-palco-${lugar(m.palco)}`) : elUid(m.uid);
       if (el) { el.classList.remove(m.cls); void el.offsetWidth; el.classList.add(m.cls); }
     }
     for (const fz of E.fx.splice(0)) {
       const alvo = fz.cap != null ? $(`#ar-capital-${lugar(fz.cap)}`) : elUid(fz.uid);
-      if (!alvo) continue;
-      const r = alvo.getBoundingClientRect();
+      const visivel=alvo || E.fantasmas.find(f=>+f.g.dataset.uid===fz.uid)?.g;
+      if (!visivel) continue;
+      const r = visivel.isConnected ? visivel.getBoundingClientRect() : {left:parseFloat(visivel.style.left),top:parseFloat(visivel.style.top),width:parseFloat(visivel.style.width),height:parseFloat(visivel.style.height)};
       const s = document.createElement('span');
       s.className = `ar-flutua ${fz.cls}`;
       s.textContent = fz.txt;
       s.style.left = `${r.left + r.width / 2 + (Math.random() * 16 - 8)}px`;
       s.style.top = `${r.top + r.height / 3}px`;
       document.body.appendChild(s);
-      setTimeout(() => s.remove(), 1400);
+      if (!ritmo) s.classList.add('ar-fixo');
+      setTimeout(() => s.remove(), 1400 / (ritmo||1));
     }
     for (const { g, ms } of E.fantasmas.splice(0)) { document.body.appendChild(g); setTimeout(() => g.remove(), ms); }
     /* estilhaços de quem cai */
@@ -1335,7 +1341,7 @@ const AR_MESA = (() => {
       orb.style.left = `${pj.x}px`; orb.style.top = `${pj.y}px`;
       document.body.appendChild(orb);
       const dx = q.left + q.width / 2 - pj.x, dy = q.top + q.height / 2 - pj.y;
-      const anim = orb.animate ? orb.animate([{ transform: 'translate(-50%, -50%) scale(.6)' }, { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5 - 40}px)) scale(1.3)` }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` }], { duration: 420, easing: 'ease-in' }) : null;
+      const anim = orb.animate ? orb.animate([{ transform: 'translate(-50%, -50%) scale(.6)' }, { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5 - 40}px)) scale(1.3)` }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` }], { duration: 420 / ritmo, easing: 'ease-in' }) : null;
       const estoura = () => { orb.remove(); const b = document.createElement('span'); b.className = `ar-estouro ${pj.meu ? 'meu' : 'cpu'}`; b.style.left = `${q.left + q.width / 2}px`; b.style.top = `${q.top + q.height / 2}px`; document.body.appendChild(b); setTimeout(() => b.remove(), 600); };
       if (anim) anim.onfinish = estoura; else estoura();
     }
@@ -1352,7 +1358,7 @@ const AR_MESA = (() => {
         document.body.appendChild(gh);
         const dx = q.left + q.width / 2 - (v.de.left + v.de.width / 2), dy = q.top + q.height / 2 - (v.de.top + v.de.height / 2);
         const esc = Math.max(.35, Math.min(1, q.width / v.de.width));
-        gh.animate([{ transform: 'translate(0, 0) scale(1) rotate(0)', opacity: 1 }, { transform: `translate(${dx * .6}px, ${dy * .6 - 30}px) scale(${(1 + esc) / 2}) rotate(-6deg)`, opacity: 1, offset: .6 }, { transform: `translate(${dx}px, ${dy}px) scale(${esc}) rotate(0)`, opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.3, .7, .2, 1)' }).onfinish = () => gh.remove();
+        gh.animate([{ transform: 'translate(0, 0) scale(1) rotate(0)', opacity: 1 }, { transform: `translate(${dx * .6}px, ${dy * .6 - 30}px) scale(${(1 + esc) / 2}) rotate(-6deg)`, opacity: 1, offset: .6 }, { transform: `translate(${dx}px, ${dy}px) scale(${esc}) rotate(0)`, opacity: 0 }], { duration: 520 / ritmo, easing: 'cubic-bezier(.3, .7, .2, 1)' }).onfinish = () => gh.remove();
       }
     }
     /* tremor e varredura do tabuleiro */
@@ -1365,10 +1371,11 @@ const AR_MESA = (() => {
       j.className = `ar-jogada ${E.jogada.meu ? 'meu' : 'cpu'}`;
       j.hidden = false; void j.offsetWidth; j.classList.add('mostrar');
       clearTimeout(E.timerJogada);
-      E.timerJogada = setTimeout(() => { j.hidden = true; }, (E.jogada.longa ? 2200 : E.jogada.meu && !E.assistindo ? 900 : 1500) / (E.assistindo ? E.vel : 1));
+      E.timerJogada = setTimeout(() => { j.hidden = true; }, (E.jogada.longa ? 2200 : E.jogada.meu && !E.assistindo ? 900 : 1500) / Math.max(efeitos.ritmo,E.assistindo ? E.vel : 1));
       E.jogada = null;
     }
-    tocarCine();
+    if (ritmo) tocarCine();
+    else E.cines=[];
     if (E.ciclo) {
       const gr = $('.ar-gramado');
       if (gr) {
@@ -1386,7 +1393,7 @@ const AR_MESA = (() => {
       b.className = `ar-banner ${E.banner.cls || ''}`;
       b.hidden = false; void b.offsetWidth; b.classList.add('mostrar');
       clearTimeout(E.timerBanner);
-      E.timerBanner = setTimeout(() => { b.hidden = true; }, 1400);
+      E.timerBanner = setTimeout(() => { b.hidden = true; }, 1400 / (ritmo||1));
       E.banner = null;
     }
   }
@@ -1402,7 +1409,7 @@ const AR_MESA = (() => {
     if (E.assistindo && E.pausa) return;
     const p = g.jog[g.vez];
     if (!p.ia) return;
-    const vel = E.assistindo ? E.vel : 1;
+    const vel = Math.max(efeitos.ritmo,E.assistindo ? E.vel : 1);
     const cine = (E.cineAte > Date.now() ? E.cineAte - Date.now() : 0) + E.cines.length * 2200 / vel;
     const jog = $('#ar-jogada');
     const espera = Math.max(cine + 300 / vel, (jog && !jog.hidden ? 1500 : g.fase === 'janela' ? 750 : E.assistindo ? 1300 : 950) / vel);
@@ -1739,7 +1746,7 @@ const AR_MESA = (() => {
     const ids = Object.keys(AR_DECKS).filter(id => id !== E.minha && id !== ultimoSorteio);
     return (ultimoSorteio = ids[Math.floor(Math.random() * ids.length)]);
   }
-  function abrir(nacao) { parar(); AR.encerrar(); EU = 0; E.partida = false; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
+  function abrir(nacao) { limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
   function comecar() {
     parar(); AR.encerrar();
     if (E.sala) { comecarSala(); return; }
@@ -1809,6 +1816,7 @@ const AR_MESA = (() => {
     disporMesa(); render();
   });
   function iniciarPartida(decks, opcoes) {
+    limparEfeitos();
     disporMesa();
     E.mercadoAberto = false; E.escolhaMao = new Set();
     E.cines = []; E.cineAte = 0; E.leituras = []; E.lerNovas = []; E.hist = []; E.histAlvo = null; E.quadros = []; E.replay = null; clearTimeout(E.timerReplay); $('#ar-jogo').classList.remove('replay');
@@ -1981,6 +1989,7 @@ const AR_MESA = (() => {
         if (k === 'modo') { E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
         if (k === 'lado') { E.lado = b.dataset.v; renderInicio(); return; }
         if (k === 'nivel') { E.nivel = b.dataset.v; lembrar(); renderInicio(); return; }
+        if (k === 'ritmo') { limparEfeitos(); efeitos.alternar(); return; }
         if (k === 'vel') { E.vel = +b.dataset.vel; render(); proximo(); return; }
         if (k === 'sair') { if (emOnline() && G().vencedor === null && AR.rede) AR.rede.enviar({ sair: true }); if (G() && G().vencedor === null && !E.assistindo) AR.desistir(eu()); parar(); AR.encerrar(); $('#ar-fim').hidden = true; abrir(); return; }
         if (k === 'leu') { E.leituras.shift(); render(); proximo(); return; }

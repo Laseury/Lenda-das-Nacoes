@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/arena.css?v=6">
-<link rel="stylesheet" href="css/tabuleiro.css?v=2">
+<link rel="stylesheet" href="css/tabuleiro.css?v=3">
 <!-- Faixa de erro: se algum arquivo editado tiver um erro, ele aparece aqui em cima, com o arquivo e a linha. -->
 <style>#erro-edicao{position:fixed;z-index:99999;left:8px;right:8px;top:8px;padding:10px 40px 10px 14px;border-radius:10px;background:#5b0d12;color:#ffe9e9;font:14px/1.4 system-ui,sans-serif;white-space:pre-wrap;box-shadow:0 6px 24px #0008;max-height:45vh;overflow:auto}#erro-edicao b{color:#fff}#erro-edicao button{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}</style>
 <script>
@@ -385,6 +385,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
           <div class="ar-mao-cpu" id="ar-mao-cpu" aria-label="Mão da CPU"></div>
           <div class="ar-menu-jogo">
             <span class="ar-rodada-info" id="ar-rodada-info"></span>
+            <button type="button" class="ar-icone-btn" id="ar-ritmo" data-ar="ritmo">1×</button>
             <button class="ar-icone-btn ar-btn-mercado" data-ar="mercado" title="Mercado Mundial: cartas neutras à venda">🏪</button>
             <button class="ar-icone-btn ar-btn-estrategia" data-ar="estrategia" title="Estratégia do seu deck: como jogar com ele">🧭</button>
             <button class="ar-icone-btn" data-ar="diario" title="Diário do duelo">📜</button>
@@ -520,7 +521,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/arena/dados/marrocos.js"></script>
 <script src="js/arena/dados/estepes-nilo.js"></script>
 <script src="js/arena/dados/conferir.js"></script>
-<script src="js/arena/motor.js?v=8"></script>
+<script src="js/arena/motor.js?v=9"></script>
 <script src="js/arena/politica.js?v=1"></script>
 <script src="js/arena/perfil-local.js"></script>
 <script src="js/arena/memoria.js?v=1"></script>
@@ -528,4 +529,5 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/arena/mapa.js?v=5"></script>
 
 <script src="js/arena/arraste.js?v=1"></script>
-<script src="js/arena/mesa.js?v=9"></script>
+<script src="js/arena/efeitos.js?v=1"></script>
+<script src="js/arena/mesa.js?v=10"></script>

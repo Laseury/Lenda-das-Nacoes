@@ -595,7 +595,7 @@ const AR = (() => {
     if (!n) return 0;
     u.dano += n;
     log(`${u.d.nome} (${G.jog[u.dono].nome}) sofre ${n} de dano${fonte?.d?.nome ? ' de ' + fonte.d.nome : ''}. Vida restante: ${Math.max(0,api.vida(u))}.`, 'dano');
-    fx('dano', { u, n });
+    fx('dano', { u, n, fonte });
     if (fonte && fonte.kw && api.temKw(fonte, 'drenar')) api.curarCapital(api.dono(fonte), n);
     return n;
   };
@@ -608,7 +608,7 @@ const AR = (() => {
     if (n <= 0) { log(`O escudo de ${p.nome} apara o golpe na Capital.`); return; }
     p.capital -= n;
     log(`${capDe(p)} sofre ${n} de dano.`, 'dano');
-    fx('capital', { p, n: -n });
+    fx('capital', { p, n: -n, fonte });
     if (fonte && fonte.kw && api.temKw(fonte, 'drenar')) api.curarCapital(api.dono(fonte), n);
     if (fonte && G.ciclo && G.noite && api.vampiro(fonte) && fonte.dono !== p.i) api.ganharSangue(G.jog[fonte.dono], n);
     if (p.saga && !p.saga.folego && p.capital <= FOLEGO && p.capital > 0) {
@@ -750,7 +750,7 @@ const AR = (() => {
     const id = p.mortos.pop();
     if (!id) return null;
     const u = entrar(p, novaUnidade(id, p));
-    if (u) { log(`${u.d.nome} volta ao campo.`, 'invocar'); evento('reviver', { p, u }); }
+    if (u) { log(`${u.d.nome} volta ao campo.`, 'invocar'); fx('reviver', { p, u }); evento('reviver', { p, u }); }
     return u;
   };
   /* Devolve a unidade para a mão do dono (Fichas somem). */
@@ -785,6 +785,7 @@ const AR = (() => {
   function consumirEstilhacos(p, u) {
     const dano = api.estilhacosNaMao(p);
     if (!dano) return;
+    fx('quebraGelo', { p, u });
     p.mao = p.mao.filter(c => !c.d.estilhaco);
     log('Estilhaços de Gelo de ' + p.nome + ' se desfazem e causam ' + dano + ' de dano a ' + u.d.nome + '.', 'dano');
     api.dano(u, dano, null);
