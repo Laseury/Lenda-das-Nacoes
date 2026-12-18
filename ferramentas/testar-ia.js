@@ -1,0 +1,109 @@
+// node ferramentas/testar-ia.js
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const assert = require('node:assert/strict');
+const ler = nome => fs.readFileSync(path.resolve(__dirname, '..', nome), 'utf8');
+const contexto = vm.createContext({ console, setTimeout, avisarErro: msg => { throw Error(msg); } });
+for (const [, nome] of ler('index.html').matchAll(/src="(js\/(?:comum\/artes|arena\/(?:dados\/[^"?]+|motor|politica|ia))\.js)(?:\?[^"]*)?"/g))
+  vm.runInContext(ler(nome), contexto, {filename:nome});
+const { AR, AR_IA, AR_DECKS } = vm.runInContext('({AR, AR_IA, AR_DECKS})', contexto);
+const cfg = { ...AR_IA.NIVEIS.mestre, ms: Infinity, min: 3, max: 3, semente: 173 };
+function inicio(id, rodada = 5) {
+  const g = AR.iniciar(id,'br',{nomes:['A','B'],ia:[true,true],semente:71});
+  g.vez = g.estandarte = 0;
+  g.rodada = rodada;
+  for (const p of g.jog) {
+    p.mao = [];
+    p.campo = [];
+    p.inf = p.maxInf = Math.min(10,rodada);
+  }
+  return g;
+}
+function decidir(p) {
+  const it = AR_IA.raciocinar(p,cfg);
+  let passo = it.next();
+  while (!passo.done) passo = it.next();
+  return passo.value;
+}
+for (const id of Object.keys(AR_DECKS)) {
+  const g = AR.iniciar(id,'mn',{nomes:['A','B'],ia:[true,true],semente:98});
+  g.vez = 0;
+  g.jog[0].inf = 8;
+  const antes = JSON.stringify(g);
+  const j = decidir(g.jog[0]);
+  assert.ok(j.k,id);
+  assert.equal(JSON.stringify(g),antes,'O raciocínio alterou o duelo de '+id);
+}
+{
+  const g = inicio('au'), p = g.jog[0];
+  p.auVeios = ['a_au_vombate'];
+  const rand = AR.rand;
+  AR.rand = () => { throw Error('Consumiu a sorte da partida real'); };
+  AR.simular(0, copia => { copia.jog[0].auVeios.shift(); AR.rand(); }, 7);
+  assert.equal(p.auVeios.length,1);
+  assert.throws(() => AR.rand(), /sorte da partida/);
+  AR.rand = rand;
+}
+for (const [deck,id,dano] of [['eg','a_eg_10',8],['mn','a_mn_10',4]]) {
+  const g = inicio(deck,10), [p,r] = g.jog;
+  r.capital = dano * 2;
+  AR.paraMao(p,'a_eg_5');
+  AR.paraMao(p,id);
+  AR.paraMao(p,id);
+  assert.equal(decidir(p).c?.id,id,'Deve iniciar a sequência de dano com '+id);
+  for(let n=0; n<18 && g.vencedor===null && g.rodada===10; n++) {
+    if(g.vez === p.i) AR_IA.agir(p,cfg);
+    else AR.passar(r);
+  }
+  assert.equal(g.vencedor,p.i);
+  assert.equal(g.rodada,10);
+}
+{
+  const g = inicio('mn'), [p,r] = g.jog;
+  r.capital = 3;
+  AR.invocar(p,'a_mn_0');
+  assert.equal(decidir(p).k,'atacar');
+}
+{
+  // Um único Vigia não consegue parar os dois Elusivos, mesmo com outro defensor.
+  const g = inicio('mn'), [p,r] = g.jog;
+  r.capital = 2;
+  AR.invocar(p,'a_mn_2');
+  AR.invocar(p,'a_mn_2');
+  AR.invocar(r,'a_eg_0');
+  AR.invocar(r,'a_mn_4');
+  const j = decidir(p);
+  assert.equal(j.k,'atacar');
+  assert.equal(j.sel.length,2);
+}
+{
+  const g = inicio('eg'), [p,r] = g.jog;
+  p.capital = 2;
+  AR.invocar(p,'a_eg_0');
+  AR.invocar(r,'a_mn_0');
+  g.estandarte = g.vez = 1;
+  assert.ok(AR.atacar(r,r.campo.slice(),{}));
+  assert.equal(g.fase,'bloqueio');
+  const j = decidir(p);
+  assert.equal(j.mapa[r.campo[0].uid],p.campo[0].uid,'Deve evitar dano letal');
+}
+{
+  const g = inicio('eg',9), [p] = g.jog;
+  AR.paraMao(p,'a_eg_10');
+  AR.paraMao(p,'a_eg_0');
+  assert.equal(AR.podeJogar(p,p.mao[0]),false);
+  const simular = AR.simular;
+  let ate = 0;
+  AR.simular = (i,fn,s) => simular(i, copia => {
+    const valor = fn(copia);
+    ate = Math.max(ate,copia.rodada);
+    return valor;
+  },s);
+  const dificil = AR_IA.raciocinar(p,{...AR_IA.NIVEIS.dificil,ms:Infinity,max:2,semente:173});
+  for (const passo of dificil) void passo;
+  assert.equal(ate,11,'O Difícil deve concluir a rodada atual e a seguinte');
+  ate = 0;
+  decidir(p);
+  AR.simular = simular;
+  assert.ok(ate >= 12,'O Mestre deve concluir a rodada atual e as duas seguintes');
+}
+console.log(Object.keys(AR_DECKS).length+' decks verificados. Simulação isolada, finalizações, bloqueio e previsão passaram.');

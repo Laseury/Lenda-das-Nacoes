@@ -644,7 +644,9 @@ const AR_MESA = (() => {
     return `<span class="ar-reliq-rot">${meu && !E.assistindo ? 'Suas Relíquias' : 'Relíquias'} <b>${p.continuas.length + p.segredos.length}/${teto}</b></span>${slots.join('')}`;
   }
   function capital(p) {
-    return `<span class="ar-cap-gema">${p.capital}</span><small>${E.assistindo ? p.nome : p.i === EU ? 'Sua Capital' : 'Capital CPU'}</small>`;
+    const pct = Math.min(100,Math.max(0,100*p.capital/AR_AJUSTES.capital));
+    return `<span class="ar-cap-gema">${p.capital}</span><small>${E.assistindo ? esc(p.nome) : p.i === EU ? 'Sua Capital' : 'Capital CPU'}</small>
+      <span class="ar-vida-trilho" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
   }
   function mana(p) {
     const teto = Math.max(p.maxInf, p.infTeto || 0);
@@ -652,8 +654,8 @@ const AR_MESA = (() => {
     const reserva = Array.from({ length: 3 }, (_, k) => `<i class="${k < p.reserva ? 'cheia' : ''}"></i>`).join('');
     const pct = teto ? Math.round(100 * Math.min(p.inf, teto) / teto) : 0;
     return `<div class="ar-mana-orbe" style="--pct:${pct}" title="Influência: paga as cartas. Sobe 1 por rodada, até 10."><b>${p.inf}</b><small>de ${teto}</small></div>
-      <div class="ar-gemas">${gemas}</div>
-      <div class="ar-reserva" title="Reserva: guarda até 3 de Influência que sobrou, só para Táticas">${reserva}</div>`;
+      <span class="ar-rot-inf">Influência</span><div class="ar-gemas">${gemas}</div>
+      <div class="ar-reserva" title="Reserva: guarda até 3 de Influência que sobrou, só para Táticas"><span class="ar-rot-inf">Reserva</span>${reserva}</div>`;
   }
   function filaHtml(p) {
     const g = G();
@@ -790,6 +792,10 @@ const AR_MESA = (() => {
     if (E.ataque && (g.fase !== 'acao' || !AR.podeAtacar(eu()))) E.ataque = null;
     $('#ar-lider-cpu').innerHTML = liderZona(cpu()) + `<span class="ar-pilha-mini" title="${rv('Cartas no deck e na mão da CPU')}">🂠 ${cpu().deck.length} · ✋ ${cpu().mao.length}</span>`;
     $('#ar-lider-eu').innerHTML = liderZona(eu());
+    for (const p of [cpu(),eu()]) {
+      const identidade = $('#ar-identidade-' + lugar(p.i));
+      if (identidade) identidade.innerHTML = `${bandeira(p.nacao)} <b>${esc(nomePais(p.deckId))}</b><span title="Deck · Mão · Mortos">🂠 ${p.deck.length}　✋ ${p.mao.length}　☠ ${p.mortos.length}</span>`;
+    }
     $('#ar-pilha-eu').innerHTML = `<span class="ar-pilha-deck ${eu().deuses ? 'deuses' : ''}" title="${eu().deuses ? 'O Panteão: seu deck agora só tem deuses' : 'Cartas no seu deck'}"><b>${eu().deck.length}</b></span><small>Deck</small>`;
     $('#ar-capital-1').innerHTML = rv(capital(cpu()));
     $('#ar-capital-0').innerHTML = capital(eu());
@@ -837,6 +843,11 @@ const AR_MESA = (() => {
       if (E.modo && E.modo.tipo === 'oferenda') { const v = AR.valeOferta(eu(), c); return htmlCarta(c, { tam: 'mao', classes: v ? 'pode ofertavel' : 'nao' }).replace('data-uid=', `data-of="+${v} 💎" data-uid=`); }
       return htmlCarta(c, { tam: 'mao', classes: [pode ? 'pode' : 'nao', E.modo && E.modo.c === c ? 'escolhida' : ''].join(' ') });
     }).join('');
+    Array.from($('#ar-mao-eu').children).forEach((el,i)=>{
+      const pos = (2*i-n+1)/Math.max(5,n-1);
+      el.style.setProperty('--curva', (pos*pos).toFixed(3));
+      el.style.setProperty('--angulo', (pos*3).toFixed(2)+'deg');
+    });
     if (!$('#ar-gaveta').hidden) renderLog();
     renderDescobrir();
     renderEscolhaMao();
@@ -1103,6 +1114,7 @@ const AR_MESA = (() => {
     E.fantasmas.push({ g, ms });
   }
   function ouvir(tipo, d) {
+    if (!E.replay && !E.assistindo) AR_MEMORIA.observar(tipo,d);
     historia(tipo, d);
     if (tipo === 'comprouDeck' && E.partida && !E.replay && !document.hidden) {
       const visivel = E.assistindo || d.publica || d.p.i === EU;
@@ -1367,7 +1379,7 @@ const AR_MESA = (() => {
       const d = JSON.parse(localStorage.getItem(CHAVE) || '{}');
       if (AR_DECKS[d.minha]) E.minha = d.minha;
       if (d.rival === 'auto' || AR_DECKS[d.rival]) E.rival = d.rival;
-      if (['normal', 'dificil', 'mestre'].includes(d.nivel)) E.nivel = d.nivel;
+      if (Object.hasOwn(AR_IA.NIVEIS,d.nivel)) E.nivel = d.nivel;
       E.assistir = !!d.assistir; E.sala = !!d.sala && !E.assistir;
     } catch (e) { /* sem armazenamento */ }
   }
@@ -1421,6 +1433,18 @@ const AR_MESA = (() => {
     $('#ar-mapa-aviso').innerHTML = E.lado === 'rival' ? (E.assistir ? 'Toque no país da <b>CPU 2</b>' : 'Toque no país do <b>oponente</b>') : (E.assistir ? 'Toque no país da <b>CPU 1</b>' : 'Toque num país para escolher o <b>seu deck</b>');
   }
   let ultimoPainel = '';
+  function abrirMemoria() {
+    const m = AR_MEMORIA.resumo(E.minha);
+    const modal = $('#ar-memoria');
+    modal.innerHTML = `<h2 id="ar-memoria-titulo">Memória da IA</h2>
+      <p><b>${m.total} de 30 duelos</b> · ${m.mesmo} com ${esc(nomePais(E.minha))}</p>
+      <p class="ar-tendencia">${esc(m.estilo)}</p>
+      <p>A IA observa ataques, bloqueios, táticas e sequências de cartas reveladas. Dá mais peso aos duelos recentes e ao país escolhido. A mão e os segredos fechados ficam ocultos.</p>
+      <p>Todos os níveis registram duelos concluídos contra a CPU. A partir de Mestre, a IA adapta as decisões durante a partida. Online, replays, desistências e partidas assistidas ficam de fora.</p>
+      <p>${m.local?'O histórico fica neste navegador.':'O navegador não permitiu salvar. A memória vale só nesta sessão.'}</p>
+      <div class="janela-botoes">${m.total?'<button class="btn" data-ar="apagar-memoria">Apagar histórico</button>':''}<button class="btn primario" data-ar="fechar-memoria">Voltar</button></div>`;
+    if (!modal.open) modal.showModal();
+  }
   function renderInicio() {
     $('#ar-inicio').hidden = false;
     $('#ar-jogo').hidden = true;
@@ -1438,7 +1462,8 @@ const AR_MESA = (() => {
     const blocoModo = `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
     if (E.sala) { renderSala(blocoModo); return; }
     $('#ar-opcoes').innerHTML = `<div class="ar-bloco"><span>Oponente</span><div class="ar-ops">${['auto', ...Object.keys(AR_MAPA.PAISES)].map(id => `<button class="ar-op flag ${E.rival === id ? 'sel' : ''}" data-ar-rival="${id}" aria-pressed="${E.rival === id}" title="${id === 'auto' ? 'Batalha aleatória: oponente secreto' : esc(nomePais(id) + ' · ' + AR_DECKS[id].nome)}">${id === 'auto' ? '<span>🎲 <em>Aleatório</em></span>' : bandeira(AR_DECKS[id].nacao)}</button>`).join('')}</div></div>
-      <div class="ar-bloco"><span>Dificuldade</span><div class="ar-ops">${op('🙂 Normal', 'nivel', 'normal', E.nivel, 'Joga no instinto')}${op('🧠 Difícil', 'nivel', 'dificil', E.nivel, 'Imagina alguns futuros antes de jogar')}${op('👑 Mestre', 'nivel', 'mestre', E.nivel, 'Imagina muitos futuros antes de cada jogada')}</div></div>
+      <div class="ar-bloco ar-niveis"><span>Dificuldade</span><div class="ar-ops">${op('🙂 Normal', 'nivel', 'normal', E.nivel, 'Joga no instinto')}${op('🧠 Difícil', 'nivel', 'dificil', E.nivel, 'Avalia a rodada atual e até uma rodada à frente')}${op('👑 Mestre', 'nivel', 'mestre', E.nivel, 'Adaptação leve e até duas rodadas à frente')}${op('🔥 Lendário', 'nivel', 'lendario', E.nivel, 'Antecipa seu estilo e simula até três rodadas à frente')}${op('⚜ Imperador', 'nivel', 'imperador', E.nivel, 'Avalia riscos e simula até quatro rodadas à frente')}</div></div>
+      ${E.assistir?'':'<div class="ar-bloco"><span>Aprendizado local</span><button class="ar-op" data-ar="memoria">Memória da IA · '+AR_MEMORIA.resumo(E.minha).total+'/30</button></div>'}
       ${blocoModo}`;
     $('#ar-jogo-btn').disabled = false;
     $('#ar-jogo-btn').textContent = E.assistir ? '👁 Assistir' : '⚔ Começar';
@@ -1691,7 +1716,42 @@ const AR_MESA = (() => {
     }
     for (const a of artes) if (temFoto(a)) { const i = new Image(); i.src = `arte/${a}.jpg`; E.pre.push(i); }
   }
+  // Os mesmos elementos recebem os cliques e os efeitos ao mudar de orientação.
+  const telaAmpla = matchMedia('(min-width: 980px) and (min-height: 630px)');
+  let restaurarMesa;
+  function disporMesa() {
+    if (!telaAmpla.matches) {
+      if (restaurarMesa) { restaurarMesa(); restaurarMesa = null; }
+      return;
+    }
+    if (restaurarMesa) return;
+    const esquerda = $('#ar-tab .ar-esq'), direita = $('#ar-tab .ar-dir');
+    const origens = [];
+    function mover(id,destino) {
+      const no = $('#ar-'+id), marca = document.createComment(id);
+      no.before(marca); origens.push([marca,no]); destino.append(no);
+    }
+    for (const lado of [1,0]) {
+      const painel = document.createElement('section');
+      painel.className = 'ar-jogador '+(lado ? 'cpu' : 'eu');
+      painel.innerHTML = `<div class="ar-identidade" id="ar-identidade-${lado}"></div>`;
+      esquerda.append(painel);
+      mover('lider-'+(lado?'cpu':'eu'),painel);
+      for (const k of ['capital','mana','saga']) mover(k+'-'+lado,painel);
+    }
+    for (const id of ['reliq-1','est','ok','reliq-0']) mover(id,direita);
+    mover('roda',$('#ar-tab .ar-topo-jogo'));
+    restaurarMesa=()=>{
+      for (const [marca,no] of origens) marca.replaceWith(no);
+      esquerda.querySelectorAll('.ar-jogador').forEach(no=>no.remove());
+    };
+  }
+  telaAmpla.addEventListener('change',()=>{
+    if (!E.partida || !G()) return;
+    disporMesa(); render();
+  });
   function iniciarPartida(decks, opcoes) {
+    disporMesa();
     E.mercadoAberto = false; E.escolhaMao = new Set();
     E.cines = []; E.cineAte = 0; E.leituras = []; E.lerNovas = []; E.hist = []; E.histAlvo = null; E.quadros = []; E.replay = null; clearTimeout(E.timerReplay); $('#ar-jogo').classList.remove('replay');
     limparModo();
@@ -1701,6 +1761,7 @@ const AR_MESA = (() => {
     $('#ar-gaveta').hidden = true;
     document.body.classList.add('ar-em-jogo');
     window.scrollTo(0, 0);
+    AR_MEMORIA.iniciar(decks[EU],opcoes,EU);
     AR.ouvinte = ouvir;
     $('#ar-jogo').classList.toggle('assistindo', E.assistindo);
     for (const id of ['#ar-palco-0', '#ar-palco-1']) $(id).dataset.k = '';
@@ -1842,6 +1903,14 @@ const AR_MESA = (() => {
       const b = e.target.closest('[data-ar]');
       if (b) {
         const k = b.dataset.ar;
+        if (k === 'memoria') { abrirMemoria(); return; }
+        if (k === 'fechar-memoria') { $('#ar-memoria').close(); return; }
+        if (k === 'apagar-memoria') {
+          if (window.confirm('Apagar o histórico dos seus duelos neste navegador? O treino geral será preservado.')) {
+            AR_MEMORIA.apagar(); renderInicio(); abrirMemoria();
+          }
+          return;
+        }
         if (k === 'replay') { entrarReplay(); return; }
         if (k === 'estrategia') { const a = $('#ar-ajuda'); if (!a.hidden && a.querySelector('.ar-est-janela')) a.hidden = true; else abrirEstrategia(); return; }
         if (E.replay && !['diario', 'log-hist', 'log-texto', 'regras', 'ajuda', 'estrategia'].includes(k)) { if (k === 'sair') sairReplay(); else if (k === 'rp-play') controleReplay('play'); return; }

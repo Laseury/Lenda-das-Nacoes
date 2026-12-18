@@ -16,7 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/estilo.css">
-<link rel="stylesheet" href="css/arena.css?v=5">
+<link rel="stylesheet" href="css/arena.css?v=6">
+<link rel="stylesheet" href="css/tabuleiro.css?v=1">
 <!-- Faixa de erro: se algum arquivo editado tiver um erro, ele aparece aqui em cima, com o arquivo e a linha. -->
 <style>#erro-edicao{position:fixed;z-index:99999;left:8px;right:8px;top:8px;padding:10px 40px 10px 14px;border-radius:10px;background:#5b0d12;color:#ffe9e9;font:14px/1.4 system-ui,sans-serif;white-space:pre-wrap;box-shadow:0 6px 24px #0008;max-height:45vh;overflow:auto}#erro-edicao b{color:#fff}#erro-edicao button{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}</style>
 <script>
@@ -49,6 +50,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
       <h1 class="titulo">Lendas das Nações</h1>
       <p class="mn-lema">Escolha uma nação, escreva a Saga dela e tome a Capital do rival.</p>
       <button class="mn-jogar" data-ar-abrir="1"><span>⚔</span> Jogar</button>
+      <a class="mn-classico" style="text-decoration:none" href="treinamento.html">Centro de Treinamento</a>
       <button class="mn-classico" data-ir="classico">Modo Clássico</button>
     </div>
     <div class="mn-lideres" id="mn-lideres"></div>
@@ -375,9 +377,10 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
       </div>
     </div>
     <div id="ar-jogo" class="ar-jogo" hidden>
-      <!-- Tabuleiro: Capitais e Estandarte à esquerda, mana e botão OK à direita, bancos e combate no gramado. -->
+      <!-- Em telas largas, a mesa reúne os controles de cada lado em um painel. -->
       <div class="ar-tab" id="ar-tab">
         <div class="ar-topo-jogo">
+          <div class="ar-titulo-duelo">Arena das Nações</div>
           <div class="ar-lider-zona cpu" id="ar-lider-cpu"></div>
           <div class="ar-mao-cpu" id="ar-mao-cpu" aria-label="Mão da CPU"></div>
           <div class="ar-menu-jogo">
@@ -429,6 +432,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
       <div class="sobreposicao" id="ar-escolha-mao" hidden></div>
     </div>
     <div id="ar-fim" class="sobreposicao" hidden></div>
+    <dialog id="ar-memoria" aria-labelledby="ar-memoria-titulo"></dialog>
     <div id="ar-banner" class="ar-banner" hidden aria-live="assertive"></div>
     <div id="ar-jogada" class="ar-jogada" hidden aria-live="polite"></div>
     <div id="ar-cine" class="ar-cine" hidden aria-live="assertive"></div>
@@ -516,8 +520,11 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/arena/dados/marrocos.js"></script>
 <script src="js/arena/dados/estepes-nilo.js"></script>
 <script src="js/arena/dados/conferir.js"></script>
-<script src="js/arena/motor.js?v=5"></script>
-<script src="js/arena/ia.js?v=5"></script>
+<script src="js/arena/motor.js?v=7"></script>
+<script src="js/arena/politica.js?v=1"></script>
+<script src="js/arena/perfil-local.js"></script>
+<script src="js/arena/memoria.js?v=1"></script>
+<script src="js/arena/ia.js?v=8"></script>
 <script src="js/arena/mapa.js?v=5"></script>
 
-<script src="js/arena/mesa.js?v=5"></script>
+<script src="js/arena/mesa.js?v=8"></script>

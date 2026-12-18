@@ -1131,6 +1131,7 @@ const AR = (() => {
     const lim = api.limiteAtaque(p);
     if (atacantes.length > lim) { atacantes = atacantes.sort((a, b) => api.atk(b) - api.atk(a)).slice(0, lim); log(`Só ${lim} ${lim > 1 ? 'unidades podem' : 'unidade pode'} atacar por vez.`); }
     if (!atacantes.length) return false;
+    const disponiveis = api.ouvinte ? Math.min(lim,p.campo.filter(api.podeSerAtacante).length) : 0;
     if (api.ataqueNormal(p)) G.atacou = true;
     else { const n = api.custoInvestida(p); p.inf -= n; gastou(p, n); log(`${atacantes[0].d.nome} investe sozinho (💎${n})!`, 'ataque'); p.investidas = (p.investidas || 0) + 1; }
     const r = api.oponente(p);
@@ -1143,7 +1144,7 @@ const AR = (() => {
     log(`${p.nome} ataca com ${atacantes.map(u => u.d.nome).join(', ')}.`, 'ataque');
     if (atacantes.length >= 3) progresso(p, 'ataque3');
     if (atacantes.length >= 3 && api.temLei(p, 'javali')) { log('Lei do Javali: o ataque em bando rende 1 carta.'); api.comprar(p, 1); }
-    fx('ataque', { p });
+    fx('ataque', { p, quantidade:atacantes.length, disponiveis });
     /* Clímax que vence ao atacar (El Duende): declarou o ataque, a partida acaba. */
     if (atacantes.length >= GINGA_MIN) for (const u of atacantes) if (api.temKw(u, 'ginga')) api.buff(u, 0, 1, true);
     const final = atacantes.find(u => u.d.venceAoAtacar);
@@ -1174,6 +1175,10 @@ const AR = (() => {
       if (b && p.campo.includes(b) && !usados.has(b) && api.podeBloquear(b, x.a)) { x.b = b; usados.add(b); }
     }
     const n = G.combate.pares.filter(x => x.b && !x.desafio).length;
+    if (api.ouvinte) {
+      const opcoes = G.combate.pares.filter(x => !x.desafio && p.campo.some(b=>api.podeBloquear(b,x.a))).length;
+      fx('defesa',{p,n,opcoes});
+    }
     log(n ? `${p.nome} bloqueia com ${G.combate.pares.filter(x => x.b && !x.desafio).map(x => x.b.d.nome).join(', ')}.` : `${p.nome} não bloqueia.`, 'bloqueio');
     abrirJanela();
     return true;
@@ -1696,16 +1701,13 @@ const AR = (() => {
    * Cartas e definições não mudam durante o duelo: são compartilhadas. Só o que muda é copiado. O que o jogador i não vê
    * (mão e Segredos do rival, ordem dos decks, próximos Eventos) é sorteado de novo: a IA não espia. */
   function clonar(i) {
-    const mapa = new Map();
-    const un = u => {
-      if (!u) return u;
-      if (mapa.has(u)) return mapa.get(u);
-      const v = { ...u, kw: new Set(u.kw), kwTemp: new Set(u.kwTemp) };
-      mapa.set(u, v);
-      return v;
-    };
-    const jog = G.jog.map(p => ({ ...p, ia: true, mao: p.mao.slice(), deck: embaralhar(p.deck.slice()), mortos: p.mortos.slice(), campo: p.campo.map(un), segredos: p.segredos.slice(), continuas: p.continuas.slice(),
-      peste: p.peste ? un(p.peste) : null, eras: new Set(p.eras), zodiaco: new Set(p.zodiaco), herois: Object.fromEntries(Object.entries(p.herois).map(([k, v]) => [k, { ...v }])), cao: p.cao ? { ...p.cao } : null, lider: { ...p.lider }, saga: p.saga ? { ...p.saga, feitos: new Set(p.saga.feitos), leis: new Set(p.saga.leis) } : null }));
+    // Copie também filas, equipamentos e contadores mutáveis de cada nação.
+    const copia = api.foto(), jog = copia.jog;
+    for (const p of jog) {
+      p.ia = true;
+      p.sorteTroca = null;
+      embaralhar(p.deck);
+    }
     const r = jog[1 - i];
     const vistas = r.mao.filter(c => c.publica);
     const oculto = embaralhar([...r.mao.filter(c => !c.publica), ...r.deck, ...r.segredos]);
@@ -1715,10 +1717,11 @@ const AR = (() => {
     const resto = oculto.filter(c => !r.segredos.includes(c));
     r.mao = [...vistas, ...resto.slice(0, nMao)];
     r.deck = resto.slice(nMao);
-    return { ...G, jog, log: [], pendente: null, pendFila: [], mercado: G.mercado.slice(),
-      mundoFila: G.mundoFila ? embaralhar(G.mundoFila.slice()) : null,
-      pilha: G.pilha.map(it => ({ ...it, alvo: it.alvo ? un(it.alvo) : it.alvo })),
-      combate: G.combate ? { ...G.combate, pares: G.combate.pares.map(x => ({ ...x, a: un(x.a), b: x.b ? un(x.b) : x.b })) } : null };
+    copia.log = [];
+    copia.pendente = null;
+    copia.pendFila = [];
+    if (copia.mundoFila) embaralhar(copia.mundoFila);
+    return copia;
   }
   /* Replay: uma cópia exata do estado (as definições das cartas são compartilhadas; o resto é copiado). */
   let estaticos = null;
@@ -1746,11 +1749,12 @@ const AR = (() => {
   };
   /* Mostra uma fotografia (o replay só olha; não joga a partir dela). */
   api.verFoto = f => { G = f; };
-  api.simular = (i, fn) => {
+  api.simular = (i, fn, semente = Math.random() * 4294967296) => {
+    const anterior = simulando, rand = api.rand;
+    api.rand = sorteio(semente);
     const G0 = G, uid0 = uid, ouv = api.ouvinte, esc = api.escolhaGrito;
     api.ouvinte = null; api.escolhaGrito = null; simulando = true;
-    G = clonar(i);
-    try { return fn(G); } finally { G = G0; uid = uid0; api.ouvinte = ouv; api.escolhaGrito = esc; simulando = false; }
+    try { G = clonar(i); return fn(G); } finally { api.rand = rand; G = G0; uid = uid0; api.ouvinte = ouv; api.escolhaGrito = esc; simulando = anterior; }
   };
   return api;
 })();

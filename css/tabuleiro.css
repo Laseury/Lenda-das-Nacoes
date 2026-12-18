@@ -1,0 +1,344 @@
+/* Mesa de duelo. As medidas de campo reservam quatro fileiras para o combate. */
+.ar-titulo-duelo,.ar-vida-trilho,.ar-rot-inf {display:none}
+#ar-tab {
+  --bronze:#b99455; --marfim:#f5dfab;
+  background:radial-gradient(ellipse at 48% 45%,#223d44aa,transparent 75%),
+    linear-gradient(110deg,#071318eb,#101c20ed 62%,#071115f7),url(../arte/ce_arena.jpg) center/cover;
+}
+#ar-tab .ar-gramado {
+  border:4px solid transparent;
+  background:linear-gradient(#122127,#0b151b) padding-box,
+    linear-gradient(128deg,#75532a,#f4d690 12%,#83602d 35%,#b59255 62%,#edd094 86%,#745328) border-box;
+  box-shadow:0 8px 20px #0008,inset 0 0 45px #000a;
+}
+#ar-tab .ar-gramado::before {
+  background:linear-gradient(transparent 49.75%,#dcb76d85 50%,transparent 50.25%),
+    radial-gradient(ellipse,#0713150d 42%,#030b10a8);
+  box-shadow:inset 0 0 0 2px #19160f,inset 0 0 0 3px #daba7570;
+}
+#ar-tab .ar-turno-luz {inset:3px;border-radius:11px;opacity:.65;box-shadow:none}
+#ar-tab[data-vez="eu"] .ar-turno-luz {box-shadow:inset 0 -28px 38px -27px #7bcaff}
+#ar-tab[data-vez="cpu"] .ar-turno-luz {box-shadow:inset 0 28px 38px -27px #fe927a}
+#ar-tab .ar-luta-vazia {
+  padding:5px 18px; color:var(--marfim); letter-spacing:.14em;
+  border:1px solid var(--bronze); border-radius:4px; background:#09171bed;
+  box-shadow:0 0 0 3px #081216a1; text-shadow:0 2px 2px #000;
+}
+#ar-tab .ar-fila {
+  background:linear-gradient(#06151c94,#06131952);box-shadow:inset 0 2px 12px #0006;
+  border:1px solid #e3c07b66;
+}
+#ar-tab .ar-vaga {
+  position:relative;border:1px solid #fff5d242;border-radius:9px;
+  background:linear-gradient(135deg,#e9c57a09,transparent 55%,#ffe7b10a);
+  box-shadow:inset 0 2px 9px #0005;
+}
+#ar-tab .ar-vaga:after {
+  content:"";position:absolute;inset:0;margin:auto;width:13%;aspect-ratio:1;
+  border:1px solid #efd0994d;transform:rotate(45deg);outline:1px solid #efd09924;outline-offset:3px;
+}
+#ar-tab .ar-carta.tam-campo:not(.pode,.alvo,.escolhida,.ataca) {filter:drop-shadow(0 5px 4px #01090bbb)}
+#ar-tab .ar-verso:not(.aberta),#ar-tab .ar-pilha-deck:not(.deuses) {
+  border:1px solid #efd28d;
+  background:radial-gradient(ellipse,#467076,#12363e 61%,#081a21);
+  outline:1px solid #d2af60;outline-offset:-4px;
+  box-shadow:0 3px 3px #0009,0 3px #b99455,0 5px #152429;
+}
+#ar-tab .ar-verso:not(.aberta):after {content:'✧';display:grid;place-items:center;color:#ffdc95;height:100%;font-size:17px}
+#ar-tab .ar-mao {
+  align-items:center;justify-content:center;padding:0;min-height:0;overflow:visible;isolation:isolate;
+}
+#ar-tab .ar-mao .ar-carta {
+  --w:var(--carta-mao,96px);transform-origin:50% 85%;
+  transform:translateY(calc(var(--curva,0)*5px)) rotate(var(--angulo,0deg));
+  transition:transform .16s ease,filter .16s ease;
+}
+#ar-tab .ar-mao .ar-carta + .ar-carta {
+  margin-left:min(6px,calc((100% - 12px - var(--n)*var(--w))/max(1,var(--n) - 1)));
+}
+#ar-tab .ar-mao .ar-carta.nao {filter:brightness(.83) saturate(.78)}
+.ar-carta.n-JP.evolucao-jp:not(.tam-campo) {
+  background:linear-gradient(#fff6db,#ebd5ae); border-color:#b11639;
+  outline:2px solid #ffe49b;outline-offset:-4px;
+}
+#ar-tab .ar-mao .tam-mao .ar-nome {
+  font-size:clamp(10px,calc(var(--w)*.119),15px);line-height:1.08;
+  flex-shrink:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+#ar-tab .ar-mao .tam-mao .ar-kws {flex-wrap:nowrap;gap:3px;font-size:12px;line-height:1}
+#ar-tab .ar-mao .tam-mao .ar-kws span:not(:only-child) em {display:none}
+#ar-tab .ar-mao .tam-mao .ar-pe {padding:0 3px 2px}
+#ar-tab .ar-mao .tam-mao :is(.ar-atk,.ar-vida) {height:calc(var(--w)*.235);min-width:calc(var(--w)*.235);font-size:calc(var(--w)*.16)}
+#ar-tab .ar-mao .tam-mao .ar-texto {font-size:clamp(10px,calc(var(--w)*.104),13px);line-height:1.16;padding:2px 5px}
+#ar-tab .ar-mao .tam-mao.k-unidade .ar-texto {display:none}
+#ar-tab .ar-mao .tam-mao.k-unidade .ar-arte {flex:1;min-height:0}
+#ar-tab .ar-mao .tam-mao:not(.k-unidade) .ar-arte {height:38%}
+#ar-tab .ar-mao .tam-mao .ar-pe-tatica {font-size:calc(var(--w)*.105)}
+#ar-tab .ar-mao .ar-carta:is(:hover,.escolhida,:focus-visible) {
+  z-index:30;transform:translateY(-12%) scale(1.23);filter:brightness(1.05);
+}
+#ar-tab .ar-mao .ar-carta.pode:not(.ofertavel) {box-shadow:0 0 0 2px #71e9c2,0 0 13px #45e1b977,0 5px 9px #0008}
+#ar-tab .ar-mao .ar-carta.escolhida {outline:3px solid #ffe2a0}
+@media(min-width:980px) and (min-height:630px){
+  #ar-tab {
+    --pe:clamp(144px,22.8dvh,224px);--carta-mao:calc((var(--pe) - 24px)/1.48);
+    --ala:clamp(192px,16.5vw,272px);--comando:clamp(132px,11vw,180px);
+    --tw:min(calc((100vw - var(--ala) - var(--comando) - 132px)/6),calc((100dvh - var(--pe) - 178px)/3.36),148px);
+    grid-template:"topo topo topo" 50px "esq gram dir" minmax(0,1fr) "esq baixo baixo" var(--pe) / var(--ala) minmax(0,1fr) var(--comando);
+    gap:8px 12px;padding:0 12px;
+  }
+  #ar-tab .ar-topo-jogo {padding:0;gap:16px;border-bottom:1px solid #d6b56e55}
+  .ar-titulo-duelo {display:block;flex:0 0 var(--ala);font:21px var(--f-titulo);color:var(--marfim);text-align:center}
+  #ar-tab .ar-mao-cpu {flex:1;justify-content:flex-start;padding-left:12px}
+  #ar-tab .ar-menu-jogo {flex:0 1 auto;gap:6px}
+  #ar-tab .ar-topo-jogo #ar-roda:not([hidden]) {
+    order:-1;position:relative;inset:auto;transform:none;display:flex;align-items:center;
+    width:var(--ala);gap:6px;text-align:left;
+  }
+  #ar-tab .ar-topo-jogo:has(#ar-roda:not([hidden])) .ar-titulo-duelo {display:none}
+  #ar-tab .ar-topo-jogo :is(.ar-roda-aro,.ar-roda-seta) {display:none}
+  #ar-tab .ar-topo-jogo .ar-roda-meio {position:static;flex:none;width:41px;height:41px;border-width:2px}
+  #ar-tab .ar-topo-jogo .ar-roda-txt {margin:0;padding:0;background:none;border:0}
+  #ar-tab .ar-topo-jogo .ar-roda-txt small {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #ar-tab .ar-verso {width:25px;height:35px}
+  #ar-tab .ar-esq {display:grid;grid-template-rows:repeat(2,minmax(0,1fr));padding:0 0 10px;gap:10px;align-items:stretch}
+  .ar-jogador {
+    --lado:#84ceff;--fundo:#14374c;
+    display:grid;grid-template-columns:1fr;grid-template-rows:auto auto auto auto auto auto auto;
+    padding:10px 12px;gap:3px;align-content:space-evenly;min-width:0;
+    background:linear-gradient(145deg,var(--fundo),#09191fee 50%,#0b191c);
+    border-radius:12px;border:1px solid #b4986559;border-top:2px solid var(--lado);box-shadow:inset 0 0 16px #0004,0 4px 10px #0004;
+  }
+  .ar-jogador.cpu {--lado:#ff9c88;--fundo:#412730}
+  .ar-jogador>* {min-width:0}
+  .ar-identidade {display:flex;gap:6px;align-items:center;font:600 13px var(--f-num);color:var(--marfim)}
+  .ar-identidade b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ar-identidade span:last-child {margin-left:auto;white-space:nowrap;color:#e7edf0;font-size:11px}
+  .ar-identidade .ar-band {width:22px;flex:none}
+  .ar-jogador .ar-lider-zona {display:contents}
+  .ar-jogador .ar-pilha-mini {display:none}
+  .ar-jogador .ar-lider {padding:0;gap:9px;border:none;background:none;box-shadow:none;min-width:0}
+  .ar-jogador .ar-lider-ico.com-foto {height:clamp(38px,6.4dvh,60px);width:clamp(38px,6.4dvh,60px);border-color:var(--bronze)}
+  .ar-jogador .ar-lider-txt {min-width:0;white-space:normal;gap:3px}
+  .ar-jogador .ar-lider-txt strong {font-size:clamp(14px,1.24vw,19px)}
+  .ar-jogador .ar-asc {display:block;font-size:11px}
+  .ar-jogador .ar-capital {grid-row:3;display:grid;grid-template-columns:48px 1fr;gap:0 9px;align-items:center}
+  .ar-jogador .ar-cap-gema {grid-row:span 2;width:46px;height:46px;font-size:22px}
+  .ar-jogador .ar-capital small {text-align:left;color:var(--lado);align-self:end}
+  .ar-vida-trilho {display:block;height:10px;background:#020a0f;border:1px solid #fff3;border-radius:4px;overflow:hidden}
+  .ar-vida-trilho i {display:block;height:100%;background:linear-gradient(180deg,#fff9,transparent 48%),var(--lado)}
+  .perigo .ar-vida-trilho i {background:#ff543e}
+  .ar-jogador .ar-mana {grid-row:4;display:grid;grid-template-columns:48px 1fr;gap:3px 9px;border:0;background:none;box-shadow:none;padding:0;align-items:center}
+  .ar-rot-inf {display:inline;color:#bfced6;font:600 11px var(--f-num);text-transform:uppercase;letter-spacing:.06em}
+  .ar-jogador .ar-mana-orbe {grid-row:span 3;width:45px;height:45px}
+  .ar-jogador .ar-mana-orbe:before {inset:4px}
+  .ar-jogador .ar-mana-orbe b {font-size:19px;line-height:1}
+  .ar-jogador .ar-mana-orbe small {font-size:9px;margin:0}
+  .ar-jogador .ar-mana .ar-gemas {display:flex;gap:4px;flex-wrap:wrap;min-height:9px}
+  .ar-jogador .ar-gemas i {width:7px;height:7px}
+  .ar-jogador .ar-reserva {justify-content:flex-start;gap:6px;align-items:center}
+  .ar-jogador .ar-poder {grid-row:5;display:flex;max-width:100%;padding:5px 8px;border-radius:7px;gap:6px;min-height:34px}
+  .ar-jogador .ar-poder-txt {min-width:0}
+  .ar-jogador .ar-poder-txt b {font-size:12px}
+  .ar-jogador .ar-poder-txt small {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;font-size:11px;line-height:1.15}
+  .ar-jogador .ar-contadores {grid-row:6;align-items:center;justify-content:center;gap:4px}
+  .ar-jogador .ar-heroi-chip {width:30px;height:30px}
+  .ar-jogador .ar-saga {grid-row:7}
+  .ar-jogador .ar-saga-trilha {flex-direction:row;justify-content:center;width:100%;gap:6px;padding:4px 0;border-radius:6px}
+  .ar-jogador .ar-saga-pips {display:flex;gap:2px}
+  .ar-jogador .ar-saga-pips i {height:18px;width:18px}
+  #ar-tab .ar-dir {padding:0;display:grid;grid-template-rows:1fr auto auto 1fr;align-items:center;gap:8px;justify-content:stretch}
+  #ar-tab .ar-dir>* {grid-area:auto;min-width:0}
+  #ar-tab .ar-dir .ar-reliq {display:flex;flex-direction:column;gap:5px;padding:8px;width:100%;background:#0a171bd9;border:1px solid #b192595e}
+  #ar-tab .ar-dir .ar-reliq-slot {height:clamp(18px,3.55dvh,44px)}
+  #ar-tab .ar-reliq-slot.vazio {border:1px solid #f4dd9b30;box-shadow:inset 0 2px 6px #0007}
+  #ar-tab .ar-est {flex-direction:row;transform:none;justify-content:center;gap:6px;padding:4px;border-width:1px;border-radius:7px}
+  #ar-tab .ar-est-flag {font-size:20px}
+  #ar-tab .ar-ok {width:clamp(82px,13.6dvh,120px);height:clamp(82px,13.6dvh,120px);font-size:clamp(13px,1.95dvh,18px);border:3px solid var(--bronze);outline:1px solid #efcd8b;outline-offset:3px}
+  #ar-tab .ar-gramado {
+    grid-template:"fc" auto "lu" minmax(0,1fr) "fe" auto/minmax(0,1fr);
+    margin:0;padding:15px 10px;gap:8px;border-radius:15px;
+  }
+  #ar-tab .ar-fila {gap:9px;padding:6px 12px;min-height:calc(var(--th) + 14px)}
+  #ar-tab .ar-gramado:has(.ar-luta.ativa) {
+    --th:clamp(44px,calc((100dvh - var(--pe) - 249px)/4),calc(var(--tw)*.84));
+    padding-block:7px;gap:5px;
+  }
+  #ar-tab .ar-luta.ativa {gap:4px;padding:0}
+  #ar-tab .ar-luta.ativa .ar-luta-cols {min-height:0;gap:9px}
+  #ar-tab .ar-luta.ativa .ar-col {gap:2px}
+  #ar-tab .ar-luta.ativa .ar-col-meio {font-size:12px;padding:1px 6px}
+  #ar-tab .ar-luta.ativa .ar-dica-box {padding:3px 9px;gap:3px 8px;max-width:100%}
+  #ar-tab .ar-luta.ativa .ar-dica {font-size:13px}
+  #ar-tab .ar-gramado:has(.ar-luta.ativa .ar-pilha-zona) {--th:clamp(40px,calc((100dvh - var(--pe) - 319px)/4),calc(var(--tw)*.84))}
+  #ar-tab .ar-gramado:has(.ar-luta.ativa) .ar-fila-rot {display:none}
+  #ar-tab .ar-gramado:has(.ar-luta.ativa) .ar-fila:not(:has(.ar-carta)) {min-height:0;height:0;border:0;padding:0}
+  #ar-tab .ar-fila-rot {right:50%;transform:translateX(50%);border-radius:4px;padding:0 11px;font-size:11px;white-space:nowrap}
+  #ar-tab .ar-baixo {padding:0;grid-template-columns:minmax(0,1fr) var(--comando);border-top:1px solid #b192595e}
+  #ar-tab .ar-pilha {align-self:center}
+}
+@media(min-width:980px) and (min-height:630px) and (max-height:735px){
+  .ar-jogador {padding:5px 9px;gap:2px}
+  .ar-jogador .ar-poder-txt small {display:none}
+  .ar-jogador .ar-heroi-chip {width:25px;height:25px}
+  #ar-tab .ar-dir .ar-reliq {gap:3px;padding:4px}
+  #ar-tab .ar-dir .ar-reliq-slot {height:18px}
+}
+@media(max-width:979px),(max-height:629px){
+  #ar-tab {--carta-mao:clamp(67px,calc((var(--pe,150px) - 23px)/1.48),104px)}
+  #ar-tab .ar-mao {padding:0 4px}
+}
+@media(max-height:540px) and (min-width:560px){
+  #ar-tab {--carta-mao:calc((var(--pe,78px) - 12px)/1.48)}
+  #ar-tab .ar-mao .ar-carta {transform:none}
+  #ar-tab .ar-mao .ar-carta:hover {transform:translateY(-35%) scale(1.65)}
+}
+@media(max-width:760px) and (min-height:541px), (max-width:559px){
+  #ar-tab {
+    --pe:clamp(94px,17dvh,156px);--carta-mao:calc((var(--pe) - 18px)/1.48);
+    --tw:min(calc((100vw - 58px)/6),calc((100dvh - var(--pe) - 346px)/3.36),102px);
+    --th:calc(var(--tw)*.84);
+    display:grid;height:100dvh;min-height:590px;overflow:auto;padding:4px 5px;gap:4px;
+    grid-template:
+      "menu menu menu menu" 36px
+      "cc lc lc mc" 48px
+      "sc sc verso verso" 32px
+      "gram gram gram gram" minmax(240px,1fr)
+      "se se est ok" 42px
+      "ce le le me" 48px
+      "mao mao mao deck" var(--pe) / 44px minmax(0,1fr) minmax(0,1fr) 59px;
+    align-items:center;
+  }
+  #ar-tab :is(.ar-topo-jogo,.ar-esq,.ar-dir,.ar-baixo){display:contents}
+  #ar-tab .ar-menu-jogo {grid-area:menu;gap:3px;flex-wrap:nowrap;min-width:0}
+  #ar-tab .ar-rodada-info {font-size:10px;white-space:normal;flex:1;line-height:1.12;margin:0}
+  #ar-tab .ar-icone-btn {width:26px;height:26px;font-size:13px;flex-shrink:0}
+  #ar-tab .ar-lider-zona.cpu {grid-area:lc}
+  #ar-tab .ar-lider-zona.eu {grid-area:le}
+  #ar-tab .ar-lider-zona {display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;gap:4px;padding:0}
+  #ar-tab .ar-lider {flex:1;min-width:0;background:none;border:0;padding:0;gap:5px}
+  #ar-tab .ar-lider-txt {white-space:normal;min-width:0}
+  #ar-tab .ar-lider-txt strong {font-size:12px;line-height:1.05}
+  #ar-tab .ar-asc {display:block;font-size:9px;line-height:1.1}
+  #ar-tab .ar-lider-ico.com-foto {width:34px;height:34px}
+  #ar-tab .ar-poder {display:flex;flex:0 1 38%;max-width:130px;padding:3px;border-radius:6px}
+  #ar-tab .ar-poder-txt b {white-space:normal;font-size:10px;line-height:1.05}
+  #ar-tab .ar-poder-txt small,#ar-tab .ar-pilha-mini,#ar-tab .ar-gemas {display:none}
+  #ar-tab .ar-gema {width:16px;height:16px;font-size:10px}
+  #ar-tab .ar-contadores {flex-wrap:wrap;max-width:54px;gap:2px;padding:0}
+  #ar-tab .ar-heroi-chip {width:21px;height:21px}
+  #ar-tab .ar-contador {min-width:0;padding:0 3px;height:14px;font-size:9px}
+  #ar-tab .ar-capital.cpu {grid-area:cc}
+  #ar-tab .ar-capital.eu {grid-area:ce}
+  #ar-tab .ar-cap-gema {height:34px;width:34px;font-size:16px}
+  #ar-tab .ar-capital small {font-size:0}
+  #ar-tab .ar-capital {gap:1px}
+  #ar-tab .ar-vida-trilho {display:block;width:34px;height:4px;background:#182428}
+  #ar-tab .ar-vida-trilho i {display:block;height:100%;background:#6cbfff}
+  #ar-tab .cpu .ar-vida-trilho i {background:#ff9282}
+  #ar-tab .ar-mana.cpu {grid-area:mc}
+  #ar-tab .ar-mana.eu {grid-area:me}
+  #ar-tab .ar-mana {padding:1px;gap:2px;background:none;box-shadow:none;border:none}
+  #ar-tab .ar-mana-orbe {width:36px;height:36px}
+  #ar-tab .ar-mana-orbe::before {inset:3px}
+  #ar-tab .ar-mana-orbe b {font-size:15px;line-height:1}
+  #ar-tab .ar-mana-orbe small {font-size:8px;margin:0}
+  #ar-tab .ar-reserva i {width:6px;height:6px}
+  #ar-tab .ar-saga.cpu {grid-area:sc}
+  #ar-tab .ar-saga.eu {grid-area:se}
+  #ar-tab .ar-saga-trilha {flex-direction:row;padding:2px 4px;font-size:10px}
+  #ar-tab .ar-saga-pips {display:flex;gap:2px}
+  #ar-tab .ar-saga-pips i {width:15px;height:15px;font-size:10px}
+  #ar-tab .ar-mao-cpu {grid-area:verso}
+  #ar-tab .ar-verso {width:19px;height:28px}
+  #ar-tab .ar-gramado {align-self:stretch;padding:4px 3px;gap:4px;margin:0;border-width:2px}
+  #ar-tab .ar-fila {min-height:calc(var(--th) + 4px);padding:1px;gap:3px}
+  #ar-tab .ar-fila-rot {display:none}
+  #ar-tab .ar-reliq {width:100%;min-width:0;padding:1px 4px;gap:3px;align-items:center}
+  #ar-tab .ar-reliq-rot {font-size:9px}
+  #ar-tab .ar-reliq-slot {height:20px;min-width:0;padding:0 2px}
+  #ar-tab .ar-luta {gap:3px;padding:0}
+  #ar-tab .ar-luta-cols {gap:3px;min-height:0}
+  #ar-tab .ar-col {gap:2px}
+  #ar-tab .ar-col-meio {font-size:10px;padding:1px}
+  #ar-tab .ar-dica-box {padding:3px 5px;max-width:100%;gap:3px}
+  #ar-tab .ar-dica {font-size:11px}
+  #ar-tab .ar-est {grid-area:est;flex-direction:row;gap:3px;padding:4px;justify-content:center}
+  #ar-tab .ar-est small {font-size:9px}
+  #ar-tab .ar-est-flag {font-size:14px}
+  #ar-tab .ar-ok-zona {grid-area:ok}
+  #ar-tab .ar-ok {width:59px;height:40px;font-size:10px;padding:1px;border-radius:10px;border-width:2px}
+  #ar-tab .ar-mao {grid-area:mao;align-self:stretch}
+  #ar-tab .ar-pilha {grid-area:deck;flex-direction:column}
+  #ar-tab .ar-pilha-deck {width:39px;height:55px}
+  #ar-tab .ar-pilha small {font-size:9px}
+  #ar-tab .ar-mao .ar-carta {transform:none}
+  #ar-tab .ar-mao .ar-carta.escolhida {transform:translateY(-12px)}
+  #ar-tab .ar-mao:has(>:nth-child(6)) {
+    --carta-mao:min(calc((100vw - 112px)/5),80px);
+    display:grid;grid-template-columns:repeat(5,var(--carta-mao));grid-auto-rows:calc((var(--pe) - 16px)/2);align-content:center;gap:8px 5px;
+  }
+  #ar-tab .ar-mao:has(>:nth-child(6)) .ar-carta {margin:0;height:100%;border-width:2px}
+  #ar-tab .ar-mao:has(>:nth-child(6)) .ar-carta :is(.ar-kws,.ar-texto,.ar-pe-tatica,.ar-tipo) {display:none}
+  #ar-tab .ar-mao:has(>:nth-child(6)) .ar-carta .ar-arte {flex:1}
+  #ar-tab .ar-mao:has(>:nth-child(6)) .ar-carta .ar-nome {font-size:10px;white-space:nowrap;padding:1px 2px;display:block}
+  #ar-tab .ar-mao:has(>:nth-child(6)) .ar-carta .ar-custo {width:19px;height:19px;font-size:11px;left:-5px;top:-5px}
+  #ar-tab .ar-mao:has(>:nth-child(6)) .ar-carta :is(.ar-atk,.ar-vida) {font-size:11px;min-width:15px;height:14px}
+  #ar-tab #ar-roda:not([hidden]) {top:50%;transform:translateY(-50%);left:5px;width:34px;height:34px}
+  #ar-tab #ar-roda .ar-roda-meio {inset:0;width:34px;height:34px}
+  #ar-tab #ar-roda :is(.ar-roda-txt,.ar-roda-aro,.ar-roda-seta) {display:none}
+  #ar-tab .ar-gramado:has(#ar-roda:not([hidden])) .ar-luta:not(.ativa) {padding-inline:36px}
+}
+@media(min-width:761px) and (max-width:979px) and (min-height:541px),
+       (min-width:980px) and (min-height:541px) and (max-height:629px){
+  #ar-tab {
+    --tw:min(calc((100vw - 416px)/6),calc((100dvh - 281px)/3.36));
+    grid-template-columns:84px minmax(0,1fr) 90px;
+  }
+  #ar-tab .ar-gramado {grid-template-columns:78px minmax(0,1fr) 78px;gap:4px;padding:10px 4px}
+  #ar-tab .ar-fila {gap:4px;padding-inline:4px}
+  #ar-tab .ar-ops,#ar-tab .ar-saga-pips {gap:1px}
+  #ar-tab .ar-saga-pips {grid-template-columns:repeat(5,13px)}
+  #ar-tab .ar-saga-pips i {width:13px;height:13px;font-size:9px}
+  #ar-tab .ar-esq,#ar-tab .ar-dir {padding:3px}
+  #ar-tab .ar-mana-orbe,#ar-tab .ar-cap-gema {width:41px;height:41px;font-size:17px}
+  #ar-tab .ar-mana-orbe b {font-size:17px;line-height:1}
+  #ar-tab .ar-mana-orbe small {font-size:8px}
+  #ar-tab .ar-mana .ar-gemas {grid-template-columns:repeat(5,8px)}
+  #ar-tab .ar-mana .ar-gemas i {width:7px;height:7px}
+  #ar-tab .ar-ok {width:80px;height:80px;font-size:13px}
+  #ar-tab .ar-topo-jogo {gap:5px}
+  #ar-tab .ar-topo-jogo .ar-poder,#ar-tab .ar-topo-jogo .ar-contadores {display:none}
+  #ar-tab .ar-menu-jogo {flex:0 1 auto;gap:4px}
+  #ar-tab .ar-rodada-info {white-space:normal;font-size:11px}
+  #ar-tab .ar-icone-btn {width:30px;height:30px;font-size:14px}
+  #ar-tab .ar-baixo {grid-template-columns:215px minmax(0,1fr) 68px;gap:4px}
+  #ar-tab .ar-baixo .ar-lider-zona {display:flex;flex-direction:column}
+  #ar-tab .ar-baixo .ar-poder-txt small {display:none}
+  #ar-tab .ar-baixo .ar-contadores {padding:2px 0}
+  #ar-tab .ar-baixo .ar-heroi-chip {width:28px;height:28px}
+  #ar-tab .ar-baixo .ar-lider-ico {width:40px;height:40px}
+  #ar-tab .ar-gramado:has(.ar-luta.ativa) {
+    --th:clamp(36px,calc((100dvh - 398px)/4),calc(var(--tw)*.84));
+    gap:2px;padding-block:4px;
+  }
+  #ar-tab .ar-gramado:has(.ar-luta.ativa) .ar-fila-rot {display:none}
+  #ar-tab .ar-gramado:has(.ar-luta.ativa) .ar-reliq-slot {height:14px}
+  #ar-tab .ar-gramado:has(.ar-luta.ativa) .ar-reliq {padding:0;gap:2px}
+  #ar-tab .ar-luta.ativa .ar-luta-cols {gap:4px}
+  #ar-tab .ar-luta.ativa .ar-dica-box {padding:2px 6px;gap:3px}
+  #ar-tab .ar-luta.ativa .ar-dica {font-size:11px}
+}
+@media(max-height:540px) and (min-width:560px) {
+  #ar-tab .ar-mao .tam-mao .ar-kws,#ar-tab .ar-mao .tam-mao .ar-texto,
+  #ar-tab .ar-mao .tam-mao .ar-pe-tatica,#ar-tab .ar-mao .tam-mao .ar-tipo {display:none}
+  #ar-tab .ar-mao .tam-mao .ar-nome {font-size:9px;display:block;white-space:nowrap}
+  #ar-tab .ar-mao .tam-mao .ar-arte {flex:1}
+  #ar-tab .ar-mao .tam-mao .ar-custo {width:16px;height:16px;font-size:9px;top:-5px;left:-4px}
+  #ar-tab .ar-mao .tam-mao :is(.ar-atk,.ar-vida) {font-size:10px;min-width:13px;height:13px}
+}
+@media(max-width:760px) and (max-height:735px) {
+  #ar-tab {--tw:clamp(35px,calc((100dvh - var(--pe) - 355px)/3.36),calc((100vw - 58px)/6))}
+  #ar-tab .ar-mao .ar-kws em {display:none}
+}
+@media(prefers-reduced-motion:reduce){#ar-tab .ar-mao .ar-carta{transition:none}}

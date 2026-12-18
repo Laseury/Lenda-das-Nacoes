@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de Treinamento · Lendas das Nações</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09171e;color:#f7ecd5;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1160px,94%);margin:auto;padding:28px 0 56px}
+a,small,summary{color:#e9c780}a{text-decoration:none}small{font-size:12px;letter-spacing:2px;text-transform:uppercase}
+h1,h2,strong{font-family:Georgia,serif;font-weight:400;margin:0}h1{font-size:clamp(32px,5vw,58px);line-height:1.1;margin:10px 0}
+h2{font-size:25px;margin-bottom:12px}header,section{border:1px solid #35505a;border-radius:14px;padding:22px;margin-top:18px;background:#112730;overflow:auto}
+header{background:linear-gradient(100deg,#10242afa 10%,#10242adb 57%,#10242a55),url(arte/ce_mn.jpg) center 48%/cover;padding:clamp(18px,4vw,40px)}
+p{color:#c0d0d2;margin:8px 0 16px;max-width:72ch}header p{color:#f0eee3;text-shadow:0 1px 3px #000}
+.grade,.numeros{display:grid;gap:16px;grid-template-columns:1fr 1fr;min-width:0}
+.numeros{grid-template-columns:1.32fr .85fr 1fr 1.1fr;margin:20px 0 8px}
+strong{display:block;color:#ffe3a7;font-size:clamp(24px,3vw,36px);font-variant-numeric:tabular-nums}
+progress{width:100%;height:12px;accent-color:#58d6b7}
+button,select{border:1px solid #ae925e;border-radius:7px;color:#ffe4ad;background:#0c2129;padding:10px 14px;font:inherit;cursor:pointer;margin:5px 5px 0 0}
+button:first-child,button:hover:not(:disabled){background:#efd095;color:#15222a}button:disabled{opacity:.5;cursor:default}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{text-align:right;padding:8px 6px;border-bottom:1px solid #ffffff18}th{color:#b9cbd0;font-weight:500}td:first-child,th:first-child{text-align:left}
+.sim{color:#78e0c1}.nao{color:#f4b49d}summary{cursor:pointer;margin:12px 0}#aviso{margin:8px 0 0}
+#quantidade{font-size:clamp(19px,3vw,34px);white-space:nowrap}
+@media(max-width:780px){.grade{display:block}.numeros{grid-template-columns:1fr 1fr}section{padding:14px}td,th{padding:7px 4px}}
+@media(max-width:420px){.numeros{grid-template-columns:1fr 1fr;gap:8px;font-size:13px}#quantidade{font-size:16px}}
+</style>
+<main>
+<a href="index.html">← Voltar a Lendas das Nações</a>
+<header>
+<small id="fase">Arena · Inteligência artificial</small>
+<h1>Centro de Treinamento</h1>
+<p id="resultado" aria-live="polite"></p>
+<div class="numeros">
+<div>Partidas<strong id="quantidade"></strong></div><div>Progresso<strong id="porcentagem"></strong></div>
+<div>Rodadas por duelo<strong id="media"></strong></div><div>Vitórias na validação<strong id="taxa"></strong></div>
+</div>
+<progress id="barra" aria-label="Progresso"></progress>
+<div><button id="iniciar">Iniciar</button><button id="pausar">Pausar</button><button id="salvar">Salvar progresso</button><button id="exportar">Exportar resultados</button></div>
+<p id="aviso" role="status"></p>
+</header>
+<section><h2>Evolução da IA</h2>
+<p>Oito gerações disputam o treino. A melhor estratégia enfrenta a versão inicial em duas séries inéditas. A Arena só adota a candidata se a vantagem superar a margem de validação.</p>
+<div id="historico"></div><details><summary>Como a IA aprende</summary>
+<p>Cada par usa a mesma semente e inverte as estratégias entre os dois lados. Uma geração avança se vencer mais partidas do que perder. Na validação, a diferença entre pares ganhos e perdidos precisa superar duas vezes a raiz da soma desses pares. É um critério de seleção, sem garantia de desempenho contra jogadores.</p>
+<p>O treino usa as decisões rápidas da IA. Essas decisões também orientam as simulações do Difícil e do Mestre. Os parâmetros regulam a proteção da Capital, as trocas em combate, a pressão no ataque, a prioridade das unidades e a troca da mão inicial.</p>
+<div id="pesos"></div></details></section>
+<div class="grade">
+<section><h2>Desempenho por nação</h2><p>Inclui os dois lados de todos os duelos.</p><div id="decks"></div></section>
+<section><h2>Confrontos</h2><label>Ver adversários de <select id="pais"></select></label><div id="duelos"></div></section>
+<section><h2>Cartas em jogo</h2><select id="ordem" aria-label="Ordenar cartas"><option value="uso">Mais jogadas</option><option value="rara">Menos jogadas</option><option value="vitoria">Mais vitórias percentuais</option></select><div id="cartas"></div></section>
+<section><h2>Sequências de duas cartas</h2><p>Jogadas consecutivas do mesmo lado. A taxa indica vitórias nas partidas em que a sequência apareceu. Mínimo de 30 ocorrências.</p><div id="combos"></div></section>
+</div>
+<p>Os ciclos iniciados aqui são salvos neste navegador. Mantenha a página aberta durante o treino. Ao voltar ao jogo, a Arena carrega a última estratégia aprovada.</p>
+</main>
+<script src="js/comum/artes.js?v=5"></script>
+<script src="js/arena/dados/ajustes.js"></script>
+<script src="js/arena/dados/base.js"></script>
+<script src="js/arena/dados/mundo.js"></script>
+<script src="js/arena/dados/brasil.js"></script>
+<script src="js/arena/dados/japao.js?v=5"></script>
+<script src="js/arena/dados/espanha.js"></script>
+<script src="js/arena/dados/grecia.js"></script>
+<script src="js/arena/dados/nordicos.js"></script>
+<script src="js/arena/dados/portugal.js"></script>
+<script src="js/arena/dados/pangeia.js"></script>
+<script src="js/arena/dados/irlanda.js"></script>
+<script src="js/arena/dados/china.js"></script>
+<script src="js/arena/dados/russia.js?v=5"></script>
+<script src="js/arena/dados/oeste.js"></script>
+<script src="js/arena/dados/incas.js"></script>
+<script src="js/arena/dados/tailandia.js?v=2"></script>
+<script src="js/arena/dados/dracula.js"></script>
+<script src="js/arena/dados/roma.js"></script>
+<script src="js/arena/dados/australia.js"></script>
+<script src="js/arena/dados/marrocos.js"></script>
+<script src="js/arena/dados/estepes-nilo.js"></script>
+<script src="js/arena/dados/conferir.js"></script>
+<script src="js/arena/motor.js?v=6"></script>
+<script src="js/arena/ia.js?v=7"></script>
+<script src="js/arena/treino.js"></script>
+<script src="js/arena/progresso.js"></script>
+<script src="js/arena/centro.js"></script>
+</html>

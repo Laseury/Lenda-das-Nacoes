@@ -944,6 +944,15 @@ body.ar-em-jogo { overflow: hidden; }
 .ar-escolhas { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: 8px 18px; min-width: 0; }
 .ar-bloco > span { display: block; margin-bottom: 3px; font: 600 12px var(--f-num); letter-spacing: .1em; text-transform: uppercase; color: var(--latao); }
 .ar-ops { display: flex; gap: 4px; }
+.ar-escolhas .ar-ops { flex-wrap:wrap; }
+.ar-escolhas .ar-bloco { min-width:0; max-width:100%; }
+.ar-niveis .ar-op { padding-inline:8px; }
+.ar-niveis .ar-op[data-v="imperador"].sel { background:linear-gradient(115deg,#f9dda0,#cf9444); color:#201604; }
+#ar-memoria { margin:auto; width:min(500px,94vw); max-height:88dvh; overflow:auto; padding:24px; color:var(--espuma); background:#10272e; border:1px solid var(--latao); border-radius:18px; box-shadow:0 18px 70px #0009; font:16px/1.45 var(--f-num); }
+#ar-memoria::backdrop { background:#020a10c9; }
+#ar-memoria h2 { color:var(--latao-claro); margin:0 0 14px; font-family:var(--f-titulo); }
+#ar-memoria p { margin:12px 0; }
+#ar-memoria .ar-tendencia { border-left:3px solid var(--latao); background:#071b22; padding:10px 14px; }
 .ar-op { display: inline-grid; place-items: center; min-height: 34px; padding: 3px 11px; border: 1px solid var(--linha); border-radius: 10px; background: #10272e; color: var(--espuma); font: 600 14px var(--f-num); white-space: nowrap; cursor: pointer; }
 .ar-op:hover { border-color: var(--latao); }
 .ar-op.sel { border-color: var(--latao-claro); background: var(--latao); color: var(--tinta); }

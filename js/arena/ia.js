@@ -6,6 +6,13 @@
  * Níveis: 'normal' = só instinto; 'dificil' e 'mestre' = raciocínio com mais ou menos tempo. */
 const AR_IA = (() => {
   const ia = {};
+  // A política rápida também joga os futuros avaliados pelo Difícil e pelo Mestre.
+  const base = Object.freeze({defesa:6, troca:0, pressao:0, ataque:0, vida:0, chave:0, abertura:0});
+  const ativa = Object.freeze({...base,...globalThis.AR_POLITICA});
+  let politicas = [ativa,ativa];
+  ia.base = base;
+  ia.configurarTreino = (a,b) => { politicas = a && b ? [a,b] : [ativa,ativa]; };
+  const perfil = p => politicas[p.i];
   const fortao = p => Math.max(0, ...p.campo.map(u => AR.atk(u)));
   const DANO = { a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
     a_pt_fado: p => Math.max(1, Math.min(3, p.saudade || 0)),
@@ -52,13 +59,13 @@ const AR_IA = (() => {
       const cand = livres().filter(b => AR.podeBloquear(b, x.a));
       const escolha = cand.filter(b => mata(b, x.a) && sobrevive(b, x.a)).sort((b, c) => valorU(b) - valorU(c))[0]
         || cand.filter(b => sobrevive(b, x.a)).sort((b, c) => valorU(b) - valorU(c))[0]
-        || cand.filter(b => mata(b, x.a) && valorU(b) <= valorU(x.a)).sort((b, c) => valorU(b) - valorU(c))[0];
+        || cand.filter(b => mata(b, x.a) && valorU(b) <= valorU(x.a) + perfil(p).troca).sort((b, c) => valorU(b) - valorU(c))[0];
       if (escolha) { mapa[x.a.uid] = escolha; ocupados.add(escolha); livre -= temKw(x.a, 'esmagar') ? Math.min(atk(x.a), vida(escolha)) : atk(x.a); }
     }
     /* Capital em perigo: sacrifica os menores nos maiores atacantes. */
     for (const x of pares) {
       if (mapa[x.a.uid]) continue;
-      if (livre < p.capital && p.capital - livre > 6) break;
+      if (livre < p.capital && p.capital - livre > perfil(p).defesa) break;
       const cand = livres(livre >= p.capital).filter(b => AR.podeBloquear(b, x.a)).sort((b, c) => valorU(b) - valorU(c));
       if (cand[0]) { mapa[x.a.uid] = cand[0]; ocupados.add(cand[0]); livre -= atk(x.a); }
     }
@@ -111,10 +118,9 @@ const AR_IA = (() => {
     if (cand.length > limite) { cand.sort((a, b) => atk(b) - atk(a)); cand.length = limite; }
     const est = (u, n) => atk(u) + (temKw(u, 'ginga') && n >= AR.GINGA_MIN ? 1 : 0);
     const total = cand.reduce((s, u) => s + est(u, cand.length), 0);
-    const absorve = bloq.slice().sort((a, b) => vida(b) - vida(a)).slice(0, cand.length).length;
-    const maiores = cand.map(u => est(u, cand.length)).sort((a, b) => b - a);
-    const passa = maiores.slice(absorve).reduce((s, n) => s + n, 0);
-    if (passa >= r.capital || (!bloq.length && total > 0)) return cand;
+    const passa = danoSemBloqueio(cand, r);
+    if (passa >= r.capital || (!bloq.length && total > 0) ||
+        (passa > 0 && r.capital - passa <= perfil(p).pressao)) return cand;
     let n = cand.length;
     let sel = cand;
     for (let k = 0; k < 2; k++) {
@@ -175,6 +181,9 @@ const AR_IA = (() => {
     const G = AR.estado();
     const r = AR.oponente(p);
     const jogaveis = p.mao.filter(c => AR.podeJogar(p, c));
+    // Não gaste Influência no mercado antes de uma sequência de dano direto.
+    const final = sequenciaFinal(p, jogaveis);
+    if (final && AR.jogar(p, final)) return true;
     if (bencaos(p)) return true;
     if (mercado(p)) return true;
     const lasca = jogaveis.find(c => c.d.estilhaco);
@@ -208,7 +217,10 @@ const AR_IA = (() => {
     /* 2. Unidades: a mais cara que cabe. */
     /* Evolução sem base: joga direto se não houver unidade normal melhor. */
     const custoJ = c => c.d.evolui ? c.d.custoDireto : c.d.custo;
-    const uni = jogaveis.filter(c => c.d.tipo === 'unidade' && (!c.d.evolui || AR.podeDireto(p, c))).sort((a, b) => custoJ(b) - custoJ(a) || (a.d.evolui ? 1 : 0) - (b.d.evolui ? 1 : 0))[0];
+    const w = perfil(p);
+    const prioridade = c => custoJ(c) + w.ataque*c.d.atk + w.vida*c.d.vida
+      + (AR_DECKS[p.deckId].estrategia?.chave?.includes(c.id) ? w.chave : 0);
+    const uni = jogaveis.filter(c => c.d.tipo === 'unidade' && (!c.d.evolui || AR.podeDireto(p, c))).sort((a, b) => prioridade(b) - prioridade(a) || (a.d.evolui ? 1 : 0) - (b.d.evolui ? 1 : 0))[0];
     if (uni) {
       /* Banco cheio: troca a pior unidade pela nova, se a nova vale bem mais. */
       let op = {};
@@ -310,10 +322,14 @@ const AR_IA = (() => {
   /* Mão inicial ruim: nada que caiba nas 3 primeiras rodadas. */
   ia.querTrocar = p => {
     const xs = p.mao.filter(c => !c.d.lendaria);
+    if (perfil(p).abertura && xs.length >= 5 && !AR_DECKS[p.deckId].soCampeao &&
+        !xs.some(c => c.d.tipo === 'unidade' && (c.d.custoDireto || c.d.custo) <= perfil(p).abertura)) return true;
     return xs.length >= 5 && !xs.some(c => c.d.custo <= 2) && xs.filter(c => c.d.custo <= 3).length < 2;
   };
   /* Oferenda: descarta a carta que menos vale se isso deixa jogar uma melhor agora. */
-  const notaMao = (p, c) => (c.d.tipo === 'unidade' ? c.d.custo * 1.5 + c.d.atk + c.d.vida : c.d.custo * 2 + (DANO[c.id] ? 2 : 0)) - (c.d.custo > p.maxInf + 3 ? 10 : 0) + (c.d.palo ? 6 : 0) + (c.d.doLider ? 10 : 0) + ((c.d.kw || []).includes('lenda') ? 3 : 0);
+  const notaMao = (p, c) => (c.d.tipo === 'unidade' ? c.d.custo * 1.5 + c.d.atk + c.d.vida : c.d.custo * 2 + (DANO[c.id] ? 2 : 0)) - (c.d.custo > p.maxInf + 3 ? 10 : 0) + (c.d.palo ? 6 : 0) + (c.d.doLider ? 10 : 0) + ((c.d.kw || []).includes('lenda') ? 3 : 0)
+    + (AR_DECKS[p.deckId].estrategia?.chave?.includes(c.id) ? 4 : 0)
+    + (c.d.evolui && p.campo.some(u => c.d.evolui.includes(u.id)) ? 5 : 0);
   function ofertar(p) {
     if (!AR.podeOfertar(p) || p.mao.length < 4) return false;
     const xs = p.mao.filter(c => AR.valeOferta(p, c) > 0).sort((a, b) => notaMao(p, a) - notaMao(p, b)).slice(0, 2);
@@ -394,6 +410,64 @@ const AR_IA = (() => {
   }
   /* Capital vale mais quanto menor ela está. */
   const segura = n => n <= 0 ? -30 : 9 * Math.sqrt(n);
+  // Pontos adicionais em posições simuladas. Não consultar a mão real do adversário.
+  const contar = (p, pred) => p.campo.filter(pred).length;
+  const planos = {
+    br: p => Math.min(4, p.campo.length) * .85 + (p.samba || 0) * .3,
+    jp: p => contar(p, u => p.mao.some(c => c.d.evolui?.includes(u.id))) * 2.5
+      + contar(p, u => u.d.descontoEvolucao && p.mao.some(c => c.d.evolui)) * 1.5,
+    es: p => new Set(p.mao.filter(c => c.d.palo && !p.saga?.feitos.has(c.d.palo)).map(c => c.d.palo)).size * 1.6,
+    gr: p => contar(p, u => temKw(u,'desafio') && AR.oponente(p).campo.some(e => atk(u) >= vida(e) && vida(u) > atk(e))) * 2,
+    no: p => AR.crescimento(p) * (p.campo.some(u => u.d.tentaculo) ? .95 : .5),
+    pt: p => Math.min(3, AR_AJUSTES.maoMax - p.mao.length) * .35 + (p.saga?.feitos.size || 0) * 1.3,
+    pg: p => contar(p, u => u.d.adapta?.[AR.clima()]) * 1.4 + p.eras.size * .65,
+    ie: p => p.campo.reduce((v,u) => v + (u.d.campeao ? Math.min(5,vida(u)) * .6 + (u.equip ? 3 : 0) : 0),0),
+    cn: p => contar(p, AR.doAno) * 1.4 + (p.zodiaco?.size || 0) * .5,
+    ru: p => AR.oponente(p).campo.reduce((v,u) => v + (u.gelo && vida(u) <= 2 ? 1.2 : 0),0)
+      + Math.min(4, AR.estilhacosNaMao(AR.oponente(p))),
+    oe: p => contar(AR.oponente(p), u => temKw(u,'procurado') && vida(u) <= fortao(p)) * 1.4,
+    pe: p => p.deuses ? 6 : Math.max(0, 6 - p.sol) + Math.min(10,p.capital) * .25,
+    th: p => contar(p,u => u.id === 'a_th_arun' || u.d.campeao) * 3 + contar(p,u => temKw(u,'barreira')) * .7,
+    dr: p => contar(p, AR.vampiro) * (AR.noite() ? 1.8 : .6),
+    rm: p => Math.min(8,AR.provincias(p)) * .8 + p.mao.filter(c => c.romanizada).length,
+    au: p => (p.auVeios?.length || 0) * (p.campo.length < AR.CAMPO_MAX ? 1.8 : .9),
+    ma: p => p.campo.reduce((v,u) => v + (u.id === 'a_ma_caravana' ? 1 + (u.etapas || 0) * 1.4 : 0),0),
+    mn: p => Math.min(9,p.cavaleiros || 0) * .45 + Math.max(0,15 - AR.oponente(p).capital) * .55,
+    eg: p => Math.min(12,p.capital) * .45 + Math.min(3,p.mao.filter(c => c.id === 'a_eg_10').length)
+      * Math.max(0,Math.min(5,AR.estado().rodada - 6))
+  };
+  const danoDireto = { a_mn_10: 4, a_eg_10: 8 };
+  // Dano que passa mesmo com a melhor associação de bloqueadores.
+  // É uma estimativa conservadora: a simulação resolve Esmagar, segredos e respostas.
+  function danoSemBloqueio(atacantes, defensor) {
+    const escudo = defensor.continuas.reduce((n,c) => n + (c.d.escudoCapital?.(defensor) || 0),0)
+      + (AR.estado().ano === 'cao' && AR_DECKS[defensor.deckId].roda ? 1 : 0);
+    const livres = new Map();
+    function minimo(i, usados) {
+      if (i === atacantes.length) return 0;
+      const chave = i + ':' + usados;
+      if (livres.has(chave)) return livres.get(chave);
+      const a = atacantes[i];
+      let dano = Math.max(0,atk(a) - escudo) + minimo(i+1, usados);
+      for (let b=0; dano && b<defensor.campo.length; b++) {
+        if (!(usados & (1 << b)) && AR.podeBloquear(defensor.campo[b],a))
+          dano = Math.min(dano, minimo(i+1, usados | (1 << b)));
+      }
+      livres.set(chave,dano);
+      return dano;
+    }
+    return minimo(0,0);
+  }
+  function sequenciaFinal(p, cartas) {
+    let mana = p.inf + p.reserva, dano = 0, primeira;
+    for (const c of cartas) {
+      if (!danoDireto[c.id] || AR.custo(p,c) > mana) continue;
+      primeira ||= c;
+      mana -= AR.custo(p,c);
+      dano += danoDireto[c.id];
+      if (dano >= AR.oponente(p).capital) return primeira;
+    }
+  }
   function lado(p) {
     let n = segura(p.capital);
     for (const u of p.campo) n += forca(u);
@@ -407,13 +481,32 @@ const AR_IA = (() => {
     if (p.lider.nivel >= 2) n += 2;
     for (const h of Object.values(p.herois)) n += (h.nivel - 1) * 2 + h.prog * .5;
     if (p.peste) n -= 2.5;
+    n += planos[p.deckId]?.(p) || 0;
+    if (AR.ataqueNormal(p)) {
+      const r = AR.oponente(p);
+      const ativos = p.campo.filter(AR.podeSerAtacante).sort((a,b) => atk(b)-atk(a)).slice(0,AR.limiteAtaque(p));
+      if (ativos.length && danoSemBloqueio(ativos,r) >= r.capital) n += 12;
+    }
     return n;
   }
-  function nota(i) {
+  // O ajuste só avalia campos públicos e os recursos da própria CPU.
+  function ajusteEstilo(p,m) {
+    const r=AR.oponente(p);
+    const defensores=contar(p,u=>!u.atordoado && !AR.congelada(u) && !temKw(u,'imprudente'));
+    const alvos=contar(r,u=>u.d.evolui || u.permAtk>0 || u.d.campeao);
+    const resguardo=contar(p,u=>temKw(u,'barreira') || temKw(u,'robusto'));
+    const remocao=p.mao.some(c=>DANO[c.id] && c.d.velocidade==='rapida' && AR.custo(p,c)<=p.inf+p.reserva);
+    return m.agressao*(Math.min(3,defensores)*1.7 + Math.min(12,p.capital)*.32)
+      + m.defesa*contar(p,u=>temKw(u,'elusivo') || temKw(u,'esmagar'))*1.8
+      + m.controle*(Math.min(4,p.mao.length)*.8 + resguardo - Math.max(0,p.campo.length-3)*1.3)
+      + m.truques*(Math.min(3,p.reserva)*.5 + resguardo*.7)
+      + m.foco*((remocao?2:0) - alvos*1.8);
+  }
+  function nota(i, modelo) {
     const G = AR.estado();
     if (G.vencedor !== null) return G.vencedor === i ? 1 : -1;
     const x = lado(G.jog[i]) - lado(G.jog[1 - i]) + (G.estandarte === i ? 1 : -1) * .8;
-    return Math.tanh(x / 26) * .95;
+    return Math.tanh((x + (modelo ? modelo.peso*ajusteEstilo(G.jog[i],modelo) : 0)) / 26) * .95;
   }
   const achar = id => (id == null ? null : AR.acharUnidade(id) || null);
   /* Uma jogada é só dados (uids), para valer no duelo de verdade e nos futuros imaginados. */
@@ -421,12 +514,13 @@ const AR_IA = (() => {
     switch (j.k) {
       case 'jogar': {
         if (j.precisa && (!achar(j.a) || (j.b != null && !achar(j.b)))) return false;
-        return AR.jogar(p, j.c, achar(j.a), achar(j.b), j.s != null ? { sacrificio: achar(j.s) } : {});
+        const c = p.mao.find(c => c.uid === j.c.uid);
+        return !!c && AR.jogar(p, c, achar(j.a), achar(j.b), j.s != null ? { sacrificio: achar(j.s) } : {});
       }
       case 'poder': return AR.usarPoder(p, achar(j.a));
       case 'fundir': return AR.fundir(p, achar(j.a), achar(j.b));
       case 'mercado': return AR.comprarMercado(p, j.n);
-      case 'ofertar': return AR.ofertar(p, j.c);
+      case 'ofertar': return AR.ofertar(p, p.mao.find(c => c.uid === j.c.uid));
       case 'bencao': { const u = achar(j.a); return !!u && AR.usarBencao(p, u, achar(j.b)); }
       case 'atacar': {
         const des = {};
@@ -442,12 +536,37 @@ const AR_IA = (() => {
     }
   }
   /* Joga os dois lados no instinto até a rodada limite. */
-  function imaginar(limite) {
+  function imitar(p,modelo) {
+    const g=AR.estado();
+    if (!modelo || p.i===modelo.cpu || modelo.usado || g.pilha.length || g.fase!=='acao') return false;
+    modelo.usado=true;
+    // Só tentamos reproduzir a sequência se a carta existir na mão SORTEADA do clone.
+    if(modelo.proxima) {
+      const c=p.mao.find(c=>c.id===modelo.proxima && AR.podeJogar(p,c));
+      if(c){
+        const j=jogadasDeCarta(p,c)[0];
+        if(j && executar(p,j))return true;
+      }
+    }
+    if(modelo.agressao>.55 && AR.podeAtacar(p)){
+      const xs=p.campo.filter(AR.podeSerAtacante).sort((a,b)=>atk(b)-atk(a)).slice(0,AR.limiteAtaque(p));
+      if(xs.length>=2)return AR.atacar(p,xs,desafiosPara(p,xs));
+    }
+    if(modelo.controle>.4 && AR.oponente(p).campo.length){
+      const c=p.mao.find(c=>DANO[c.id] && c.d.alvo?.quem==='inimigo' && AR.podeJogar(p,c));
+      if(c){
+        const j=jogadasDeCarta(p,c)[0];
+        if(j)return executar(p,j);
+      }
+    }
+    return false;
+  }
+  function imaginar(limite,modelo) {
     const G = AR.estado();
     let n = 0;
     while (G.vencedor === null && G.rodada <= limite && n++ < 160) {
       const q = G.jog[G.vez];
-      if (!instinto(q) && !AR.passar(q)) break;
+      if (!imitar(q,modelo) && !instinto(q) && !AR.passar(q)) break;
     }
   }
 
@@ -576,34 +695,70 @@ const AR_IA = (() => {
   /* ───────── pensar ─────────
    * Corrida com eliminação: todas as jogadas recebem alguns futuros; a pior metade sai; as que ficam recebem mais, até
    * acabar o tempo ou sobrar uma. É um gerador: cada passo é curto, e a mesa intercala com as animações. */
-  const NIVEIS = { normal: null, dificil: { ms: 120, prof: 0, min: 2, max: 12 }, mestre: { ms: 700, prof: 0, min: 3, max: 120 } };
+  const NIVEIS = {
+    normal:null,
+    dificil:{ms:120,prof:1,min:2,max:12},
+    mestre:{ms:700,prof:2,min:3,max:72,adaptacao:.45},
+    lendario:{ms:1100,prof:3,min:4,max:100,adaptacao:.8},
+    imperador:{ms:1700,prof:4,min:5,max:150,adaptacao:1,risco:.13}
+  };
   ia.NIVEIS = NIVEIS;
   ia.nivel = 'mestre';
   const PASSAR = { k: 'passar' };
   function* raciocinar(p, cfg) {
-    const G = AR.estado(), i = p.i, base = Math.floor(cfg.prof), frac = cfg.prof - base;
+    const G = AR.estado(), i = p.i, rodada = G.rodada;
+    const prof = Math.max(0, Math.floor(cfg.prof || 0));
+    const leitura = cfg.adaptacao && globalThis.AR_MEMORIA?.ler(i);
+    const modelo = leitura ? {...leitura,cpu:i,peso:cfg.adaptacao} : null;
+    const semente = cfg.semente ?? Math.floor(Math.random() * 4294967296);
     let xs = jogadas(p).map(j => ({ j, n: 0, soma: 0 }));
     if (xs.length <= 1) return xs[0] ? xs[0].j : PASSAR;
-    /* O instinto também concorre: ele vira "a jogada que o instinto faria" (vence empates). */
+    // Mesma distribuição oculta para todas as opções de uma amostra.
+    // A primeira sempre testa a rodada atual, incluindo bloqueios e respostas.
     const provar = x => {
       const v = AR.simular(i, g => {
         if (!executar(g.jog[i], x.j)) return null;
-        imaginar(G.rodada + base + (frac && x.n % 2 ? 1 : 0));
-        return nota(i);
-      });
+        // Alterne a previsão personalizada com o adversário padrão para evitar vícios.
+        const resposta=modelo && x.n%2===1 ? {...modelo} : null;
+        imaginar(rodada,resposta);
+        if (g.vencedor !== null) {
+          if (g.vencedor === i) x.letais = (x.letais || 0) + 1;
+          return g.vencedor === i ? 1.35 : -1.5;
+        }
+        const horizonte = x.n % (prof + 1);
+        if (horizonte) imaginar(rodada + horizonte);
+        return nota(i,modelo);
+      }, semente + Math.imul(x.n, 0x9e3779b1));
       if (v === null) { x.morta = true; return; }
       x.n++; x.soma += v; x.q = (x.q || 0) + v * v;
     };
-    const media = x => x.soma / x.n;
+    const media = x => {
+      const m=x.soma/x.n;
+      // O Imperador desconta o risco de resultados muito instáveis quando está à frente.
+      if(!cfg.risco || m<=0)return m;
+      return m-cfg.risco*Math.sqrt(Math.max(0,x.q/x.n-m*m));
+    };
     const prazo = { gasto: 0 };
     let alvo = cfg.min;
     while (true) {
-      for (const x of xs) {
-        while (!x.morta && x.n < alvo) { const t0 = Date.now(); provar(x); prazo.gasto += Date.now() - t0; yield; }
+      // Concluir cada amostra para todos evita favorecer as primeiras cartas.
+      for (let n = xs[0].n; n < alvo; n++) {
+        for (const x of xs) {
+          if (x.morta) continue;
+          const t0 = Date.now(); provar(x); prazo.gasto += Date.now() - t0; yield;
+        }
+        if (prazo.gasto >= cfg.ms) break;
       }
       xs = xs.filter(x => !x.morta && x.n);
       if (!xs.length) return PASSAR;
       xs.sort((a, b) => media(b) - media(a));
+      const finais = xs.filter(x => x.n >= cfg.min && x.letais === x.n && x.j.k !== 'passar');
+      if (finais.length) {
+        // Entre vitórias equivalentes, prefira o dano já disponível.
+        const direto = sequenciaFinal(p, p.mao.filter(c => danoDireto[c.id] && AR.podeJogar(p,c)));
+        return (finais.find(x => direto && x.j.k === 'jogar' && x.j.c === direto)
+          || finais.find(x => x.j.k === 'atacar') || finais[0]).j;
+      }
       if (xs.length === 1 || prazo.gasto >= cfg.ms || alvo >= cfg.max) break;
       /* Fica a metade de cima, e quem estiver quase empatado com a melhor. */
       const corte = media(xs[0]) - .03;
