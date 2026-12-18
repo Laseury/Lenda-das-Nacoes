@@ -342,3 +342,37 @@
   #ar-tab .ar-mao .ar-kws em {display:none}
 }
 @media(prefers-reduced-motion:reduce){#ar-tab .ar-mao .ar-carta{transition:none}}
+
+/* Planejamento de combate e gestos */
+#ar-tab .ar-carta[data-uid] {touch-action:none;user-select:none;-webkit-touch-callout:none}
+#ar-tab .ar-carta img {-webkit-user-drag:none}
+#ar-tab.arrastando {cursor:grabbing;user-select:none}
+#ar-tab .ar-origem {opacity:.34}
+#ar-tab .ar-destino {outline:2px dashed #f1cf86;outline-offset:1px;border-radius:10px}
+#ar-tab .ar-destino.ar-sobre {outline:3px solid #83ffe3;box-shadow:inset 0 0 26px #54fcca55,0 0 12px #54fcca66}
+#ar-tab .ar-gramado:has(.ar-luta.ativa) .ar-fila:not(:has(.ar-carta)) .ar-vaga {display:none}
+#ar-tab .ar-gramado:has(.ar-luta.ativa) #ar-fila-eu.ar-destino:not(:has(.ar-carta)) {
+  width:85%;min-height:34px;justify-self:center;background:#102a32e8;z-index:4
+}
+#ar-tab .ar-gramado:has(.ar-luta.ativa) #ar-fila-eu.ar-destino:not(:has(.ar-carta))::after {content:"Seu banco";color:#ffe2a9;font-weight:bold}
+body .ar-carta.ar-arrastada,.ar-fio {position:fixed!important;pointer-events:none!important;z-index:500;filter:drop-shadow(0 4px 5px #0009)}
+body .ar-carta.ar-arrastada {margin:0;transform:translate(-50%,-100%) rotate(-5deg) scale(.85)!important;opacity:.83;animation:none;transition:none}
+.ar-arrastada *,.ar-fio * {pointer-events:none!important}
+.ar-fio {inset:0;width:100vw;height:100dvh;z-index:501}
+.ar-linha-golpe {display:flex;align-items:center;justify-content:center;gap:2px;height:26px;width:var(--tw);position:relative;z-index:2}
+.ar-linha-golpe b,.ar-projecao,#ar-tab .ar-prev.vive {border-radius:20px;background:#071719f5;color:#ffe0ac;font:bold 13px var(--f-num);padding:2px 6px;white-space:nowrap}
+.ar-linha-golpe b {color:#ffbcab;padding:2px 3px}
+.ar-seta {width:20px;height:26px;filter:drop-shadow(0 2px 2px #000)}
+.vindo .ofensiva,.indo .defensiva {transform:rotate(180deg)}
+#ar-tab .ar-prev.vive {top:2px;right:2px;color:#85ffc3;border:1px solid #489478}
+#ar-tab .ar-prev.morre {background:#810d22dd;color:#fff;border-radius:50%;padding:2px 5px;line-height:1.1}
+.ar-projecao {border:1px solid #ae9055}
+.ar-projecao b {color:white}
+.ar-col.marcada {border-radius:9px;outline:2px solid #72d3ff;background:#72d3ff20}
+#ar-tab .defensor-livre {outline:2px solid #72d3ff;cursor:grab}
+#ar-tab .defensor-invalido {opacity:.52;filter:grayscale(.75)}
+@media(max-width:760px),(max-height:600px) {
+  .ar-linha-golpe,.ar-seta {height:19px;gap:0}
+  .ar-linha-golpe b,#ar-tab .ar-prev.vive {font-size:10px;padding:1px 2px}
+  .ar-projecao {font-size:11px}
+}

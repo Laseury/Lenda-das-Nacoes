@@ -7,6 +7,22 @@ for (const [, nome] of ler('index.html').matchAll(/src="(js\/(?:comum\/artes|are
   vm.runInContext(ler(nome), contexto, {filename:nome});
 const { AR, AR_IA, AR_DECKS } = vm.runInContext('({AR, AR_IA, AR_DECKS})', contexto);
 const cfg = { ...AR_IA.NIVEIS.mestre, ms: Infinity, min: 3, max: 3, semente: 173 };
+{
+  const g = inicio('jp'), [p,r] = g.jog;
+  for (const lado of [p,p,r]) AR.invocar(lado,'a_jp_lavrador');
+  const [a,livre] = p.campo, [b] = r.campo;
+  assert.ok(AR.atacar(p,[a,livre]));
+  const antes = [AR.vida(a),AR.vida(b),r.capital,g.fase,g.vez];
+  const pv = AR.preverCombate(0,g.combate.pares.map(x=>({...x,b:x.a===a?b:null})));
+  assert.deepEqual([AR.vida(a),AR.vida(b),r.capital,g.fase,g.vez],antes);
+  assert.ok(!g.combate.pares[0].b);
+  assert.ok(AR.bloquear(r,{[a.uid]:b}));
+  AR.passar(p);
+  AR.passar(r);
+  assert.ok(!g.combate);
+  assert.equal(pv.restante,r.capital);
+  for (const u of [a,b,livre]) assert.equal(pv.vidas.get(u.uid),AR.vida(u));
+}
 function inicio(id, rodada = 5) {
   const g = AR.iniciar(id,'br',{nomes:['A','B'],ia:[true,true],semente:71});
   g.vez = g.estandarte = 0;

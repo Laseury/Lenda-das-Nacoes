@@ -115,7 +115,7 @@ const AR_MESA = (() => {
     const texto = textoCarta(d);
     const ev = u && d.tipo === 'unidade' && G() ? (AR.sofre(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo ruim" title="Inverno Rigoroso">❄️−1⚔</span>' : AR.bencao(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo bom" title="Inverno Rigoroso: bênção de Pangeia">❄️+1❤</span>' : AR.mundo() === 'ventos' && AR.emAtaque(u) ? `<span class="ar-evento-selo bom">🌪️+${AR.bencao(G().jog[u.dono], 'ventos') ? 2 : 1}⚔</span>` : '') : '';
     const est = u ? [u.romanizada ? 'romanizada' : '', u.infectado ? 'infectado' : '', G() && G().pilha.some(it => it.alvo === u && it.p !== u.dono) ? 'mirado' : '', AR.dorme(u) ? 'dorme' : '', u.atordoado ? 'atordoado' : '', AR.congelada(u) ? 'congelada' : '', AR.temKw(u, 'barreira') ? 'com-barreira' : ''].join(' ') : '';
-    const selo = prev ? `<span class="ar-prev ${prev}">${prev === 'morre' ? '💀' : '✔'}</span>` : '';
+    const selo = prev ? `<span class="ar-prev ${prev}" title="Vida prevista após os golpes">${prev === 'morre' ? '☠' : '♥ '+E.previsao.vidas.get(c.uid)}</span>` : '';
     return `<div class="ar-carta tam-${tam} n-${d.nacao} k-${d.tipo} ${d.evolui && d.nacao === 'JP' ? 'evolucao-jp' : ''} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
       ${custo}${u && d.id === "a_ma_caravana" ? `<span class="ar-estrelas">🐪 ${u.etapas || 0}/3</span>` : ""}
       <div class="ar-arte ${foto ? 'com-foto' : ''}">${foto}<span class="ar-icone" aria-hidden="true">${d.icone}</span><span class="ar-tipo">${tipo}</span></div>
@@ -224,41 +224,24 @@ const AR_MESA = (() => {
   }
 
   /* ───────── previsão de combate ───────── */
-  function danoEm(alvo, n) { if (AR.temKw(alvo, 'barreira')) return 0; return AR.temKw(alvo, 'robusto') ? Math.max(0, n - 1) : n; }
-  function preverPar(a, b, atkA = AR.atk(a)) {
-    if (!b) return { capital: atkA };
-    const vA = AR.vida(a), vB = AR.vida(b), atkB = AR.atk(b);
-    const rA = AR.golpeiaAntes(a, true), rB = AR.golpeiaAntes(b, false);
-    let dB = danoEm(b, atkA), dA = danoEm(a, atkB);
-    if (rA && !rB && dB >= vB) dA = 0;
-    if (rB && !rA && dA >= vA) dB = 0;
-    const capital = AR.temKw(a, 'esmagar') && dB >= vB ? Math.max(0, atkA - vB) : 0;
-    return { aMorre: dA >= vA, bMorre: dB >= vB, capital };
-  }
-  function previsaoCombate() {
+  function projetar() {
     const g = G();
-    if (!g.combate) return null;
-    const res = new Map();
-    let capital = 0;
-    for (const x of g.combate.pares) {
-      const b = x.b || (E.bloqueio && E.bloqueio.mapa[x.a.uid]) || null;
-      if (!b && x.bloqueado) continue;
-      const r = preverPar(x.a, b);
-      capital += r.capital;
-      res.set(x.a.uid, r.aMorre ? 'morre' : 'vive');
-      if (b) res.set(b.uid, r.bMorre ? 'morre' : 'vive');
+    if (g.combate) {
+      const pares = g.combate.pares.map(x => ({...x, b:x.b || E.bloqueio?.mapa[x.a.uid] || null}));
+      return AR.preverCombate(g.combate.atacante,pares);
     }
-    return { res, capital, alvo: g.jog[1 - g.combate.atacante] };
+    if (!E.ataque) return null;
+    return AR.preverCombate(EU, eu().campo.filter(a=>E.ataque.sel.has(a.uid))
+      .map(a=>({a,b:E.ataque.desafios[a.uid]})));
   }
-  const ginga = (u, n) => AR.atk(u) + (AR.temKw(u, 'ginga') && n >= AR.GINGA_MIN ? 1 : 0);
   /* Quem pode perder agora: compara o dano previsto com a Capital. Ajuda visual, não é regra (efeitos e Segredos podem mudar o resultado). */
   function ameaca() {
     const g = G();
     if (!g || g.vencedor !== null || E.assistindo) return null;
     const me = eu(), ri = cpu();
     if (g.combate) {
-      const pv = previsaoCombate();
-      if (!pv || !pv.capital) return null;
+      const pv = E.previsao;
+      if (!pv || pv.capital <= 0) return null;
       const livres = g.combate.pares.filter(x => !x.b && !x.bloqueado && !(E.bloqueio && E.bloqueio.mapa[x.a.uid])).map(x => x.a.uid);
       if (pv.alvo === me && pv.capital >= me.capital) return { tipo: 'fatal', n: pv.capital, cap: me.capital, falta: pv.capital - me.capital + 1, livres };
       if (pv.alvo === ri && pv.capital >= ri.capital) return { tipo: 'vitoria', n: pv.capital, cap: ri.capital, livres };
@@ -266,9 +249,8 @@ const AR_MESA = (() => {
       return null;
     }
     if (E.ataque) {
-      const sel = me.campo.filter(u => E.ataque.sel.has(u.uid));
-      const total = sel.reduce((s, u) => s + ginga(u, sel.length), 0);
-      if (total && total >= ri.capital) return { tipo: 'vitoria', n: total, cap: ri.capital, sel: true, livres: [] };
+      const total = E.previsao.capital;
+      if (total >= ri.capital) return { tipo: 'vitoria', n: total, cap: ri.capital, sel: true, livres: [] };
       return null;
     }
     if (g.estandarte !== EU && !g.atacou) {
@@ -396,12 +378,14 @@ const AR_MESA = (() => {
   /* Defesa: põe a unidade na frente de um atacante (o escolhido, ou o primeiro que ela pode bloquear). */
   function colocarBloqueio(u) {
     const g = G(), B = E.bloqueio;
-    const livre = x => !x.b && !B.mapa[x.a.uid] && AR.podeBloquear(u, x.a);
+    const livre = x => !x.b && !x.bloqueado && !B.mapa[x.a.uid] && AR.podeBloquear(u, x.a);
     let x = B.slot ? g.combate.pares.find(y => y.a.uid === B.slot) : null;
     if (x && !AR.podeBloquear(u, x.a)) { toast(AR.temKw(x.a, 'elusivo') ? `${x.a.d.nome} é Elusivo: só Elusivos ou Vigias bloqueiam.` : `${u.d.nome} não pode bloquear.`); return; }
-    if (x && (x.b || B.mapa[x.a.uid])) x = null;
+    if (x && (x.b || x.bloqueado)) { toast('Esse bloqueio já está definido.'); return; }
     x = x || g.combate.pares.find(livre);
     if (!x) { toast(u.atordoado ? `${u.d.nome} está Atordoado.` : AR.congelada(u) ? `${u.d.nome} está Congelada.` : AR.temKw(u, 'imprudente') ? `${u.d.nome} é Imprudente: não bloqueia.` : 'Não há atacante livre que esta unidade possa bloquear (Elusivos só param com Elusivo ou Vigia).'); return; }
+    const anterior = Object.keys(B.mapa).find(k=>B.mapa[k]===u);
+    if (anterior) delete B.mapa[anterior];
     B.mapa[x.a.uid] = u;
     B.slot = null;
   }
@@ -435,17 +419,21 @@ const AR_MESA = (() => {
     const g = G();
     if (E.bloqueio) {
       const par = g.combate.pares.find(x => x.a === u);
-      if (par) E.bloqueio.slot = E.bloqueio.slot === u.uid ? null : u.uid;
+      if (par) {
+        if (par.b || par.bloqueado) toast('Este bloqueio está fixo.');
+        else E.bloqueio.slot = E.bloqueio.slot === u.uid ? null : u.uid;
+      }
       else if (u.dono === EU) {
         const k = Object.keys(E.bloqueio.mapa).find(k => E.bloqueio.mapa[k] === u);
-        if (k) delete E.bloqueio.mapa[k]; else colocarBloqueio(u);
+        if (k && (!E.bloqueio.slot || +k===E.bloqueio.slot)) {delete E.bloqueio.mapa[k]; E.bloqueio.slot=null;}
+        else if (!g.combate.pares.some(x=>x.b===u)) colocarBloqueio(u);
       }
       render();
       return;
     }
     if (E.ataque) {
       if (u.dono === EU) alternarAtacante(u);
-      else if (E.ataque.ultimo) {
+      else if (E.ataque.ultimo && !u.atordoado && cpu().campo.includes(u)) {
         for (const k of Object.keys(E.ataque.desafios)) if (E.ataque.desafios[k] === u) delete E.ataque.desafios[k];
         E.ataque.desafios[E.ataque.ultimo] = u;
         E.ataque.ultimo = null;
@@ -505,23 +493,21 @@ const AR_MESA = (() => {
       return { txt: `🎯 ${esc(m.dica)}`, extra };
     }
     if (g.fase === 'bloqueio') {
-      const pv = previsaoCombate();
-      return { txt: `🛡 <b>Defenda!</b> Toque nas suas unidades para pô-las na frente dos atacantes. Depois, <b>OK</b>.${pv ? ` <b class="ar-prev-cap">Previsão: −${pv.capital} na sua Capital.</b>` : ''}` };
+      const ativo=E.bloqueio?.slot;
+      return {txt:ativo ? 'Escolha um <b>defensor azul</b> para o ataque marcado.' :
+        'Arraste um defensor ao ataque ou escolha um <b>alvo</b> e depois o defensor.',
+        extra:Object.keys(E.bloqueio?.mapa || {}).length ? '<button class="btn pequeno" data-ar="limpar-defesa">Limpar defesa</button>' : ''};
     }
     if (E.ataque) {
-      const sel = p.campo.filter(u => E.ataque.sel.has(u.uid));
-      const total = sel.reduce((s, u) => s + ginga(u, sel.length), 0);
-      return { txt: E.ataque.ultimo ? '🎯 <b>Desafio:</b> toque no inimigo que será obrigado a bloquear esta unidade (ou siga).' : `⚔ Toque nas unidades que atacam. Até <b>${total}</b> de dano se ninguém bloquear. Depois, <b>OK</b>.`,
-        extra: '<button class="btn pequeno" data-ar="todos">Todas</button><button class="btn pequeno" data-ar="cancelar">Cancelar</button>' };
+      return {txt:E.ataque.ultimo ? '🎯 Escolha um rival para <b>Desafio</b> ou confirme o ataque.' : 'Ajuste os atacantes e confirme em <b>Atacar</b>.',
+        extra:'<button class="btn pequeno" data-ar="todos">Todas</button><button class="btn pequeno" data-ar="cancelar">Cancelar</button>'};
     }
     if (g.fase === 'janela') {
-      const pv = previsaoCombate();
-      const tem = p.mao.some(c => AR.podeJogar(p, c));
-      return { txt: `⚡ <b>Combate.</b> ${tem ? 'Use uma Tática Rápida (brilhando na mão) ou' : 'Toque em OK para'} ir aos golpes.${pv ? ` Previsão: <b>−${pv.capital}</b> na Capital ${pv.alvo.i === EU ? 'sua' : 'da CPU'}.` : ''}` };
+      return {txt:p.mao.some(c=>AR.podeJogar(p,c)) ? 'Use uma <b>Tática Rápida</b> ou passe.' : 'Passe para resolver os golpes.'};
     }
     const fus = (AR.podeFundir(p) ? `<button class="btn pequeno ar-btn-fusao" data-ar="fundir">⚗️ Fundir (💎${AR.FUSAO_CUSTO})</button>` : '') + (AR.podeOfertar(p) ? '<button class="btn pequeno ar-btn-oferta" data-ar="oferenda" title="Descarte 1 carta da mão e recupere Influência igual ao custo dela, até o teto da rodada. 1 por rodada.">🔥 Oferenda</button>' : '');
     if (g.passes) return { txt: 'A CPU passou. Se você passar também, a rodada acaba.', extra: fus };
-    if (g.estandarte === EU && !g.atacou) return { txt: 'Sua vez. Jogue uma carta ou <b>toque nas suas unidades</b> para atacar (o Estandarte 🚩 é seu).', extra: fus };
+    if (g.estandarte === EU && !g.atacou) return { txt: 'Sua vez. Arraste uma carta ao campo ou uma unidade ao centro para atacar.', extra: fus };
     if (AR.podeAtacar(p)) return { txt: `Sua vez. <b>${esc(AR.campeao(p).d.nome)} pode investir sozinho</b>${AR.custoInvestida(p) ? ` (💎${AR.custoInvestida(p)})` : ' de graça'}: toque nele.`, extra: fus };
     return { txt: g.estandarte === EU ? 'Sua vez. Você já atacou nesta rodada.' : 'Sua vez. A CPU tem o Estandarte 🚩: prepare a defesa.', extra: fus };
   }
@@ -536,6 +522,7 @@ const AR_MESA = (() => {
       const des = E.ataque.desafios;
       return acao(() => AR.atacar(p, sel, des));
     }
+    if (k === 'limpar-defesa' && E.bloqueio) { E.bloqueio={mapa:{},slot:null}; render(); return; }
     if (k === 'bloquear') { const mapa = E.bloqueio ? E.bloqueio.mapa : {}; return acao(() => AR.bloquear(p, mapa)); }
     if (k === 'direto') {
       const c = E.modo.c;
@@ -670,7 +657,8 @@ const AR_MESA = (() => {
       if (alvos.has(u.uid)) cls.push('alvo');
       if (g.pilha.some(it => it.alvo === u)) cls.push('alvo-pilha');
       if (podeAgir() && u.dono === EU && !E.modo) {
-        if (E.bloqueio && g.combate.pares.some(x => !x.b && !E.bloqueio.mapa[x.a.uid] && AR.podeBloquear(u, x.a))) cls.push('pode');
+        if (E.bloqueio && g.combate.pares.some(x => !x.b && !x.bloqueado && (E.bloqueio.slot ? E.bloqueio.slot===x.a.uid : !E.bloqueio.mapa[x.a.uid]) && AR.podeBloquear(u,x.a))) cls.push('pode','defensor-livre');
+        else if (E.bloqueio?.slot) cls.push('defensor-invalido');
         else if (!E.bloqueio && g.fase === 'acao' && AR.podeAtacar(eu()) && AR.podeSerAtacante(u)) cls.push('pode');
       }
       if (E.ataque && E.ataque.ultimo && u.dono !== EU) cls.push('desafiavel');
@@ -683,31 +671,31 @@ const AR_MESA = (() => {
     const g = G();
     const alvos = alvosDoModo();
     const d = dica();
-    const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
-    let colunas = [];
-    if (g.combate) {
-      const pv = previsaoCombate();
-      const souDef = g.combate.atacante !== EU && E.bloqueio && podeAgir();
-      colunas = g.combate.pares.map(x => {
-        const b = x.b || (E.bloqueio && E.bloqueio.mapa[x.a.uid]) || null;
-        const cima = x.a.dono === EU ? b : x.a, baixo = x.a.dono === EU ? x.a : b;
-        const card = u => htmlCarta(u, { classes: [alvos.has(u.uid) ? 'alvo' : '', u === x.a ? 'atacante' : 'bloqueador', souDef && E.bloqueio.slot === u.uid ? 'escolhido' : ''].join(' '), prev: pv && pv.res.get(u.uid) });
-        const r = pv ? preverPar(x.a, b) : null;
-        const vazio = souDef && !b
-          ? `<button class="ar-slot ${E.bloqueio.slot === x.a.uid ? 'escolhido' : ''}" data-slot="${x.a.uid}">🛡<span>Bloquear</span></button>`
-          : `<div class="ar-vaga-luta">${x.bloqueado ? 'bloqueado' : '🏰'}</div>`;
-        return { cima: cima ? card(cima) : vazio, baixo: baixo ? card(baixo) : vazio, meio: `${x.desafio ? '🎯' : '⚔'}${r && r.capital ? `<small>−${r.capital}🏰</small>` : ''}` };
-      });
-    } else if (E.ataque) {
-      const sel = eu().campo.filter(u => E.ataque.sel.has(u.uid));
-      colunas = sel.map(u => {
-        const alvo = E.ataque.desafios[u.uid];
-        return { cima: alvo ? htmlCarta(alvo, { classes: 'desafiado' }) : `<div class="ar-vaga-luta">${E.ataque.ultimo === u.uid ? '🎯?' : '🏰'}</div>`,
-          baixo: htmlCarta(u, { classes: 'atacando' }), meio: `${alvo ? '🎯' : '⚔'}<small>${ginga(u, sel.length)}</small>` };
-      });
-    }
-    const cols = colunas.length ? colunas.map(c => `<div class="ar-col">${c.cima}<span class="ar-col-meio">${c.meio}</span>${c.baixo}</div>`).join('')
-      : '<span class="ar-luta-vazia">⚔ Zona de combate</span>';
+    const pv = E.previsao;
+    const pares = g.combate?.pares || (E.ataque ? eu().campo.filter(a=>E.ataque.sel.has(a.uid))
+      .map(a=>({a,b:E.ataque.desafios[a.uid],desafio:!!E.ataque.desafios[a.uid]})) : []);
+    const souDef = !!E.bloqueio && podeAgir();
+    const cols = pares.length ? pares.map(x=>{
+      const a=x.a, b=x.b || E.bloqueio?.mapa[a.uid], r=pv.resultado.get(a.uid);
+      const meu=a.dono===EU, marca=!!(souDef && E.bloqueio.slot===a.uid);
+      const card=(u,tipo)=>htmlCarta(u,{classes:tipo+(alvos.has(u.uid)?' alvo':'')+(marca && u===a?' escolhido':''),
+        prev:pv.vidas.get(u.uid)>0?'vive':'morre'});
+      const ataque=card(a,g.combate?'atacante':'atacando');
+      const defesa=b ? card(b,x.desafio?'bloqueador desafiado':'bloqueador') : souDef && !x.bloqueado
+        ? `<button class="ar-slot ${marca?'escolhido':''}" data-slot="${a.uid}">🛡<span>${marca?'Escolha':'Bloquear'}</span></button>`
+        : `<div class="ar-vaga-luta">${x.bloqueado?'Bloqueado':E.ataque?.ultimo===a.uid?'🎯':'🏰'}</div>`;
+      const info=x.desafio?'Desafio':x.bloqueado&&!b?'Bloqueado':b?'Bloqueio':'Ataque';
+      const seta=(classe,cor)=>`<svg class="ar-seta ${classe}" viewBox="0 0 32 40" aria-hidden="true"><path fill="${cor}" d="M2 38Q21 30 15 14L7 17L15 1L31 12L22 13Q27 32 2 38Z"/></svg>`;
+      return `<div class="ar-col ${meu?'indo':'vindo'} ${marca?'marcada':''}" data-par="${a.uid}">
+        ${meu?defesa:ataque}
+        <div class="ar-linha-golpe" title="${info} · Ataque ${r.ataque} · Dano à Capital ${r.capital}">
+          ${seta('ofensiva','#ff8167')}
+          <b>${x.desafio?'🎯 ':''}${r.capital?'−'+r.capital+' 🏰':b?'🛡':'0'}</b>
+          ${b?seta('defensiva','#72d3ff'):''}
+        </div>${meu?ataque:defesa}</div>`;
+    }).join('') : '<span class="ar-luta-vazia">⚔ Zona de combate</span>';
+    const resumo = pv && pares.length ? `<span class="ar-projecao" title="Somente golpes visíveis. Segredos, táticas e outros efeitos podem mudar o resultado.">Previsão · ${pv.alvo.i===EU?'Sua Capital':'Capital rival'} <b>${pv.alvo.capital} → ${pv.restante}</b></span>` : '';
+    const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${resumo}${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
     const pilha = g.pilha.length ? `<div class="ar-pilha-zona"><span class="ar-pilha-rot">Pilha</span>${g.pilha.map((it, k) => {
       const d = it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
       return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}</small></span></div>`;
@@ -783,7 +771,76 @@ const AR_MESA = (() => {
         <input type="range" class="ar-replay-pos" data-rp="pos" min="0" max="${N - 1}" value="${R.k}" aria-label="Posição no replay">
         <button class="btn pequeno" data-rp="vel" title="Velocidade">${R.vel}x</button><button class="btn pequeno ${R.ver ? 'primario' : ''}" data-rp="ver" title="Mostrar a mão do rival">👁 Mão rival</button><button class="btn pequeno" data-rp="sair">✕ Sair do replay</button></span>` };
   }
+  const cancelarArraste = arInstalarArraste($('#ar-tab'), prepararArraste, esconderZoom);
+  function prepararArraste(el) {
+    if (!E.partida || E.assistindo || !podeAgir() || el.closest('[data-bencao]')) return;
+    const p=eu(), g=G(), id=+el.dataset.uid, locais=[];
+    const por=(zona,soltar,aceita)=>{
+      if (zona) locais.push({zona,aceita,soltar:()=>{
+        if (G()===g && el.isConnected && podeAgir()) soltar();
+      }});
+    };
+    const vazio = ponto => !ponto.closest('.ar-carta,button,.ar-pilha-item');
+    const c=p.mao.find(c=>c.uid===id);
+    if (c) {
+      if (E.modo?.tipo==='oferenda' || !AR.podeJogar(p,c)) return;
+      const jogar=alvo=>{
+        limparModo();
+        clicarMao(c);
+        if (E.modo?.c!==c || E.modo.tipo==='sacrificio') return;
+        if (alvo && alvosDoModo().has(alvo.uid)) clicarUnidade(alvo);
+        else if (!alvo && E.modo.tipo==='evolucao') clicarBotao('direto');
+      };
+      const alvos=c.d.evolui ? (AR.podeEvoluir(p,c)?AR.basesEvolucao(p,c):[])
+        : c.d.alvo ? AR.alvos(p,c.d.alvo) : c.d.tipo==='equipamento' ? [AR.campeao(p)] : [];
+      for (const alvo of alvos) if (alvo) por(elUid(alvo.uid),()=>jogar(alvo));
+      if (!c.d.evolui || AR.podeDireto(p,c)) {
+        if (c.d.tipo==='unidade') por($('#ar-fila-eu'),()=>jogar(),vazio);
+        if (['continua','segredo'].includes(c.d.tipo)) por($('#ar-reliq-0'),()=>jogar());
+        por($('#ar-luta'),()=>jogar(),vazio);
+      }
+      return {locais,cor:'#66efbe'};
+    }
+    const u=p.campo.find(u=>u.uid===id), banco=$('#ar-fila-eu');
+    if (!u || E.modo) return;
+    const B=E.bloqueio;
+    if (B && g.combate) {
+      if (g.combate.pares.some(x=>x.b===u)) return;
+      for (const x of g.combate.pares) {
+        if (x.b || x.bloqueado || !AR.podeBloquear(u,x.a) || B.mapa[x.a.uid]===u) continue;
+        por($('.ar-col[data-par="'+x.a.uid+'"]'),()=>{
+          B.slot=x.a.uid;
+          colocarBloqueio(u);
+          render();
+        });
+      }
+      const k=Object.keys(B.mapa).find(k=>B.mapa[k]===u);
+      if (k) por(banco,()=>{delete B.mapa[k]; B.slot=null; render();});
+      return {locais,cor:'#72d3ff'};
+    }
+    if (g.fase!=='acao' || !AR.podeAtacar(p) || !AR.podeSerAtacante(u)) return;
+    const escolhido=E.ataque?.sel.has(id);
+    if (!escolhido && (E.ataque?.sel.size || 0)>=AR.limiteAtaque(p)) return;
+    const atacar=alvo=>{
+      E.ataque ||= {sel:new Set(),desafios:{},ultimo:null};
+      if (!escolhido) alternarAtacante(u);
+      if (alvo && E.ataque?.sel.has(id)) {
+        E.ataque.ultimo=id;
+        clicarUnidade(alvo);
+      } else render();
+    };
+    if (AR.temKw(u,'desafio')) for (const alvo of cpu().campo)
+      if (!alvo.atordoado) por(elUid(alvo.uid),()=>atacar(alvo));
+    if (escolhido) por(banco,()=>{alternarAtacante(u); render();});
+    else {
+      por($('#ar-luta'),()=>atacar());
+      por($('#ar-capital-1'),()=>atacar());
+    }
+    return {locais,cor:'#ff8167'};
+  }
+
   function render() {
+    cancelarArraste();
     const g = G();
     if (!g) return;
     gravar(g);
@@ -801,6 +858,7 @@ const AR_MESA = (() => {
     $('#ar-capital-0').innerHTML = capital(eu());
     $('#ar-capital-1').classList.toggle('perigo', cpu().capital <= 6);
     $('#ar-capital-0').classList.toggle('perigo', eu().capital <= 6);
+    E.previsao = projetar();
     E.ameaca = ameaca();
     $('#ar-capital-0').classList.toggle('fatal', !!E.ameaca && E.ameaca.tipo === 'fatal');
     $('#ar-capital-1').classList.toggle('fatal-rival', !!E.ameaca && E.ameaca.tipo === 'vitoria');
@@ -1950,6 +2008,7 @@ const AR_MESA = (() => {
       if (u) clicarUnidade(u);
     });
     document.addEventListener('mouseover', e => {
+      if ($('#ar-tab').classList.contains('arrastando')) return;
       if (document.body.dataset.tela !== 'arena' || !temMouse()) return;
       const el = e.target.closest('#ar-tab [data-vista], #ar-tab [data-uid], #ar-tab [data-lider], #ar-tab [data-saga], #ar-tab [data-seg], #ar-tab [data-cont], #ar-tab [data-pilha], #ar-tab [data-mundo], #ar-tab [data-heroi], #ar-tab #ar-roda, #ar-gaveta [data-hist], #ar-ajuda [data-id], #ar-decks [data-id], #ar-decks [data-heroi], #ar-decks [data-saga-id]');
       if (el) mostrarZoom(el); else esconderZoom();

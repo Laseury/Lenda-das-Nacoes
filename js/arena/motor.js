@@ -576,13 +576,22 @@ const AR = (() => {
   };
   api.noCampo = u => !!u && (G.jog[u.dono].campo.includes(u) || G.jog[u.dono].peste === u);
   /* Dano em unidade: Barreira anula, Robusto tira 1. Devolve o dano causado. */
-  api.dano = (u, n, fonte = null) => {
-    if (!u || !api.noCampo(u) || n <= 0) return 0;
-    if (api.temKw(u, 'barreira')) { u.barreiraGasta = true; log(`A Barreira de ${u.d.nome} anula o dano.`); fx('barreira', { u }); evento('barreira', { u, p: G.jog[u.dono] }); return 0; }
+  function danoAjustado(u,n,fonte) {
     if (G.ano === 'serpente' && fonte && fonte.d && fonte.dono !== u.dono && api.chines(fonte)) n += 1;
     if ((u.gelo || 0) > 0 && api.temLei(api.oponente(G.jog[u.dono]), 'geada')) n += 1;
     if (api.temKw(u, 'procurado') && G.jog.some(q => q.i !== u.dono && api.temLei(q, 'diligencia'))) n += 1;
     if (api.temKw(u, 'robusto')) n = Math.max(0, n - 1);
+    return n;
+  }
+  function golpeCapital(p,n,fonte) {
+    if (fonte) n -= p.continuas.reduce((x, k) => x + (k.d.escudoCapital ? k.d.escudoCapital(p) : 0), 0);
+    if (fonte && G.ano === 'cao' && daRoda(p)) n -= 1;
+    return n;
+  }
+  api.dano = (u, n, fonte = null) => {
+    if (!u || !api.noCampo(u) || n <= 0) return 0;
+    if (api.temKw(u, 'barreira')) { u.barreiraGasta = true; log(`A Barreira de ${u.d.nome} anula o dano.`); fx('barreira', { u }); evento('barreira', { u, p: G.jog[u.dono] }); return 0; }
+    n = danoAjustado(u,n,fonte);
     if (!n) return 0;
     u.dano += n;
     log(`${u.d.nome} (${G.jog[u.dono].nome}) sofre ${n} de dano${fonte?.d?.nome ? ' de ' + fonte.d.nome : ''}. Vida restante: ${Math.max(0,api.vida(u))}.`, 'dano');
@@ -594,8 +603,7 @@ const AR = (() => {
     if (n <= 0 || G.vencedor !== null) return;
     const n0 = n;
     if (fonte && G.combate && G.combate.nevoa === p.i) { log(`A Névoa protege a Capital de ${p.nome}.`); fx('protege', { p, evitado: n0, tudo: true }); return; }
-    if (fonte) n -= p.continuas.reduce((x, k) => x + (k.d.escudoCapital ? k.d.escudoCapital(p) : 0), 0);
-    if (fonte && G.ano === 'cao' && daRoda(p)) n -= 1;
+    n = golpeCapital(p,n,fonte);
     if (n < n0) fx('protege', { p, evitado: Math.min(n0, n0 - n), tudo: n <= 0 });
     if (n <= 0) { log(`O escudo de ${p.nome} apara o golpe na Capital.`); return; }
     p.capital -= n;
@@ -1189,32 +1197,68 @@ const AR = (() => {
     G.passes = 0;
   }
   function crescerFuria(u) { const n = api.bencao(G.jog[u.dono], 'lua') ? 2 : 1; u.permAtk += n; u.permVida += n; log(`Fúria: ${u.d.nome} cresce +${n}/+${n}.`); fx('buff', { u, a: n, v: n }); }
+  // A previsão e o combate usam a mesma ordem de golpes, inclusive para Golpe Rápido.
+  function trocarGolpes(x,def,ferir,capital,vida) {
+    const a = x.a, b = x.b;
+    if (!api.noCampo(a) || a.atordoado) return;
+    if (!b) {
+      if (x.bloqueado) return;
+      capital(def, api.atk(a), a);
+      return;
+    }
+    if (!api.noCampo(b)) return;
+    const aRap = api.golpeiaAntes(a, true), bRap = api.golpeiaAntes(b, false);
+    const golpeA = () => {
+      const vidaB = vida(b), atkA = api.atk(a);
+      ferir(b, atkA, a);
+      if (api.temKw(a, 'esmagar') && atkA > vidaB) capital(def, atkA - vidaB, a);
+    };
+    const golpeB = () => ferir(a, api.atk(b), b);
+    if (aRap && !bRap) { golpeA(); if (vida(b) > 0) golpeB(); }
+    else if (bRap && !aRap) { golpeB(); if (vida(a) > 0) golpeA(); }
+    else { const atkB = api.atk(b); golpeA(); ferir(a, atkB, b); }
+  }
+  // Projeta apenas os golpes públicos. Nenhum evento, segredo ou escolha é executado.
+  api.preverCombate = (atacante, pares) => {
+    const original = G, def = G.jog[1-atacante], vidas = new Map(), resultado = new Map();
+    const vida = u => vidas.get(u.uid);
+    let restante = def.capital;
+    G = {...original,combate:{...original.combate,atacante,pares}};
+    try {
+      const ginga = !original.combate && pares.length >= GINGA_MIN;
+      for (const {a,b} of pares) {
+        vidas.set(a.uid,api.vida(a)+(ginga && api.temKw(a,'ginga') ? 1 : 0));
+        if (b) vidas.set(b.uid,api.vida(b));
+      }
+      for (const x of pares) {
+        const {a,b} = x;
+        const r = {ataque:api.atk(a),capital:0};
+        const ferir = (u,n,fonte) => {
+          if (n<=0 || api.temKw(u,'barreira')) return;
+          const dano = danoAjustado(u,n,fonte);
+          vidas.set(u.uid,Math.max(0,vida(u)-dano));
+          if (fonte.dono===def.i && api.temKw(fonte,'drenar') && restante>0)
+            restante=Math.min(CAPITAL,restante+dano);
+        };
+        trocarGolpes(x,def,ferir,(p,n,fonte)=>{
+          if (G.combate.nevoa===p.i) return;
+          r.capital=Math.max(0,golpeCapital(p,n,fonte));
+          restante-=r.capital;
+        },vida);
+        r.aMorre=vida(a)<=0;
+        r.bMorre=!!b && vida(b)<=0;
+        resultado.set(a.uid,r);
+      }
+      return {vidas,resultado,restante:Math.max(0,restante),capital:def.capital-restante,alvo:def};
+    } finally { G=original; }
+  };
   function resolverCombate() {
     const C = G.combate;
     const atac = G.jog[C.atacante], def = api.oponente(atac);
     const capAntes = def.capital;
     for (const x of C.pares) { x.atkA = api.atk(x.a); x.atkB = x.b ? api.atk(x.b) : 0; }
     fx('golpes', { pares: C.pares.slice() });
-    for (const x of C.pares) {
-      const a = x.a, b = x.b;
-      if (!api.noCampo(a) || a.atordoado) continue;
-      if (!b) {
-        if (x.bloqueado) continue;
-        api.danoCapital(def, api.atk(a), a);
-        continue;
-      }
-      if (!api.noCampo(b)) continue;
-      const aRap = api.golpeiaAntes(a, true), bRap = api.golpeiaAntes(b, false);
-      const golpeA = () => {
-        const vidaB = api.vida(b), atkA = api.atk(a);
-        api.dano(b, atkA, a);
-        if (api.temKw(a, 'esmagar') && atkA > vidaB) api.danoCapital(def, atkA - vidaB, a);
-      };
-      const golpeB = () => api.dano(a, api.atk(b), b);
-      if (aRap && !bRap) { golpeA(); if (api.vida(b) > 0) golpeB(); }
-      else if (bRap && !aRap) { golpeB(); if (api.vida(a) > 0) golpeA(); }
-      else { const atkB = api.atk(b); golpeA(); api.dano(a, atkB, b); }
-    }
+    for (const x of C.pares) trocarGolpes(x,def,api.dano,api.danoCapital,api.vida);
     /* Resumo do combate para Sagas e Feitos (antes de tirar os mortos). */
     const resumo = { atacante: atac, defensor: def, danoCapital: Math.max(0, capAntes - def.capital),
       pares: C.pares.map(x => ({ a: x.a, b: x.b, atkA: x.atkA, atkB: x.atkB, desafio: !!x.desafio,
