@@ -114,7 +114,7 @@ arUnidade({ id: 'a_br_boitata', nome: 'Boitatá, Serpente de Fogo', nacao: 'BR',
   texto: 'Grito de Guerra: cause 2 de dano a todos os inimigos.', grito: u => { for (const a of AR.inimigos(AR.dono(u))) AR.dano(a, 2, u); } });
 
 /* ═════════════════════ Táticas ═════════════════════ */
-arTatica({ id: 'a_br_acai', nome: 'Açaí na Tigela', nacao: 'BR', custo: 1, velocidade: 'rapida', icone: '🍇', arte: 'a_br_acai',
+arTatica({ id: 'a_br_acai', nome: 'Açaí na Tigela', nacao: 'BR', custo: 1, velocidade: 'instantanea', icone: '🍇', arte: 'a_br_acai',
   texto: 'Um aliado ganha +2/+2 nesta rodada.', alvo: { quem: 'aliado' }, efeito: AR_F.buff(2, 2) });
 arTatica({ id: 'a_br_jeitinho', nome: 'Jeitinho Brasileiro', nacao: 'BR', custo: 2, velocidade: 'rapida', icone: '😉', arte: 'a_br_jeitinho',
   texto: 'Atordoe um inimigo: ele sai do combate e não ataca nem bloqueia nesta rodada.', alvo: { quem: 'inimigo' }, efeito: (u, alvo) => AR.atordoar(alvo) });

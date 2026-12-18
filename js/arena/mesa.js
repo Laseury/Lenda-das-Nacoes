@@ -109,14 +109,14 @@ const AR_MESA = (() => {
     } else if (d.tipo === 'segredo') pe = '<div class="ar-pe ar-pe-tatica ar-pe-seg"><span>🔒 Segredo</span></div>';
     else if (d.tipo === 'equipamento') { const A = G() && G().jog.some(p => p.gaeAsc) ? d.asc : d; pe = `<div class="ar-pe ar-pe-tatica ar-pe-equip"><span>🔱 +${A.atk}/+${A.vida}</span></div>`; }
     else if (d.tipo === 'continua') pe = '<div class="ar-pe ar-pe-tatica ar-pe-cont"><span>🏛️ Contínua</span></div>';
-    else pe = `<div class="ar-pe ar-pe-tatica"><span>${d.velocidade === 'rapida' ? '⚡ Rápida' : '🐢 Lenta'}${d.palo ? ' · Palo' : ''}</span></div>`;
+    else pe = `<div class="ar-pe ar-pe-tatica"><span>${d.velocidade === 'instantanea' ? '✦ Instantânea' : d.velocidade === 'rapida' ? '⚡ Rápida' : '◷ Normal'}${d.palo ? ' · Palo' : ''}</span></div>`;
     const tipo = d.campeao ? 'Campeão' : d.heroi ? 'Herói' : d.assinatura ? 'Assinatura' : d.tipo === 'equipamento' ? 'Lança lendária' : d.tentaculo ? 'Tentáculo' : d.tipo === 'continua' ? 'Contínua' : d.tipo === 'segredo' ? 'Segredo' : d.palo ? 'Palo' : d.climax ? 'Clímax' : d.tipo === 'tatica' ? 'Tática' : d.ficha ? 'Ficha' : d.evolui ? 'Evolução' : d.doLider ? 'Líder' : (d.kw || []).includes('lenda') ? 'Lenda' : 'Unidade';
     const mostraTexto = tam !== 'campo';
     const texto = textoCarta(d);
     const ev = u?.revoltada ? '<span class="ar-evento-selo ruim" title="Banida ao morrer novamente">👻</span>' : u && d.tipo === 'unidade' && G() ? (AR.sofre(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo ruim" title="Inverno Rigoroso">❄️−1⚔</span>' : AR.bencao(G().jog[u.dono], 'inverno') ? '<span class="ar-evento-selo bom" title="Inverno Rigoroso: bênção de Pangeia">❄️+1❤</span>' : AR.vento(u) ? `<span class="ar-evento-selo bom">🌪️+${AR.vento(u)}⚔</span>` : '') : '';
     const est = u ? [u.romanizada ? 'romanizada' : '', u.infectado ? 'infectado' : '', G() && G().pilha.some(it => it.alvo === u && it.p !== u.dono) ? 'mirado' : '', AR.dorme(u) ? 'dorme' : '', u.atordoado ? 'atordoado' : '', AR.congelada(u) ? 'congelada' : '', AR.temKw(u, 'barreira') ? 'com-barreira' : ''].join(' ') : '';
     const selo = prev ? `<span class="ar-prev ${prev}" title="Vida prevista após os golpes">${prev === 'morre' ? '☠' : '♥ '+E.previsao.vidas.get(c.uid)}</span>` : '';
-    return `<div class="ar-carta tam-${tam} n-${d.nacao} k-${d.tipo} ${d.evolui && d.nacao === 'JP' ? 'evolucao-jp' : ''} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
+    return `<div class="ar-carta ${d.lendaria||d.kw?.includes('lenda')||d.heroi||d.evolui?'ar-prisma':''} tam-${tam} n-${d.nacao} k-${d.tipo} ${d.evolui && d.nacao === 'JP' ? 'evolucao-jp' : ''} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
       ${custo}${u && d.id === "a_ma_caravana" ? `<span class="ar-estrelas">🐪 ${u.etapas || 0}/3</span>` : ""}
       <div class="ar-arte ${foto ? 'com-foto' : ''}">${foto}<span class="ar-icone" aria-hidden="true">${d.icone}</span><span class="ar-tipo">${tipo}</span></div>
       <div class="ar-nome">${esc(d.nome)}</div>
@@ -330,8 +330,8 @@ const AR_MESA = (() => {
     if (!AR.podeJogar(p, c)) {
       const g = G();
       const n = AR.custo(p, c);
-      if (g.pilha.length && !(c.d.tipo === 'tatica' && c.d.velocidade === 'rapida')) toast('Com a Pilha aberta, só entram Táticas ⚡ Rápidas.');
-      else if (g.fase === 'janela' && !(c.d.tipo === 'tatica' && c.d.velocidade === 'rapida')) toast('No combate só entram Táticas ⚡ Rápidas.');
+      if (g.pilha.length && !AR.resposta(c.d)) toast('Com a Pilha aberta, só entram Táticas Rápidas e Instantâneas.');
+      else if (g.fase === 'janela' && !AR.resposta(c.d)) toast('No combate só entram Táticas Rápidas e Instantâneas.');
       else if (g.fase === 'bloqueio') toast('Primeiro escolha os bloqueios e toque em OK.');
       else if (c.id === 'a_eg_10' && g.rodada < 10) toast('A Barca Solar de Rá só pode ser usada a partir da rodada 10.');
       else if (c.d.evolui && !AR.podeDireto(p, c) && !AR.podeEvoluir(p, c)) toast(AR.basesEvolucao(p, c).length ? `Falta Influência: evoluir custa ${n}.` : `Sem a forma base em campo (desde a rodada anterior). Direto custa ${AR.custoDireto(c)}.`);
@@ -464,7 +464,7 @@ const AR_MESA = (() => {
     if (E.assistindo) return { rot: E.pausa ? '▶ Seguir' : '⏸ Pausar', k: 'pausa', cls: 'neutro' };
     if (!podeAgir()) return { rot: g.fase === 'bloqueio' ? 'Defesa…' : 'CPU…', dis: true, cls: 'espera' };
     if (E.modo) return { rot: 'Cancelar', k: 'cancelar', cls: 'neutro' };
-    if (g.pilha.length) return { rot: 'OK', k: 'passar', cls: 'defesa' };
+    if (g.pilha.length) return { rot: 'Resolver', k: 'passar', cls: 'defesa' };
     if (g.fase === 'bloqueio') return { rot: 'Bloquear', k: 'bloquear', cls: 'defesa' };
     if (E.ataque) return { rot: !AR.ataqueNormal(p) ? `Investir${AR.custoInvestida(p) ? ` 💎${AR.custoInvestida(p)}` : ''}` : 'Atacar', k: 'confirmar-ataque', cls: 'ataque' };
     if (g.fase === 'janela') return { rot: g.passes ? 'Golpes!' : 'Passar', k: 'passar', cls: 'ataque' };
@@ -487,7 +487,10 @@ const AR_MESA = (() => {
       const it = g.pilha[g.pilha.length - 1];
       const tem = p.mao.some(c => AR.podeJogar(p, c));
       const efeito = String((it.tipo === 'poder' ? it.P.texto : it.c.d.texto) || '').replace(/.$/, '');
-      return { txt: `⚡ <b>${it.p === EU ? 'Você' : 'A CPU'}</b> usou <b>${esc(it.tipo === 'poder' ? it.P.nome : it.c.d.nome)}</b>${it.alvo ? ` em <b>${esc(it.alvo.d.nome)}</b>` : ''}${efeito ? ` <i class="ar-dica-efeito">(${esc(efeito)})</i>` : ''}. ${tem ? 'Responda com uma Tática Rápida (brilhando na mão) ou toque em <b>OK</b> para deixar resolver.' : 'Toque em <b>OK</b> para resolver.'}` };
+      const contra=AR.podeAnular(p);
+      const aviso=contra ? '' : p.anulou===g.rodada ? 'Contramedida já usada.' : 'Contramedida exige 3 de mana, incluindo 1 de Reserva.';
+      return {txt:`<b>${esc(it.P?.nome || it.c.d.nome)}</b>${it.alvo?' → '+esc(it.alvo.d.nome):''} · ${esc(efeito)}. ${tem?'Jogue uma resposta ou resolva.':''} ${aviso}`,
+        extra:contra?'<button class="btn pequeno ar-contra" data-ar="anular" title="Anula o último efeito. Uma vez por rodada. Pode ser anulada.">↶ Anular · 💎3</button>':''};
     }
     const m = E.modo;
     if (m) {
@@ -506,7 +509,7 @@ const AR_MESA = (() => {
         extra:'<button class="btn pequeno" data-ar="todos">Todas</button><button class="btn pequeno" data-ar="cancelar">Cancelar</button>'};
     }
     if (g.fase === 'janela') {
-      return {txt:p.mao.some(c=>AR.podeJogar(p,c)) ? 'Use uma <b>Tática Rápida</b> ou passe.' : 'Passe para resolver os golpes.'};
+      return {txt:p.mao.some(c=>AR.podeJogar(p,c)) ? 'Use uma <b>Rápida ou Instantânea</b> ou passe.' : 'Passe para resolver os golpes.'};
     }
     const fus = (AR.podeFundir(p) ? `<button class="btn pequeno ar-btn-fusao" data-ar="fundir">⚗️ Fundir (💎${AR.FUSAO_CUSTO})</button>` : '') + (AR.podeOfertar(p) ? '<button class="btn pequeno ar-btn-oferta" data-ar="oferenda" title="Descarte 1 carta da mão e recupere Influência igual ao custo dela, até o teto da rodada. 1 por rodada.">🔥 Oferenda</button>' : '');
     if (g.passes) return { txt: 'A CPU passou. Se você passar também, a rodada acaba.', extra: fus };
@@ -635,7 +638,7 @@ const AR_MESA = (() => {
   }
   function capital(p) {
     const pct = Math.min(100,Math.max(0,100*p.capital/AR_AJUSTES.capital));
-    return `<span class="ar-cap-gema">${p.capital}</span><small>${E.assistindo ? esc(p.nome) : p.i === EU ? 'Sua Capital' : 'Capital CPU'}</small>
+    return `<span class="ar-cap-gema" data-estado="${pct<=25?'critico':pct<=60?'ferido':'inteiro'}">${p.capital}</span><small>${E.assistindo ? esc(p.nome) : p.i === EU ? 'Sua Capital' : 'Capital CPU'}</small>
       <span class="ar-vida-trilho" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
   }
   function mana(p) {
@@ -699,9 +702,9 @@ const AR_MESA = (() => {
     }).join('') : '<span class="ar-luta-vazia">⚔ Zona de combate</span>';
     const resumo = pv && pares.length ? `<span class="ar-projecao" title="Somente golpes visíveis. Segredos, táticas e outros efeitos podem mudar o resultado.">Previsão · ${pv.alvo.i===EU?'Sua Capital':'Capital rival'} <b>${pv.alvo.capital} → ${pv.restante}</b></span>` : '';
     const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${resumo}${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
-    const pilha = g.pilha.length ? `<div class="ar-pilha-zona"><span class="ar-pilha-rot">Pilha</span>${g.pilha.map((it, k) => {
-      const d = it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
-      return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}</small></span></div>`;
+    const pilha = g.pilha.length ? `<div class="ar-pilha-zona"><span class="ar-pilha-rot">Resolve do 1º em diante</span>${g.pilha.map((it, k) => {
+      const d = it.gae ? {nome:it.P.nome,icone:'🔱',arte:'a_ie_gaebulg_asc'} : it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
+      return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}</small></span></div>`;
     }).join('')}</div>` : '';
     return `${pilha}<div class="ar-luta-cols">${cols}</div>${dicaHtml}`;
   }
@@ -885,7 +888,7 @@ const AR_MESA = (() => {
     const quem = g.vencedor !== null ? null : g.pendente ? (g.pendente.tipo === 'troca' && (g.pendente.quem || []).length > 1 ? 'ambos' : g.pendente.p) : g.vez;
     $('#ar-tab').dataset.ciclo = g.ciclo ? (g.noite ? 'noite' : 'dia') : g.mundo && g.mundo.id === 'eclipse' ? 'noite' : '';
     $('#ar-tab').dataset.vez = quem == null ? '' : quem === 'ambos' ? 'ambos' : lugar(quem) === 0 && !E.assistindo ? 'eu' : 'cpu';
-    $('#ar-rodada-info').innerHTML = `${g.ciclo ? `<span class="ar-ciclo-chip ${g.noite ? 'noite' : 'dia'}" title="${g.noiteEterna ? 'Noite Eterna: não amanhece mais.' : 'Dia e Noite: vira a cada rodada. De Dia os Vampiros dormem; à Noite batem mais forte e drenam.'}">${g.noite ? (g.noiteEterna ? '🌕 Noite Eterna' : '🌙 Noite') : '☀️ Dia'}</span>` : ''}${g.mundo ? `<span class="ar-mundo-chip" data-mundo="1" title="${g.mundo.raridade} · ${esc(g.mundo.texto)}">${g.mundo.clima ? AR_CLIMAS[g.mundo.clima].icone : ''} ${g.mundo.icone} ${esc(g.mundo.nome)} <small>até R${g.mundoAte - 1}${g.mundoFixo ? ' 📌' : ''}</small></span>` : ''}Rodada <b>${g.rodada}</b> · ${{ acao: 'Ações', bloqueio: 'Defesa', janela: 'Combate' }[g.fase] || ''} · ${E.assistindo ? `<b class="ar-vez ${g.vez === EU ? '' : 'cpu'}">Vez: ${g.jog[g.vez].nome}</b>` : g.vez === EU ? '<b class="ar-vez">Sua vez</b>' : `<b class="ar-vez cpu">${rv('Vez da CPU')}</b>`}`;
+    $('#ar-rodada-info').innerHTML = `${g.ciclo ? `<span class="ar-ciclo-chip ${g.noite ? 'noite' : 'dia'}" title="${g.noiteEterna ? 'Noite Eterna: não amanhece mais.' : 'Dia e Noite: vira a cada rodada. De Dia os Vampiros dormem; à Noite batem mais forte e drenam.'}">${g.noite ? (g.noiteEterna ? '🌕 Noite Eterna' : '🌙 Noite') : '☀️ Dia'}</span>` : ''}${g.mundo ? `<span class="ar-mundo-chip" data-mundo="1" title="${g.mundo.raridade} · ${esc(g.mundo.texto)}">${g.mundo.clima ? AR_CLIMAS[g.mundo.clima].icone : ''} ${g.mundo.icone} ${esc(g.mundo.nome)} <small>até R${g.mundoAte - 1}${g.mundoFixo ? ' 📌' : ''}</small></span>` : ''}Rodada <b>${g.rodada}</b> · ${{ acao: 'Ações', bloqueio: 'Defesa', janela: 'Combate', reacao: 'Reação' }[g.fase] || ''} · ${E.assistindo ? `<b class="ar-vez ${g.vez === EU ? '' : 'cpu'}">Vez: ${g.jog[g.vez].nome}</b>` : g.vez === EU ? '<b class="ar-vez">Sua vez</b>' : `<b class="ar-vez cpu">${rv('Vez da CPU')}</b>`}`;
     /* cartas que vieram de efeito ou do Mercado (c.publica) ficam à mostra; as compradas do deck, viradas */
     $('#ar-mao-cpu').innerHTML = cpu().mao.map(c => E.assistindo || (E.replay && E.replay.ver) || c.publica ? `<div class="ar-verso aberta ${c.publica ? 'publica' : ''} n-${c.d.nacao}" ${bg(c.d.arte)} data-vista="${c.uid}" title="${esc(c.d.nome)}${c.publica ? ' (à mostra: veio de um efeito ou do Mercado)' : ''}"><b>${AR.custo(cpu(), c)}</b><span>${c.d.icone}</span>${c.d.estilhaco ? `<i class="ar-verso-val" title="Estilhaço: ${c.d.valor || 1} de dano">💥${c.d.valor || 1}</i>` : ''}</div>` : '<div class="ar-verso"></div>').join('');
     /* o Campeão ganhou um retrato novo */
@@ -1035,9 +1038,9 @@ const AR_MESA = (() => {
         break;
       case 'evolucao': carta(g.jog[d.u.dono], '⬆', 'evoluiu para', d.u.d); break;
       case 'tatica': carta(d.p, '⚡', 'usou', d.c.d, { alvo: d.alvo && d.alvo.d.nome }); break;
-      case 'poder': hNovo({ p: d.p.i, ic: d.p.lider.d.icone, verbo: 'usou o Poder', nome: d.P.nome, poder: d.P, arte: AR_CARTAS[d.p.lider.d.carta].arte, icone: d.p.lider.d.icone, alvo: d.alvo && d.alvo.d.nome }); break;
+      case 'poder': hNovo({ p: d.p.i, ic: d.p.lider.d.icone, verbo: d.P.especial ? 'ativou' : 'usou o Poder', nome: d.P.nome, poder: d.P, arte: AR_CARTAS[d.p.lider.d.carta].arte, icone: d.p.lider.d.icone, alvo: d.alvo && d.alvo.d.nome }); break;
       case 'pilha': if (E.histAlvo) E.histAlvo.pilha = d.item.id; break;
-      case 'resolve': { const h = E.hist.slice().reverse().find(x => x.pilha === d.item.id); if (h) { E.histAlvo = h; if (d.falhou) hRes('perdeu o alvo', 'apagado'); } break; }
+      case 'resolve': { const h = E.hist.slice().reverse().find(x => x.pilha === d.item.id); if (h) { E.histAlvo = h; if (d.falhou) hRes(d.anulado?'anulado':'perdeu o alvo', 'apagado'); } break; }
       case 'segredoPosto': hNovo({ p: d.p.i, ic: '🔒', verbo: 'armou um Segredo', nome: E.assistindo || d.p.i === EU ? d.c && d.c.d ? d.c.d.nome : 'Segredo' : 'Segredo escondido', id: (E.assistindo || d.p.i === EU) && d.c && d.c.d ? d.c.d.id : null, icone: '🔒' }); break;
       case 'segredo': carta(d.p, '🔒', 'Segredo disparou', d.c.d); break;
       case 'continua': carta(d.p, '🏛', 'ergueu', d.c.d); break;
@@ -1142,7 +1145,7 @@ const AR_MESA = (() => {
   function htmlPoder(P, q, alvo) {
     const L = q.lider.d;
     return rv(`<div class="ar-lider-carta n-${L.nacao}">
-      <div class="ar-lider-carta-topo">${retrato(L, 'grande')}<div><strong>${esc(P.nome)}</strong><em>Poder do Líder · ${esc(L.nome)}</em></div></div>
+      <div class="ar-lider-carta-topo">${retrato(L, 'grande')}<div><strong>${esc(P.nome)}</strong><em>${esc(P.especial || 'Poder do Líder')} · ${esc(L.nome)}</em></div></div>
       <p><span class="ar-gema">${P.custo}</span>${esc(P.texto)}</p>
       ${alvo ? `<p><b>Alvo:</b> ${esc(alvo.d.nome)}</p>` : ''}
       ${termos(P.texto) ? `<ul class="ar-legenda">${termos(P.texto)}</ul>` : ''}
@@ -1223,7 +1226,9 @@ const AR_MESA = (() => {
       const destaque=ambiente.invocacao(d.u,G().jog[d.u.dono]);
       if(destaque) E.cines.push(destaque);
       E.marcas.push({ uid: d.u.uid, cls: 'ar-entra' }); if (d.u.dono === EU) E.ultimaEntrada = d.u.uid; if (d.u.dono !== EU && !d.u.d.ficha) mostrarJogada({ uid: -1, d: d.u.d, dono: d.u.dono }, d.u.d.climax ? 'Clímax' : 'Jogou', false, true); }
-    else if (tipo === 'evolucao') { E.marcas.push({ uid: d.u.uid, cls: 'ar-evolui' }); if (d.u.dono !== EU) mostrarJogada({ uid: -1, d: d.u.d, dono: d.u.dono }, 'Evoluiu em', false, true); }
+    else if (tipo === 'evolucao') {
+      if(efeitos.ritmo) E.cines.push({tipo:'invocacao',classe:'Evolução',p:G().jog[d.u.dono],d:d.u.d,atk:AR.atk(d.u),vida:AR.vida(d.u)});
+      E.marcas.push({ uid: d.u.uid, cls: 'ar-evolui' }); if (d.u.dono !== EU) mostrarJogada({ uid: -1, d: d.u.d, dono: d.u.dono }, 'Evoluiu em', false, true); }
     else if (tipo === 'tatica') mostrarJogada({ uid: -1, d: d.c.d }, E.assistindo ? `${d.p.nome} usou` : d.p.i === EU ? 'Você usou' : 'Usou', d.p.i === EU);
     else if (tipo === 'sacrificio') { E.sacrUid = d.u.uid; E.banner = { txt: '🔥 Sacrifício', sub: `${d.u.d.nome} dá lugar`, cls: 'pequeno sacrificio' }; }
     else if (tipo === 'morte') { const el = elUid(d.u.uid); fantasma(el, E.sacrUid === d.u.uid ? 'ar-sacrificado' : 'ar-morre', 900); if (el) { const q = el.getBoundingClientRect(); E.estilhacos.push({ x: q.left + q.width / 2, y: q.top + q.height / 2, nacao: d.u.d.nacao }); } }
@@ -1256,7 +1261,7 @@ const AR_MESA = (() => {
     else if (tipo === 'compra') { if (E.assistindo || d.p.i !== EU) toast(`${nomeDe(d.p)} comprou uma carta no Mercado Mundial.`); }
     else if (tipo === 'mao') { if ((E.assistindo || d.p.i !== EU) && d.n) toast(d.tipo === 'descartar' ? `${nomeDe(d.p)} descartou cartas.` : `${nomeDe(d.p)} devolveu 1 carta ao deck.`); }
     else if (tipo === 'mundo') { if (E.assistindo) E.jogada = { html: htmlMundo(d.d, d.antes), rotulo: '🌍 Evento Mundial', meu: true, longa: true }; else E.lerNovas.push({ html: htmlMundo(d.d, d.antes), rotulo: 'Evento Mundial', nome: d.d.nome, global: true }); E.tremor = 'leve'; }
-    else if (tipo === 'resolve') { const de = document.querySelector('#ar-luta .ar-pilha-item.topo') || document.querySelector('#ar-luta .ar-pilha-zona'); if (d.item.alvo && de && !d.falhou) { const q = de.getBoundingClientRect(); E.projeteis.push({ x: q.left + q.width / 2, y: q.top + q.height / 2, uid: d.item.alvo.uid, meu: d.item.p === EU }); } }
+    else if (tipo === 'resolve') { if(d.anulado) E.banner={txt:'↶ Efeito anulado',sub:d.item.P?.nome||d.item.c.d.nome,cls:'pequeno'}; const de = document.querySelector('#ar-luta .ar-pilha-item.topo') || document.querySelector('#ar-luta .ar-pilha-zona'); if (d.item.alvo && de && !d.falhou) { const q = de.getBoundingClientRect(); E.projeteis.push({ x: q.left + q.width / 2, y: q.top + q.height / 2, uid: d.item.alvo.uid, meu: d.item.p === EU }); } }
     else if (tipo === 'continua') { mostrarJogada({ uid: -1, d: d.c.d }, E.assistindo ? `${d.p.nome} ergueu` : d.p.i === EU ? 'Você ergueu' : 'Ergueu', d.p.i === EU, true); }
     else if (tipo === 'agitar') { for (const u of d.p.campo) if (u.d.tentaculo) { E.marcas.push({ uid: u.uid, cls: 'ar-buffado' }); E.fx.push({ uid: u.uid, txt: `🐙+${d.n}`, cls: 'pos' }); } }
     else if (tipo === 'saudade') E.fx.push({ cap: d.p.i, txt: '💧+1', cls: 'saudade' });
@@ -1265,12 +1270,18 @@ const AR_MESA = (() => {
     else if (tipo === 'descobrir' && d.p.i !== EU) toast('A CPU está descobrindo uma carta…');
     else if (tipo === 'fim') {
       const partida=G();
-      setTimeout(()=>{if(G()===partida && E.partida)fimDeJogo();},efeitos.ritmo?1100/efeitos.ritmo:0);
+      if (campanha && partida.expedicao && !E.replay && d.vencedor===0) {
+        campanha.vencer(partida.decks[1]);
+        E.rival=campanha.alvos()[0] || 'auto';
+      }
+      if(d.vencedor>=0 && efeitos.ritmo && E.partida && !E.replay)ambiente.desfecho(partida.jog[d.vencedor]);
+      setTimeout(()=>{if(G()===partida && E.partida)fimDeJogo();},efeitos.ritmo?1500/efeitos.ritmo:0);
     }
   }
   /* Cinemática de Capítulo e de Clímax (uma por vez). */
   function tocarCine() {
     const el = $('#ar-cine');
+    if(!efeitos.ritmo){E.cines=[];return;}
     if (!E.cines.length || E.cineAte > Date.now() || E.leituras.length || G()?.pendente || G()?.vencedor!==null) return;
     const c = E.cines.shift();
     if (c.tipo === 'heroi') {
@@ -1442,7 +1453,7 @@ const AR_MESA = (() => {
     const espera = Math.max(cine + 300 / vel, (jog && !jog.hidden ? 1500 : g.fase === 'janela' ? 750 : E.assistindo ? 1300 : 950) / vel);
     const inicio = Date.now();
     /* Pensa enquanto as animações correm; age quando as duas coisas acabam. */
-    E.pensa = AR_IA.pensar(p, E.nivel, fazer => {
+    E.pensa = AR_IA.pensar(p, g.expedicao?.nivel || E.nivel, fazer => {
       E.timer = setTimeout(() => {
         if (G() !== g || (E.assistindo && E.pausa)) return;
         E.pensa = null;
@@ -1464,7 +1475,7 @@ const AR_MESA = (() => {
   }
   /* Escolhas lembradas neste navegador. */
   const CHAVE = 'ln-arena';
-  function lembrar() { try { localStorage.setItem(CHAVE, JSON.stringify({ minha: E.minha, rival: E.rival, nivel: E.nivel, assistir: E.assistir, sala: E.sala })); } catch (e) { /* sem armazenamento */ } }
+  function lembrar() { if(campanha)return; try { localStorage.setItem(CHAVE, JSON.stringify({ minha: E.minha, rival: E.rival, nivel: E.nivel, assistir: E.assistir, sala: E.sala })); } catch (e) { /* sem armazenamento */ } }
   function recordar() {
     if (!AR_DECKS[E.minha]) E.minha = Object.keys(AR_DECKS)[0];
     try {
@@ -1510,6 +1521,7 @@ const AR_MESA = (() => {
     const rival = E.sala || E.rival === 'auto' ? null : E.rival;
     for (const g of document.querySelectorAll('#ar-mapa [data-mapa]')) {
       const id = g.dataset.mapa;
+      g.classList.toggle('conquistado',!!campanha?.terras.includes(id));
       g.classList.toggle('sel', id === E.minha);
       g.classList.toggle('rival', id === rival);
     }
@@ -1538,6 +1550,48 @@ const AR_MESA = (() => {
       <div class="janela-botoes">${m.total?'<button class="btn" data-ar="apagar-memoria">Apagar histórico</button>':''}<button class="btn primario" data-ar="fechar-memoria">Voltar</button></div>`;
     if (!modal.open) modal.showModal();
   }
+  let campanha=null, rivalLivre;
+  const perfis=new Map();
+  function modoCampanha(ativo) {
+    if(ativo && !campanha) {
+      rivalLivre=E.rival;
+      if(!perfis.has(E.minha))perfis.set(E.minha,arConquista(E.minha,Object.keys(AR_DECKS),()=>localStorage));
+      campanha=perfis.get(E.minha);
+      E.rival=campanha.alvos()[0] || 'auto';
+      E.lado='rival';
+    } else if(!ativo && campanha){
+      campanha=null;
+      E.rival=rivalLivre;
+      E.lado='eu';
+    }
+    ultimoPainel='';
+  }
+  function painelCampanha(blocoModo) {
+    const c=campanha, n=c.terras.length, fim=n===c.total, e=c.etapa();
+    const id=E.rival, ultimo=c.terras.at(-1), premio=c.escolherPremio;
+    const nivel={normal:'Normal',dificil:'Difícil',mestre:'Mestre',lendario:'Lendário',imperador:'Imperador'}[e.nivel];
+    const apoio=ultimo && c.apoio(ultimo);
+    const bonus=apoio && AR_CARTAS[apoio.id];
+    $('#ar-mapa-aviso').textContent=fim?'Mundo conquistado':premio?'Escolha sua recompensa':e.final?'Último desafio · Pangeia':e.chefe?'Comandante regional':'Selecione um território rival';
+    $('#ar-lados').innerHTML=`<div class="cq-progresso"><strong>${bandeira(AR_DECKS[E.minha].nacao)} ${esc(nomePais(E.minha))} · ${n}/${c.total}</strong><progress value="${n}" max="${c.total}"></progress><small>${c.salvo?'Progresso salvo neste navegador':'Sem armazenamento · mantenha a aba aberta'}</small></div>`;
+    const quadro=fim||premio?ultimo:id;
+    const titulo=fim?'O mundo é seu':premio?nomePais(ultimo)+' conquistado':nomePais(id);
+    const detalhes=fim?'Todas as nações foram vencidas. Você superou Pangeia no nível Imperador.':
+      premio?`<p>O que levará para a próxima batalha?</p>
+       ${e.reserva<3?'<button data-ar="cq-reserva"><b>Fortalecer suprimentos</b>+1 de Reserva inicial em todos os duelos seguintes.</button>':'<button data-ar="cq-explorar"><b>Explorar a região</b>Até a próxima vitória, compre uma carta extra após a troca inicial.</button>'}
+       <button data-ar="cq-alianca"><b>${apoio.icone} Aliança com ${esc(nomePais(ultimo))}</b>Até a próxima vitória, receba ${esc(bonus.nome)} após a troca inicial. ${esc(bonus.texto)}</button>`:
+      `<p>${esc(AR_DECKS[id].resumo)}</p>
+       ${e.evento?'<p class="cq-evento"><b>'+e.evento+'</b> · '+(e.comercio?'Ambos compram uma carta extra após a troca inicial.':'O rival começa com '+e.reforco+' de Reserva.')+'</p>':''}
+       <p><b>Seus suprimentos</b> · ${e.reserva}/3 de Reserva inicial${e.explorar?' e uma compra extra':e.aliado?' e '+esc(bonus.nome)+' de '+esc(nomePais(e.aliado)):''}.</p>
+       <p>Vença para escolher uma recompensa. Derrotas preservam suas terras. Pangeia é o último desafio.</p>`;
+    $('#ar-decks').innerHTML=`<section class="cq-painel"><header style="background-image:linear-gradient(transparent,#071820),url('${cena(quadro)}')"><small>${fim?'🏆 Conquista Mundial':premio?'Vitória':'Batalha '+(n+1)+' · '+nivel}</small><h2>${esc(titulo)}</h2></header>
+      <div>${detalhes}<p><b>Territórios conquistados</b></p><p>${c.terras.map(x=>esc(nomePais(x))).join(' · ')||'Nenhum território ainda.'}</p>
+      ${n?'<button class="cq-reset" data-ar="cq-reset">Reiniciar esta campanha</button>':''}</div></section>`;
+    $('#ar-opcoes').innerHTML=(fim||premio?'':`<div class="ar-bloco"><span>Destino · ${nivel}</span><div class="ar-ops">${c.alvos().map(x=>`<button class="ar-op flag ${id===x?'sel':''}" data-ar-rival="${x}" aria-label="${esc(nomePais(x))}" title="${esc(nomePais(x))}">${bandeira(AR_DECKS[x].nacao)}</button>`).join('')}</div></div>`)+blocoModo;
+    const btn=$('#ar-jogo-btn');
+    btn.disabled=fim||!!premio;
+    btn.textContent=fim?'🏆 Concluída':premio?'Escolha o prêmio':'⚔ '+nomePais(id);
+  }
   function renderInicio() {
     $('#ar-inicio').hidden = false;
     $('#ar-jogo').hidden = true;
@@ -1551,8 +1605,9 @@ const AR_MESA = (() => {
     const lado = (k, id, rot) => `<button class="ar-lado ${k} ${E.lado === k ? 'sel' : ''}" data-ar="lado" data-v="${k}" aria-pressed="${E.lado === k}" ${id === 'auto' ? '' : `style="background-image:url('${cena(id)}')"`}>
       <span class="ar-lado-foto" ${id === 'auto' ? '' : bg(arteLider(id))}>${id === 'auto' ? '?' : ''}</span><span class="ar-lado-txt"><small>${rot}</small><strong>${id === 'auto' ? 'Secreto' : esc(nomePais(id))}</strong></span></button>`;
     $('#ar-lados').innerHTML = lado('eu', E.minha, E.assistir ? 'CPU 1' : 'Seu deck') + '<span class="ar-lados-vs">VS</span>' + lado('rival', E.rival, E.assistir ? 'CPU 2' : 'Oponente');
-    const modo = E.sala ? 'sala' : E.assistir ? 'cpu' : 'eu';
-    const blocoModo = `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
+    const modo = campanha?'conquista':E.sala ? 'sala' : E.assistir ? 'cpu' : 'eu';
+    const blocoModo = `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🌍 Conquista Mundial','modo','conquista',modo,'Campanha solo com a nação escolhida')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
+    if(campanha){painelCampanha(blocoModo);return;}
     if (E.sala) { renderSala(blocoModo); return; }
     $('#ar-opcoes').innerHTML = `<div class="ar-bloco"><span>Oponente</span><div class="ar-ops">${['auto', ...Object.keys(AR_MAPA.PAISES)].map(id => `<button class="ar-op flag ${E.rival === id ? 'sel' : ''}" data-ar-rival="${id}" aria-pressed="${E.rival === id}" title="${id === 'auto' ? 'Batalha aleatória: oponente secreto' : esc(nomePais(id) + ' · ' + AR_DECKS[id].nome)}">${id === 'auto' ? '<span>🎲 <em>Aleatório</em></span>' : bandeira(AR_DECKS[id].nacao)}</button>`).join('')}</div></div>
       <div class="ar-bloco ar-niveis"><span>Dificuldade</span><div class="ar-ops">${op('🙂 Normal', 'nivel', 'normal', E.nivel, 'Joga no instinto')}${op('🧠 Difícil', 'nivel', 'dificil', E.nivel, 'Avalia a rodada atual e até uma rodada à frente')}${op('👑 Mestre', 'nivel', 'mestre', E.nivel, 'Adaptação leve e até duas rodadas à frente')}${op('🔥 Lendário', 'nivel', 'lendario', E.nivel, 'Antecipa seu estilo e simula até três rodadas à frente')}${op('⚜ Imperador', 'nivel', 'imperador', E.nivel, 'Avalia riscos e simula até quatro rodadas à frente')}</div></div>
@@ -1566,7 +1621,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 1;
+  const VERSAO = 2;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;
@@ -1759,6 +1814,7 @@ const AR_MESA = (() => {
     abrirVs(ini.decks[EU], ini.decks[1 - EU], 'Você', 'Rival', true, () => iniciarPartida(ini.decks, { semente: ini.semente, online: { eu: EU }, nomes: EU === 0 ? ['Você', 'Rival'] : ['Rival', 'Você'], ia: [false, false] }));
   }
   function escolherPais(id) {
+    if(campanha && (!campanha.alvos().includes(id)||campanha.escolherPremio))return;
     if (!AR_DECKS[id]) return;
     if (E.lado === 'rival') E.rival = id; else E.minha = id;
     if (typeof Som !== 'undefined') Som.tocar('magia');
@@ -1774,15 +1830,16 @@ const AR_MESA = (() => {
     const ids = Object.keys(AR_DECKS).filter(id => id !== E.minha && id !== ultimoSorteio);
     return (ultimoSorteio = ids[Math.floor(Math.random() * ids.length)]);
   }
-  function abrir(nacao) { Som.trilha.tema(null); limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
+  function abrir(nacao) { if(nacao)modoCampanha(false); Som.trilha.tema(null); limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
   function comecar() {
+    if(campanha && (campanha.escolherPremio||!campanha.alvos().includes(E.rival)))return;
     parar(); AR.encerrar();
     if (E.sala) { comecarSala(); return; }
     EU = 0; AR.rede = null;
     const secreto = E.rival === 'auto', rival = secreto ? sortear() : E.rival;
     E.assistindo = E.assistir; E.pausa = false;
     $('#ar-fim').hidden = true;
-    abrirVs(E.minha, rival, E.assistindo ? 'CPU 1' : 'Você', E.assistindo ? 'CPU 2' : 'Oponente', secreto, () => iniciarPartida([E.minha, rival], E.assistindo ? { nomes: ['CPU 1', 'CPU 2'], ia: [true, true] } : { nomes: ['Você', 'CPU'], ia: [false, true] }));
+    abrirVs(E.minha, rival, E.assistindo ? 'CPU 1' : 'Você', E.assistindo ? 'CPU 2' : 'Oponente', secreto, () => iniciarPartida([E.minha, rival], E.assistindo ? { nomes: ['CPU 1', 'CPU 2'], ia: [true, true] } : { nomes: ['Você', 'CPU'], ia: [false, true], expedicao:campanha?.etapa() }));
   }
   /* Abertura: os dois lados se encontram; o oponente secreto só vira a carta aqui. */
   function abrirVs(meu, rival, rotMeu, rotRival, secreto, depois) {
@@ -1791,6 +1848,10 @@ const AR_MESA = (() => {
     preparar(meu, rival);
     const vs = $('#ar-vs');
     vs.innerHTML = ladoVs('eu', meu, rotMeu, false) + ladoVs('rival', rival, rotRival, secreto) + '<span class="ar-vs-x">VS</span>';
+    if(campanha){
+      const e=campanha.etapa();
+      vs.insertAdjacentHTML('beforeend','<strong class="cq-etapa">'+(e.final?'Pangeia · Imperador':(e.chefe?'Comandante':'Expedição')+' · '+(campanha.terras.length+1)+' / '+campanha.total)+(e.evento?' · '+e.evento:'')+'</strong>');
+    }
     vs.hidden = false;
     if (typeof Som !== 'undefined') Som.tocar('turno');
     const entra = () => { clearTimeout(E.timer); vs.onclick = null; depois(); vs.classList.add('sai'); setTimeout(() => { vs.hidden = true; vs.classList.remove('sai'); }, 450); };
@@ -1885,9 +1946,10 @@ const AR_MESA = (() => {
     gravar(g);
     if (g.vencedor === -1) { $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela"><h2>Duelo interrompido</h2><p class="janela-texto">${esc(g.motivo)}</p><div class="janela-botoes"><button class="btn primario" data-ar="menu-arena">Voltar ao mapa</button></div></div>`; $('#ar-fim').hidden = false; return; }
     const venci = E.assistindo || g.vencedor === EU;
-    const tit = E.assistindo ? `🏆 ${g.jog[g.vencedor].nome} venceu: ${AR_DECKS[g.jog[g.vencedor].deckId].nome}` : venci ? '🏆 Vitória!' : 'Derrota';
+    const ganhouTerra=campanha && g.expedicao && venci;
+    const tit = ganhouTerra?(campanha.alvos().length?'⚑ '+nomePais(g.decks[1])+' conquistado':'🏆 Mundo conquistado!'):E.assistindo ? `🏆 ${g.jog[g.vencedor].nome} venceu: ${AR_DECKS[g.jog[g.vencedor].deckId].nome}` : venci ? '🏆 Vitória!' : 'Derrota';
     $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela ar-resultado ${venci ? 'vitoria' : 'derrota'}">${ambiente.resumo(g,EU,tit)}
-      <div class="janela-botoes"><button class="btn" data-ar="menu-arena">Voltar ao mapa</button>${E.quadros && E.quadros.length > 1 ? '<button class="btn" data-ar="replay">🎬 Replay</button>' : ''}<button class="btn primario" data-ar="revanche">${E.assistindo ? 'Assistir de novo' : emOnline() ? (ON.papel === 'anfitriao' ? 'Revanche' : 'Esperar revanche') : 'Jogar de novo'}</button></div></div>`;
+      <div class="janela-botoes"><button class="btn" data-ar="menu-arena" ${ganhouTerra?'hidden':''}>Voltar ao mapa</button>${E.quadros && E.quadros.length > 1 ? '<button class="btn" data-ar="replay">🎬 Replay</button>' : ''}<button class="btn primario" data-ar="${ganhouTerra?'menu-arena':'revanche'}">${ganhouTerra?(campanha.escolherPremio?'Escolher recompensa':'Ver conquistas'):E.assistindo ? 'Assistir de novo' : emOnline() ? (ON.papel === 'anfitriao' ? 'Revanche' : 'Esperar revanche') : 'Jogar de novo'}</button></div></div>`;
     $('#ar-fim').hidden = false;
   }
   /* ───────── Como Jogar: abas com as regras gerais e uma por nação ───────── */
@@ -1965,7 +2027,7 @@ const AR_MESA = (() => {
       const abaA = e.target.closest('[data-aba-ajuda]');
       if (abaA) { abrirAjuda(abaA.dataset.abaAjuda); return; }
       if (e.target.closest('[data-ar="regras"], [data-ar="ajuda"]') || e.target.id === 'ar-ajuda') { const a = $('#ar-ajuda'); if (a.hidden) abrirAjuda(); else a.hidden = true; return; }
-      if (e.target.closest('[data-ir]')) { if (ON.sala) sairSala(''); Som.trilha.tema(null); limparEfeitos(); E.partida=false; parar(); AR.encerrar(); document.body.classList.remove('ar-em-jogo'); return; }
+      if (e.target.closest('[data-ir]')) { modoCampanha(false); if (ON.sala) sairSala(''); Som.trilha.tema(null); limparEfeitos(); E.partida=false; parar(); AR.encerrar(); document.body.classList.remove('ar-em-jogo'); return; }
       if (document.body.dataset.tela !== 'arena') return;
       const fo = e.target.closest('#ar-foco');
       if (fo) {
@@ -2019,6 +2081,7 @@ const AR_MESA = (() => {
       const b = e.target.closest('[data-ar]');
       if (b) {
         const k = b.dataset.ar;
+        if (k === 'anular') { if(podeAgir()) acao(()=>AR.anular(eu())); return; }
         if (k === 'memoria') { abrirMemoria(); return; }
         if (k === 'fechar-memoria') { $('#ar-memoria').close(); return; }
         if (k === 'apagar-memoria') {
@@ -2036,7 +2099,14 @@ const AR_MESA = (() => {
         if (k.startsWith('conv-')) { convite(k); return; }
         if (k === 'comecar' || k === 'revanche') { comecar(); return; }
         if (k === 'menu-arena') { $('#ar-fim').hidden = true; abrir(); return; }
-        if (k === 'modo') { E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
+        if(k.startsWith('cq-') && campanha){
+          if(k==='cq-reset'){
+            if(!window.confirm('Reiniciar a campanha de '+nomePais(E.minha)+' e perder seus territórios?'))return;
+            campanha.reiniciar(); E.rival=campanha.alvos()[0];
+          }else campanha.escolher(k.slice(3));
+          renderInicio(); $('#ar-decks').scrollTop=0; return;
+        }
+        if (k === 'modo') { if(ON.ocupado)return; modoCampanha(b.dataset.v==='conquista'); E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
         if (k === 'lado') { E.lado = b.dataset.v; renderInicio(); return; }
         if (k === 'nivel') { E.nivel = b.dataset.v; lembrar(); renderInicio(); return; }
         if (k === 'pular-cine') {

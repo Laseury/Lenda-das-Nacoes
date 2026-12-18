@@ -18,7 +18,8 @@
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/arena.css?v=6">
 <link rel="stylesheet" href="css/tabuleiro.css?v=3">
-<link rel="stylesheet" href="css/ambiente.css?v=2">
+<link rel="stylesheet" href="css/ambiente.css?v=3">
+<link rel="stylesheet" href="css/conquista.css">
 <!-- Faixa de erro: se algum arquivo editado tiver um erro, ele aparece aqui em cima, com o arquivo e a linha. -->
 <style>#erro-edicao{position:fixed;z-index:99999;left:8px;right:8px;top:8px;padding:10px 40px 10px 14px;border-radius:10px;background:#5b0d12;color:#ffe9e9;font:14px/1.4 system-ui,sans-serif;white-space:pre-wrap;box-shadow:0 6px 24px #0008;max-height:45vh;overflow:auto}#erro-edicao b{color:#fff}#erro-edicao button{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}</style>
 <script>
@@ -319,18 +320,20 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
         </ul></section>
         <section data-aba="combate" data-titulo="⚔ Combate"><ul>
           <li><b>Atacar:</b> com o Estandarte, escolha os atacantes. Quem defende põe <b>1 bloqueador na frente de cada atacante</b>. Atacante sem bloqueio acerta a Capital.</li>
-          <li><b>Janela de Táticas:</b> depois dos bloqueios, os dois podem usar Táticas ⚡ Rápidas antes dos golpes.</li>
+          <li><b>Janela de Táticas:</b> depois dos bloqueios, os dois podem usar Táticas Rápidas ou Instantâneas antes dos golpes.</li>
           <li><b>Golpes:</b> o dano é <b>simultâneo</b>: atacante e bloqueador se acertam ao mesmo tempo, com o Ataque e a Vida <b>daquele momento</b> (contando Leis da Saga, Evento Mundial, Barreira, Robusto e bônus da rodada).</li>
           <li><b>⚡ Golpe Rápido:</b> golpeia antes do inimigo, mas <b>só quando ataca</b>. <b>⏩ Acelerado:</b> golpeia antes no ataque e na defesa.</li>
           <li><b>🛡 Barreira:</b> anula o próximo dano. <b>🪨 Robusto:</b> recebe 1 a menos de cada fonte. Por isso um golpe igual à Vida às vezes não derruba.</li>
           <li><b>🎯 Desafio:</b> quem ataca escolhe qual inimigo é obrigado a bloquear. <b>👻 Elusivo:</b> só é bloqueado por Elusivos (ou Vigia).</li>
           <li><b>😤 Fúria:</b> ao derrubar um inimigo em combate e sobreviver, ganha +1/+1. <b>🐘 Esmagar:</b> o dano que sobra acerta a Capital.</li>
-          <li><b>⚡ Pilha:</b> Táticas e Poderes não resolvem na hora. O rival vê o efeito (passe o mouse na Pilha) e pode responder com Táticas Rápidas, que entram por cima. <b>OK</b> resolve, de cima para baixo.</li>
+          <li><b>⚡ Respostas</b> · Táticas normais e rápidas, Poderes e o ataque da Gáe Bulg Ascendida entram na pilha. Responda ou toque em Resolver. O último efeito é o primeiro a resolver.</li>
+          <li><b>↶ Contramedida</b> · Cada jogador pode pagar 3 de mana (ao menos 1 de Reserva) uma vez por rodada para anular o efeito do topo. Outra Contramedida pode anulá-la. Custos já pagos não voltam.</li>
+          <li><b>🌍 Conquista Mundial</b> · Escolha a nação antes de entrar no modo. Vença territórios, escolha suprimentos ou alianças e derrote Pangeia. O progresso é salvo por nação neste navegador.</li>
           <li><b>☠ Aviso de ataque fatal:</b> quando um combate pode zerar uma Capital, a dica fica vermelha (ou dourada, se for a do rival) e mostra quanto dano falta segurar.</li>
         </ul></section>
         <section data-aba="cartas" data-titulo="🃏 Cartas"><ul>
           <li><b>Unidades:</b> ficam no banco (até 6). Ataque à esquerda, Vida à direita.</li>
-          <li><b>Táticas:</b> ⚡ <b>Rápidas</b> valem a qualquer hora, até no combate; 🐢 <b>Lentas</b> só na sua vez, fora do combate.</li>
+          <li><b>Táticas</b> · Normais exigem ação livre. Rápidas podem responder e participar do combate. Instantâneas resolvem de imediato e mantêm a vez, inclusive em resposta.</li>
           <li><b>Zona de Relíquias (3 espaços):</b> 🔒 <b>Segredos</b> (virados, disparam sozinhos quando o gatilho acontece; o rival só vê "?") e 🏛️ <b>Contínuas</b> (efeito permanente enquanto estiverem lá).</li>
           <li><b>⭐ Lendas:</b> figuras lendárias com efeitos fortes (no máximo 6 por deck).</li>
           <li><b>Grito de Guerra:</b> efeito quando a unidade entra. <b>Último Suspiro:</b> efeito quando ela cai.</li>
@@ -509,9 +512,9 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <!-- Arena: primeiro os dados (é aqui que se edita), depois o jogo -->
 <script src="js/arena/dados/ajustes.js"></script>
 <script src="js/arena/dados/base.js"></script>
-<script src="js/arena/dados/mundo.js?v=12"></script>
-<script src="js/arena/dados/brasil.js"></script>
-<script src="js/arena/dados/japao.js?v=5"></script>
+<script src="js/arena/dados/mundo.js?v=14"></script>
+<script src="js/arena/dados/brasil.js?v=14"></script>
+<script src="js/arena/dados/japao.js?v=14"></script>
 <script src="js/arena/dados/espanha.js"></script>
 <script src="js/arena/dados/grecia.js"></script>
 <script src="js/arena/dados/nordicos.js"></script>
@@ -529,14 +532,15 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/arena/dados/marrocos.js"></script>
 <script src="js/arena/dados/estepes-nilo.js"></script>
 <script src="js/arena/dados/conferir.js"></script>
-<script src="js/arena/motor.js?v=12"></script>
+<script src="js/arena/motor.js?v=14"></script>
 <script src="js/arena/politica.js?v=1"></script>
 <script src="js/arena/perfil-local.js"></script>
 <script src="js/arena/memoria.js?v=1"></script>
-<script src="js/arena/ia.js?v=12"></script>
+<script src="js/arena/ia.js?v=14"></script>
 <script src="js/arena/mapa.js?v=5"></script>
 
 <script src="js/arena/arraste.js?v=1"></script>
 <script src="js/arena/efeitos.js?v=2"></script>
-<script src="js/arena/ambiente.js?v=1"></script>
-<script src="js/arena/mesa.js?v=13"></script>
+<script src="js/arena/ambiente.js?v=14"></script>
+<script src="js/arena/conquista.js"></script>
+<script src="js/arena/mesa.js?v=14"></script>

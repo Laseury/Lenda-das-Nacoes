@@ -126,7 +126,7 @@ arUnidade({ id: 'a_jp_xogum', custoDireto: 7, nome: 'Xogum, Senhor da Guerra', n
   grito: u => { for (const a of AR.aliados(AR.dono(u))) if (a !== u) AR.buff(a, 1, 1, false); }, estagio: 4 });
 
 /* ═════════════════════ Táticas ═════════════════════ */
-arTatica({ id: 'a_jp_kamae', nome: 'Postura Kamae', nacao: 'JP', custo: 1, velocidade: 'rapida', icone: '🛡️', arte: 'a_jp_kamae',
+arTatica({ id: 'a_jp_kamae', nome: 'Postura Kamae', nacao: 'JP', custo: 1, velocidade: 'instantanea', icone: '🛡️', arte: 'a_jp_kamae',
   texto: 'Um aliado ganha Barreira nesta rodada.', alvo: { quem: 'aliado' }, efeito: (u, alvo) => AR.darKw(alvo, 'barreira', true) });
 arTatica({ id: 'a_jp_iai', nome: 'Golpe Iaijutsu', nacao: 'JP', custo: 2, velocidade: 'rapida', icone: '⚡', arte: 'a_jp_iai',
   texto: 'Cause 2 de dano a um inimigo.', alvo: { quem: 'inimigo' }, efeito: AR_F.danoAlvo(2) });

@@ -22,7 +22,7 @@ function arAmbiente(esc,nomePais,bandeira,cena){
     if(el.dataset.chave===chave)return;
     el.dataset.chave=chave;
     el.className=id+(noite?' anoiteceu':'');
-    const n={tempestade:42,inverno:26,ventos:24,renascimento:17,paz:12,ouro:17,festival:20,feira:14}[id]||0;
+    const n={tempestade:42,inverno:26,ventos:24,renascimento:17,paz:12,ouro:17,festival:20,feira:14,torneio:20,conhecimento:16,revolta:24,reis:18,convergencia:24,despertar:22}[id]||0;
     el.innerHTML=(noite?'<span class="ar-luar"></span>':'')+Array.from({length:n},(_,i)=>
       `<i style="--x:${(i*37)%101}%;--atraso:-${i*0.47}s;--dur:${(id==='tempestade' ? .65 : 4)*(1+i%5*.17)}s"></i>`).join('');
   }
@@ -32,7 +32,7 @@ function arAmbiente(esc,nomePais,bandeira,cena){
     gaeRevela:'extra',equipar:'extra',heroi:'extra',reviver:'invocar',compra:'moeda'};
   const campos={comprouDeck:'Compras do deck',compra:'Compras no mercado',entrar:'Unidades invocadas',
     evolucao:'Evoluções',reviver:'Ressurreições',tatica:'Táticas jogadas',segredo:'Segredos ativados',
-    poder:'Poderes do líder',ataque:'Ofensivas',atacantes:'Atacantes enviados',bloqueios:'Bloqueios',
+    contra:'Contramedidas',poder:'Poderes do líder',ataque:'Ofensivas',atacantes:'Atacantes enviados',bloqueios:'Bloqueios',
     dano:'Dano sofrido pelas unidades',perda:'Dano sofrido pela Capital',cura:'Vida recuperada pelas unidades',
     recuperou:'Vida recuperada pela Capital',barreira:'Golpes anulados por Barreira',morte:'Unidades perdidas',
     capitulo:'Capítulos concluídos',climax:'Clímax alcançados',capital:'Vida final da Capital',restam:'Cartas restantes no deck'};
@@ -49,7 +49,8 @@ function arAmbiente(esc,nomePais,bandeira,cena){
       return;
     }
     const i=d.u?.dono??d.p?.i;
-    const som=tipo==='capital'?(d.n>0?'cura':'dano'):sons[tipo];
+    if(tipo==='poder' && d.P.especial)tipo=d.P.nome==='Contramedida'?'contra':'lanca';
+    const som=tipo==='contra'?'armadilha':tipo==='lanca'?'extra':tipo==='capital'?(d.n>0?'cura':'dano'):sons[tipo];
     if(som && ativo && !document.hidden && Date.now()-(ultimos[som]||0)>155){
       Som.tocar(som);ultimos[som]=Date.now();
     }
@@ -79,11 +80,27 @@ function arAmbiente(esc,nomePais,bandeira,cena){
     if(!classe || d.climax)return null;
     return {tipo:'invocacao',p,d,classe,atk:AR.atk(u),vida:AR.vida(u)};
   }
+  const falas={
+    BR:'Cada voz da mata luta conosco.',JP:'Um só corte decide esta noite.',RU:'O inverno conhece nossos nomes.',
+    EG:'O Nilo guardará a nossa história.',MN:'O horizonte é só o começo.',IE:'Que a lança encontre seu destino.',
+    TH:'De pé até o último golpe.',AU:'A luz se parte. A pedra resiste.',MA:'O Atlas guarda mais uma passagem.',
+    GR:'Que o Olimpo testemunhe.',CN:'Os portões continuam de pé.',TR:'A noite ainda é nossa.',PE:'O Sol voltou à cordilheira.',
+    PG:'Antes das fronteiras, éramos um.',RM:'A águia volta a Roma.',NO:'As sagas vão lembrar este dia.',
+    ES:'Ouçam as cordas da vitória.',PT:'Há terra além da tempestade.',OE:'A poeira baixou. Ficamos de pé.'
+  };
+  function desfecho(p){
+    const el=document.createElement('div');
+    el.className='ar-vfx ar-desfecho';
+    el.style.backgroundImage="linear-gradient(90deg,#030c15ee,#07121b77,#030c15ee),url('"+cena(p.deckId)+"')";
+    el.innerHTML=ornamento(p.nacao)+'<small>'+esc(p.lider.d.nome)+' · '+esc(nomePais(p.deckId))+'</small><strong>“'+esc(falas[p.nacao]||'A vitória é nossa.')+'”</strong>';
+    $('#ar-jogo').append(el);
+    setTimeout(()=>el.remove(),1500);
+  }
   function cartaz(c){
     const {p,d,classe}=c;
     return `<div class="ar-chamado n-${p.nacao}" style="background-image:linear-gradient(0deg,#06151b 1%,transparent 68%),url('arte/${d.arte}.jpg')">
       ${ornamento(p.nacao)}<small>${esc(classe)} · ${esc(nomePais(p.deckId))}</small>
       <strong>${esc(d.nome)}</strong><span>⚔ ${c.atk}　♥ ${c.vida}</span></div>`;
   }
-  return {iniciar,observar,resumo,clima,ornamento,invocacao,cartaz};
+  return {iniciar,desfecho,observar,resumo,clima,ornamento,invocacao,cartaz};
 }

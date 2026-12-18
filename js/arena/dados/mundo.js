@@ -49,7 +49,7 @@ arUnidade({ id: 'a_gl_gladiador', nome: 'Gladiador Errante', nacao: 'GL', custo:
 arUnidade({ id: 'a_gl_dragao', nome: 'Dragão da Rota da Seda', nacao: 'GL', custo: 6, atk: 6, vida: 6, kw: ['esmagar'], icone: '🐲', arte: 'a_gl_dragao', mercado: true });
 arTatica({ id: 'a_gl_polvora', nome: 'Pólvora', nacao: 'GL', custo: 2, velocidade: 'rapida', icone: '💣', arte: 'a_gl_polvora', mercado: true,
   texto: 'Cause 2 de dano a um inimigo.', alvo: { quem: 'inimigo' }, efeito: AR_F.danoAlvo(2) });
-arTatica({ id: 'a_gl_balsamo', nome: 'Bálsamo', nacao: 'GL', custo: 1, velocidade: 'rapida', icone: '🫙', arte: 'a_gl_balsamo', mercado: true,
+arTatica({ id: 'a_gl_balsamo', nome: 'Bálsamo', nacao: 'GL', custo: 1, velocidade: 'instantanea', icone: '🫙', arte: 'a_gl_balsamo', mercado: true,
   texto: 'Um aliado cura todo o dano e ganha Barreira nesta rodada.', alvo: { quem: 'aliado' }, efeito: (u, alvo) => { AR.curar(alvo, 99); AR.darKw(alvo, 'barreira', true); } });
 arTatica({ id: 'a_gl_chifre', nome: 'Chifre de Guerra', nacao: 'GL', custo: 3, velocidade: 'lenta', icone: '📯', arte: 'a_gl_chifre', mercado: true,
   texto: 'Seus aliados ganham +2/+0 nesta rodada.', efeito: u => { for (const a of AR.aliados(AR.dono(u))) AR.buff(a, 2, 0, true); } });

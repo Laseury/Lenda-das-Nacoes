@@ -76,7 +76,7 @@ const AR_IA = (() => {
   function janela(p) {
     const G = AR.estado();
     const meu = u => u.dono === p.i;
-    const rapidas = p.mao.filter(c => c.d.tipo === 'tatica' && c.d.velocidade === 'rapida' && AR.podeJogar(p, c));
+    const rapidas = p.mao.filter(c => AR.resposta(c.d) && AR.podeJogar(p, c));
     for (const c of rapidas) {
       const alvos = AR.alvosDaCarta(p, c);
       if (ATORDOA.has(c.id)) {
@@ -373,6 +373,9 @@ const AR_IA = (() => {
     const G = AR.estado();
     const it = G.pilha[G.pilha.length - 1];
     const rival = G.jog[it.p];
+    const custo = it.P?.custo ?? it.c?.d.custo ?? 0;
+    if (AR.podeAnular(p) && (it.contra || (it.gae && p.campo.length) || custo >= 5 ||
+        (it.alvo?.dono === p.i && AR.atk(it.alvo) >= 5 && DANO[it.c?.id]))) return AR.anular(p);
     const u = it.alvo;
     if (it.tipo === 'tatica' && u && u.dono === p.i && DANO[it.c.id] && !temKw(u, 'barreira')) {
       const n = danoDe(rival, it.c.id) - (temKw(u, 'robusto') ? 1 : 0);
@@ -526,6 +529,7 @@ const AR_IA = (() => {
         const c = p.mao.find(c => c.uid === j.c.uid);
         return !!c && AR.jogar(p, c, achar(j.a), achar(j.b), j.s != null ? { sacrificio: achar(j.s) } : {});
       }
+      case 'anular': return AR.anular(p);
       case 'poder': return AR.usarPoder(p, achar(j.a));
       case 'fundir': return AR.fundir(p, achar(j.a), achar(j.b));
       case 'renovar': return AR.renovarMercado(p,j.n);
@@ -683,6 +687,7 @@ const AR_IA = (() => {
       vistas.add(c.id);
       r.push(...jogadasDeCarta(p, c));
     }
+    if (AR.podeAnular(p)) r.push({k:'anular'});
     if (G.fase === 'acao' && !G.pilha.length) {
       for (const u of p.campo) if (u.d.bencao && AR.podeBencao(p, u)) { if (u.d.bencao.alvo) for (const x of melhores(p, { id: 'b_' + u.id }, AR.alvosBencao(p, u), 3)) r.push({ k: 'bencao', a: u.uid, b: x.uid }); else r.push({ k: 'bencao', a: u.uid, b: null }); }
       if (AR.podePoder(p)) {

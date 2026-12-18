@@ -935,9 +935,10 @@ const AR = (() => {
 
   /* ───────── quem pode agir ───────── */
   api.minhaVez = p => !!G && G.vencedor === null && !G.pendente && G.vez === p.i;
+  api.resposta = d => d.tipo === 'tatica' && ['rapida','instantanea'].includes(d.velocidade);
   api.podeJogar = (p, c) => {
     if (!api.minhaVez(p) || !p.mao.includes(c)) return false;
-    const rapida = c.d.tipo === 'tatica' && c.d.velocidade === 'rapida';
+    const rapida = api.resposta(c.d);
     if (G.pilha.length) { if (!rapida || G.fase === 'bloqueio') return false; }
     else if (G.fase === 'janela') { if (!rapida) return false; }
     else if (G.fase !== 'acao') return false;
@@ -1049,6 +1050,13 @@ const AR = (() => {
       p.mao.splice(p.mao.indexOf(c), 1);
       p.taticasRodada = (p.taticasRodada || 0) + 1;
       jogouRomanizada(p, c);
+      if (c.d.velocidade === 'instantanea') {
+        log(p.nome+' usa '+c.d.nome+' instantaneamente. A prioridade continua com '+p.nome+'.','tatica');
+        fx('tatica',{p,c,alvo});
+        G.passes=0;
+        resolverTatica(p,{tipo:'tatica',p:p.i,c,alvo});
+        return true;
+      }
       empilhar(p, { tipo: 'tatica', c, alvo });
       return true;
     }
@@ -1058,12 +1066,32 @@ const AR = (() => {
   };
 
   /* ───────── Pilha: o rival vê o efeito e pode responder ───────── */
+  const nomeItem = it => it.P ? it.P.nome : it.c.d.nome;
+  api.podeAnular = p => api.minhaVez(p) && !!G.pilha.length && G.pilha.at(-1).p !== p.i &&
+    p.anulou !== G.rodada && p.reserva >= 1 && p.inf + p.reserva >= 3;
+  api.anular = p => {
+    if (!api.podeAnular(p)) return false;
+    const alvo = G.pilha.at(-1);
+    pagar(p,3,true);
+    p.anulou=G.rodada;
+    empilhar(p,{tipo:'poder',contra:alvo.id,P:{nome:'Contramedida',especial:'Reação · uma por rodada',custo:3,
+      texto:'Anula '+nomeItem(alvo)+'. Os recursos gastos não voltam.'}});
+    log(p.nome+' paga 3 para tentar anular '+nomeItem(alvo)+'.','tatica');
+    return true;
+  };
+  function resolverTatica(p,it) {
+    comOrigem(it.c.d.nome, () => { it.c.d.efeito({ dono:p.i,d:it.c.d },it.alvo); limpar(); });
+    if (G.vencedor !== null) return;
+    evento('tatica',{p,c:it.c,alvo:it.alvo});
+    dispararSegredos(api.oponente(p),'tatica',{p,c:it.c});
+    limpar();
+  }
   function empilhar(p, item) {
     if (!G.pilha.length) G.pilhaDono = p.i;
     item.p = p.i;
     item.id = uid++;
     G.pilha.push(item);
-    const nome = item.tipo === 'poder' ? `o Poder ${item.P.nome}` : item.c.d.nome;
+    const nome = nomeItem(item);
     log(`${p.nome} usa ${nome}${item.alvo ? ` em ${item.alvo.d.nome}` : ''}. O rival pode responder.`, 'tatica');
     fx(item.tipo === 'poder' ? 'poder' : 'tatica', { p, c: item.c, P: item.P, alvo: item.alvo });
     if (item.alvo && item.alvo.kw && item.alvo.dono !== p.i) fx('mira', { p, u: item.alvo, nome: nome.replace('o Poder ', '') });
@@ -1075,20 +1103,35 @@ const AR = (() => {
     while (G.pilha.length && G.vencedor === null) {
       const it = G.pilha.pop();
       const p = G.jog[it.p];
+      if (it.anulado) {
+        log(G.jog[it.anulador].nome+' anulou '+nomeItem(it)+'.','tatica');
+        fx('resolve',{item:it,falhou:true,anulado:true});
+        continue;
+      }
       if (it.alvo && !api.noCampo(it.alvo)) { log(`${it.tipo === 'poder' ? it.P.nome : it.c.d.nome} perde o alvo e se desfaz.`); fx('resolve', { item: it, falhou: true }); continue; }
       fx('resolve', { item: it });
+      if (it.contra) {
+        const alvo=G.pilha.find(x=>x.id===it.contra);
+        if(alvo) { alvo.anulado=true; alvo.anulador=p.i; }
+        continue;
+      }
+      if (it.gae) {
+        comOrigem('Gáe Bulg Ascendida · ataque de Cú Chulainn',()=>gaeAtaque(p));
+        continue;
+      }
       if (it.tipo === 'poder') { log(`Resolve: ${it.P.nome}.`, 'lider'); comOrigem(it.P.nome, () => { it.P.efeito(p, it.alvo); limpar(); }); if (G.vencedor === null && (api.mundo() === 'festival' || api.bencao(p, 'festival'))) festivalPoder(p); continue; }
       log(`Resolve: ${it.c.d.nome}.`, 'tatica');
-      comOrigem(it.c.d.nome, () => { it.c.d.efeito({ dono: p.i, d: it.c.d }, it.alvo); limpar(); });
-      if (G.vencedor !== null) return;
-      evento('tatica', { p, c: it.c, alvo: it.alvo });
-      dispararSegredos(api.oponente(p), 'tatica', { p, c: it.c });
-      limpar();
+      resolverTatica(p,it);
     }
     if (G.vencedor !== null) return;
     G.passes = 0;
     G.vez = 1 - G.pilhaDono;
     G.pilhaDono = null;
+    if (G.fase === 'reacao') {
+      const ataque=G.ataquePendente;
+      G.ataquePendente=null;
+      prepararDefesa(G.jog[ataque.p],ataque.n,ataque.forca);
+    }
   }
   /* Grito sem alvo escolhido (a IA escolhe; a mesa escolhe antes e passa o alvo). */
   function escolherAlvoGrito(p, u, soSeIA = false) {
@@ -1190,11 +1233,22 @@ const AR = (() => {
     if (api.temLei(p, 'tormenta')) api.agitar(p, 1);
     if (atacantes.length >= 3 && api.temLei(p, 'bateria')) api.invocar(p, 'a_br_passista');
     evento('ataque', { p, atacantes });
-    G.fase = 'bloqueio';
-    G.vez = r.i;
-    G.passes = 0;
-    if (atacantes.some(u => api.gaeAtiva(u))) { comOrigem('Gáe Bulg Ascendida · ataque de Cú Chulainn', () => gaeAtaque(p)); if (G.vencedor !== null) return true; }
-    dispararSegredos(r, 'ataque', { p, n: atacantes.length, forca: atacantes.reduce((x, u) => x + api.atk(u), 0) });
+    const forca=atacantes.reduce((x,u)=>x+api.atk(u),0);
+    if (atacantes.some(u=>api.gaeAtiva(u))) {
+      G.fase='reacao';
+      G.ataquePendente={p:p.i,n:atacantes.length,forca};
+      empilhar(p,{tipo:'poder',gae:true,P:{nome:'Gáe Bulg Ascendida',especial:'Equipamento · ataque',custo:0,
+        texto:'O defensor compra e revela uma carta. Uma unidade destrói todo o campo defensor. Outra carta cura metade da Capital atual do atacante.'}});
+      return true;
+    }
+    return prepararDefesa(p,atacantes.length,forca);
+  };
+  function prepararDefesa(p,n,forca) {
+    const r=api.oponente(p);
+    G.fase='bloqueio';
+    G.vez=r.i;
+    G.passes=0;
+    dispararSegredos(r,'ataque',{p,n,forca});
     if (G.vencedor !== null) return true;
     if (!G.combate || !G.combate.pares.length) { log('O ataque se desfez.'); encerrarCombateVazio(r); return true; }
     /* Sem quem possa bloquear: vai direto para a janela de Táticas. */
@@ -1341,7 +1395,7 @@ const AR = (() => {
     fx('fimCombate', {});
   }
 
-  api.podePassar = p => api.minhaVez(p) && (G.fase === 'acao' || G.fase === 'janela');
+  api.podePassar = p => api.minhaVez(p) && (!!G.pilha.length || G.fase === 'acao' || G.fase === 'janela');
   api.passar = p => {
     if (!api.podePassar(p)) return false;
     if (G.pilha.length) { log(`${p.nome} deixa resolver.`); resolverPilha(); return true; }
@@ -1645,6 +1699,12 @@ const AR = (() => {
   api.decideTroca = p => { const P = G && G.pendente; return !!P && P.tipo === 'troca' && (P.quem || [P.p]).includes(p.i); };
   function saiDaTroca(p) {
     const P = G.pendente;
+    if (G.expedicao && p.i===0) {
+      const {apoio,comercio}=G.expedicao;
+      if(apoio) { api.paraMao(p,apoio); log('Aliança concede '+AR_CARTAS[apoio].nome+'.','mundo'); }
+      if(G.expedicao.explorar)comprarSeguro(p,1);
+      if(comercio) for(const q of G.jog) comprarSeguro(q,1);
+    }
     P.quem = (P.quem || [P.p]).filter(i => i !== p.i);
     if (P.quem.length) P.p = P.quem[0]; else proximaPendencia();
   }
@@ -1821,6 +1881,12 @@ const AR = (() => {
     for (const p of G.jog) { const id = AR_DECKS[p.deckId].campeao; if (id) { p.cao = { permAtk: 0, permVida: 0, kw: [] }; p.campo.push(novaUnidade(id, p)); } }
     for (const p of G.jog) { for (const id of AR_DECKS[p.deckId].inicial || []) p.mao.push(carta(id, p.i)); api.comprar(p, A.maoInicial); }
     log(`${AR_DECKS[deckA].nome} contra ${AR_DECKS[deckB].nome}.`, 'rodada');
+    if(opcoes.expedicao && !G.online && !ia[0] && ia[1]) {
+      const e=G.expedicao=opcoes.expedicao;
+      G.jog[0].reserva=Math.min(RESERVA_MAX,e.reserva);
+      G.jog[1].reserva=Math.min(RESERVA_MAX,e.reforco);
+      log('Conquista Mundial · '+(e.evento || 'Expedição')+' · Reserva inicial '+e.reserva+' contra '+e.reforco+'.','mundo');
+    }
     novaRodada();
     for (const p of G.jog) p.sorteTroca = opcoes.semente != null ? sorteio((opcoes.semente ^ Math.imul(0x9E3779B1, p.i + 1)) >>> 0) : null;
     for (const p of G.jog) if (p.ia) { while (api.podeTrocarMao(p) && typeof AR_IA !== 'undefined' && AR_IA.querTrocar(p)) trocar(p); }
@@ -1837,7 +1903,7 @@ const AR = (() => {
    * opcoes.online = { eu: 0 ou 1 }; api.rede = { enviar(msg) } é o transporte; o que chega entra por api.receber(msg). */
   api.rede = null;
   const sorteio = semente => { let s = semente >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
-  const ACOES = ['jogar', 'usarPoder', 'atacar', 'bloquear', 'passar', 'fundir', 'comprarMercado', 'renovarMercado', 'escolherCartaMundo', 'ofertar', 'usarBencao', 'escolherDescoberta', 'escolherEvento', 'responderMao', 'trocarMao', 'manterMao', 'escolherHeroi', 'responderAno', 'tesouro'];
+  const ACOES = ['anular', 'jogar', 'usarPoder', 'atacar', 'bloquear', 'passar', 'fundir', 'comprarMercado', 'renovarMercado', 'escolherCartaMundo', 'ofertar', 'usarBencao', 'escolherDescoberta', 'escolherEvento', 'responderMao', 'trocarMao', 'manterMao', 'escolherHeroi', 'responderAno', 'tesouro'];
   const ser = v => {
     if (v == null || typeof v !== 'object') return v === undefined ? null : v;
     if (G.jog.includes(v)) return { P: v.i };
@@ -1853,7 +1919,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, ...G.jog.map(p => [p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u)).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.pilha.map(x=>x.id+':'+x.p).join(','), ...G.jog.map(p => [p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u)).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;

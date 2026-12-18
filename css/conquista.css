@@ -1,0 +1,41 @@
+/* Mapa da campanha */
+.cq-etapa{position:absolute;top:6%;left:50%;transform:translateX(-50%);z-index:5;background:#071820ed;color:#ffe4a3;border:1px solid #ac895b;padding:8px 18px;border-radius:20px;text-align:center;font:600 clamp(12px,1.6vw,18px) system-ui;max-width:95vw;width:max-content}
+.cq-progresso{display:grid;gap:5px;color:#ffdfa1;min-width:180px}
+.cq-progresso progress{width:100%;height:9px;accent-color:#56d6af}
+.cq-progresso small{color:#bae1d9}
+.cq-painel{color:#e6efe9;font:15px/1.45 system-ui,sans-serif}
+.cq-painel header{padding:20px;min-height:155px;display:flex;flex-direction:column;justify-content:end;background-size:cover;background-position:center;text-shadow:0 2px 6px black}
+.cq-painel h2{margin:2px 0;font:700 27px Georgia;color:#ffe8af}
+.cq-painel small{letter-spacing:2px;text-transform:uppercase;font-weight:700}
+.cq-painel>div{padding:0 18px 16px}
+.cq-painel button,.cq-evento{padding:12px;margin:6px 0;border-radius:12px;background:#133338;border:1px solid #48847b;color:#d9f8f0;display:block;text-align:left;width:100%;font:inherit}
+.cq-painel button{cursor:pointer}
+.cq-painel button:hover,.cq-painel button:focus-visible{background:#195059;border-color:#efd289}
+.cq-painel button b{display:block;color:#ffe4a3}
+.cq-painel .cq-reset{background:transparent;border-color:#745946;text-align:center;color:#edbf9d;font-size:13px}
+#ar-mapa .ma-area.conquistado path{fill:#269a82;stroke:#97f5cb}
+#ar-mapa .conquistado .ma-aro-fora{stroke:#82ffcf;stroke-width:4px}
+#ar-mapa .ma-med.conquistado image{opacity:.55}
+#ar-jogo .ar-contra{background:linear-gradient(#193e50,#092237);color:#afffff;border:1px solid #63d3df;box-shadow:0 0 13px #58cacc55;white-space:nowrap}
+.ar-pilha-item>strong{color:#ffdf9b;font-size:14px}
+.ar-cap-gema[data-estado]{position:relative}
+.ar-cap-gema[data-estado]:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;clip-path:polygon(10% 10%,31% 22%,19% 25%,33% 44%,15% 27%,23% 22%,0 17%,0 0,100% 0,100% 85%,76% 79%,68% 94%,73% 74%,87% 78%,78% 54%,96% 80%,100% 0,0 0)}
+.ar-cap-gema[data-estado=ferido]:after{background:#160915a8}
+.ar-cap-gema[data-estado=critico]:after{background:#200b00;filter:drop-shadow(0 0 2px #ff9b59)}
+.ar-cap-gema[data-estado=critico]{box-shadow:0 0 21px #ff512caa,inset 0 0 15px #460800}
+.ar-prisma .ar-arte:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(118deg,transparent 41%,#8cfffa48 45%,#fff9 48%,#f698fd55 51%,transparent 56%);background-size:320% 100%;animation:cq-brilho 6s ease infinite;mix-blend-mode:screen}
+@keyframes cq-brilho{0%,55%{background-position:100% 0}90%,100%{background-position:0 0}}
+#ar-cine[data-classe="Evolução"] .ar-chamado{border:4px double #ffdbec;box-shadow:0 0 80px #f279af99,inset 0 0 40px #a83067}
+#ar-jogo .ar-desfecho{position:fixed;inset:0;z-index:1000;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;background-size:cover;background-position:center;color:#fff7df;text-shadow:0 2px 15px black;animation:cq-final 1.5s both;overflow:hidden}
+.ar-desfecho strong,.ar-desfecho small{position:relative;padding:0 5vw}
+.ar-desfecho strong{font:italic bold clamp(22px,4vw,60px) Georgia}
+.ar-desfecho small{font:bold 15px system-ui;letter-spacing:3px;color:#ffdc88;text-transform:uppercase}
+@keyframes cq-final{0%,100%{opacity:0}18%,87%{opacity:1}0%{transform:scale(1.08)}100%{transform:scale(1)}}
+#ar-atmosfera.inverno{box-shadow:inset 0 0 42px #bdfaff99}
+#ar-atmosfera.eclipse .ar-luar{background:#040713;box-shadow:0 0 7px 2px #ffe6a3,0 0 48px #ff862580}
+#ar-atmosfera.convergencia i:nth-child(odd),#ar-atmosfera.conhecimento i{background:#8beaff;color:#48fff9;transform:rotate(45deg);border-radius:0}
+#ar-atmosfera.revolta i,#ar-atmosfera.despertar i,#ar-atmosfera.torneio i{animation-direction:reverse;background:#fb764d;color:#ff4a00}
+#ar-atmosfera.revolta i{background:#9defc9;color:#58fca7;box-shadow:0 0 12px 4px currentColor}
+#ar-atmosfera.reis i{width:10px;height:10px;clip-path:polygon(50% 0,65% 40%,100% 50%,65% 60%,50% 100%,35% 60%,0 50%,35% 40%)}
+#ar-jogo[data-ritmo="0"] .ar-prisma .ar-arte:before{display:none}
+@media(prefers-reduced-motion:reduce){.ar-prisma .ar-arte:before,#ar-jogo .ar-desfecho{display:none}}
