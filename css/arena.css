@@ -397,7 +397,7 @@ body.ar-em-jogo { overflow: hidden; }
 .ar-saga-pips i.feito { filter: none; background: radial-gradient(circle, #ffe7a3, #c9a256); box-shadow: 0 0 8px #ffd56b; }
 
 /* painel / zoom da Saga */
-.ar-saga-carta { width: 300px; padding: 12px 14px; border: 2px solid var(--n1); border-radius: 14px; background: linear-gradient(170deg, color-mix(in srgb, var(--n1) 30%, var(--mar)), var(--mar) 70%); color: var(--espuma); box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+.ar-saga-carta { max-height:80dvh; overflow:auto; width: 300px; padding: 12px 14px; border: 2px solid var(--n1); border-radius: 14px; background: linear-gradient(170deg, color-mix(in srgb, var(--n1) 30%, var(--mar)), var(--mar) 70%); color: var(--espuma); box-shadow: 0 14px 40px rgba(0,0,0,.6); }
 .ar-saga-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .ar-saga-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--n1); border: 2px solid var(--latao); font-size: 24px; font-family: var(--f-emoji); }
 .ar-saga-topo strong { display: block; font-family: var(--f-titulo); font-weight: 400; font-size: 20px; color: var(--pergaminho); line-height: 1.1; }
@@ -1702,6 +1702,14 @@ html { touch-action: manipulation; }
 @keyframes ar-comprar { 0% {opacity:0;transform:translateX(55%) rotateY(85deg)} 22%,75% {opacity:1;transform:none} 100% {opacity:0;transform:scale(.72)} }
 @media (prefers-reduced-motion:reduce){.ar-compra-anim{animation:none}}
 
+.n-KR { --n1:#183865; --n2:#ffc37a; --n3:#a0303c; }
+.n-NL { --n1:#164767; --n2:#ffd183; --n3:#be5224; }
+.n-MX { --n1:#175348; --n2:#ffca57; --n3:#822749; }
+.ar-horizonte {color:#ffe0a3;background:#102234;border:1px solid #b29058;border-radius:10px;font:600 12px system-ui;padding:4px 8px;cursor:pointer}
+#ar-nacao {width:min(92vw,440px);max-height:80dvh;border-radius:16px;border:1px solid #cfaf74;background:#101c2b;color:#fff1d3;padding:20px;font:15px/1.45 system-ui}
+#ar-nacao::backdrop {background:#020914ad}
+#ar-nacao button {margin:4px;padding:8px}
+#ar-nacao h3 {margin-top:0;color:#ffce78}
 .n-MN { --n1:#992e22; --n2:#ffcf73; --n3:#163958; }
 .n-EG { --n1:#103753; --n2:#f4cf68; --n3:#137773; }
 .ar-carta.n-JP.evolucao-jp {

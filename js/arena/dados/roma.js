@@ -49,8 +49,8 @@ AR_DECKS.rm = {
     ['a_rm_legionario', 3],         // Legionário (custo 2, 4/4)
     ['a_rm_engenheiro', 2],         // Engenheiro de Aquedutos (custo 1, 2/3)
     ['a_rm_senador', 3],            // Senador (custo 2, 3/4)
-    ['a_rm_frumentario', 2],        // Frumentário (custo 3, 3/2)
-    ['a_rm_aquilifero', 2],         // Aquilífero (custo 3, 2/4)
+    ['a_rm_frumentario', 2],        // Frumentário (custo 3, 3/3)
+    ['a_rm_aquilifero', 2],         // Aquilífero (custo 3, 3/4)
     ['a_rm_espartaco', 1],          // Espártaco (custo 3, 3/2)
     ['a_rm_centuriao', 3],          // Centurião (custo 3, 5/5)
     ['a_rm_cipiao', 1],             // Cipião Africano (custo 4, 4/3)
@@ -60,7 +60,7 @@ AR_DECKS.rm = {
     ['a_rm_pilum', 3],              // Pilum (custo 1)
     ['a_rm_testudo', 2],            // Testudo (custo 2)
     ['a_rm_paocirco', 1],           // Pão e Circo (custo 2)
-    ['a_rm_cativos', 2],            // Cativos (custo 3)
+    ['a_rm_cativos', 2],            // Cativos (custo 2)
     ['a_rm_saque', 2],              // Saque de Cartago (custo 4)
     ['a_rm_triunfo', 1],            // Triunfo (custo 5)
     /* Segredos */
@@ -114,9 +114,9 @@ arUnidade({ id: 'a_rm_engenheiro', nome: 'Engenheiro de Aquedutos', nacao: 'RM',
   texto: 'Grito de Guerra: cure 2 da sua Capital. Se você tiver um Espólio em jogo, compre 1 carta.', grito: u => { const p = AR.dono(u); AR.curarCapital(p, 2); if (AR.espolios(p)) AR.comprar(p, 1); } });
 arUnidade({ id: 'a_rm_senador', nome: 'Senador', nacao: 'RM', custo: 2, atk: 3, vida: 4, icone: '📜', arte: 'a_rm_senador',
   texto: 'Grito de Guerra: Tributo 2 (tire até 2 de Influência do rival e fique com ela).', grito: u => AR.tributo(AR.dono(u), 2) });
-arUnidade({ id: 'a_rm_frumentario', nome: 'Frumentário', nacao: 'RM', custo: 3, atk: 3, vida: 2, kw: ['elusivo'], icone: '🕵️', arte: 'a_rm_frumentario',
+arUnidade({ id: 'a_rm_frumentario', nome: 'Frumentário', nacao: 'RM', custo: 3, atk: 3, vida: 3, kw: ['elusivo'], icone: '🕵️', arte: 'a_rm_frumentario',
   texto: 'Espião. Grito de Guerra: capture uma Relíquia do rival (Saque). Se ele não tiver, leve 1 carta da mão dele.', grito: u => { const p = AR.dono(u); if (!AR.saquear(p)) AR.levarCativo(p); } });
-arUnidade({ id: 'a_rm_aquilifero', nome: 'Aquilífero', nacao: 'RM', custo: 3, atk: 2, vida: 4, kw: ['vigia'], icone: '🦅', arte: 'a_rm_aquilifero',
+arUnidade({ id: 'a_rm_aquilifero', nome: 'Aquilífero', nacao: 'RM', custo: 3, atk: 3, vida: 4, kw: ['vigia'], icone: '🦅', arte: 'a_rm_aquilifero',
   texto: 'Sempre que você capturar algo, ganha +1/+0.', ouvir: (u, tipo, d) => { if (tipo === 'captura' && d.p.i === u.dono && AR.noCampo(u)) AR.buff(u, 1, 0, false); } });
 arUnidade({ id: 'a_rm_centuriao', nome: 'Centurião', nacao: 'RM', custo: 3, atk: 5, vida: 5, icone: '🪖', arte: 'a_rm_centuriao',
   texto: 'Grito de Guerra: seus Legionários ganham +1/+1.', grito: u => { for (const a of AR.aliados(AR.dono(u))) if (rmLegionario(a)) AR.buff(a, 1, 1, false); } });
@@ -134,7 +134,7 @@ arTatica({ id: 'a_rm_testudo', nome: 'Testudo', nacao: 'RM', custo: 2, velocidad
 arTatica({ id: 'a_rm_paocirco', nome: 'Pão e Circo', nacao: 'RM', custo: 2, velocidade: 'lenta', icone: '🍞', arte: 'a_rm_paocirco',
   texto: 'Sacrifique uma unidade Romanizada sua: cause à Capital rival dano igual à Vida dela e cure o mesmo da sua.', alvo: rmRomanizado,
   efeito: (u, alvo) => { const p = AR.dono(u), n = AR.vida(alvo); AR.dano(alvo, 99, null); AR.danoCapital(AR.oponente(p), n); AR.curarCapital(p, n); } });
-arTatica({ id: 'a_rm_cativos', nome: 'Cativos', nacao: 'RM', custo: 3, velocidade: 'lenta', icone: '⛓️', arte: 'a_rm_cativos',
+arTatica({ id: 'a_rm_cativos', nome: 'Cativos', nacao: 'RM', custo: 2, velocidade: 'lenta', icone: '⛓️', arte: 'a_rm_cativos',
   texto: 'Leve 1 carta aleatória da mão do rival (ela vira Romanizada). Compre 1 carta.', efeito: u => { const p = AR.dono(u); AR.levarCativo(p); AR.comprar(p, 1); } });
 arTatica({ id: 'a_rm_saque', nome: 'Saque de Cartago', nacao: 'RM', custo: 4, velocidade: 'lenta', icone: '💰', arte: 'a_rm_saque',
   texto: 'Capture uma Relíquia do rival (Contínua ou Segredo): ela passa a valer para você. Sem Relíquia para tomar: Tributo 2.', efeito: u => { const p = AR.dono(u); if (!AR.saquear(p)) AR.tributo(p, 2); } });

@@ -72,14 +72,14 @@ AR_DECKS.pg = {
   cartas: [
     /* Unidades */
     ['a_pg_trilobita', 3],         // Trilobita (custo 1, 1/2)
-    ['a_pg_nomade', 3],            // Nômade das Eras (custo 2, 2/1)
-    ['a_pg_listro', 3],            // Listrossauro (custo 2, 2/2)
-    ['a_pg_ptero', 2],             // Pteranodonte (custo 3, 2/2)
-    ['a_pg_xama', 2],              // Xamã dos Céus (custo 3, 2/2)
+    ['a_pg_nomade', 3],            // Nômade das Eras (custo 2, 2/3)
+    ['a_pg_listro', 3],            // Listrossauro (custo 2, 3/2)
+    ['a_pg_ptero', 2],             // Pteranodonte (custo 3, 3/3)
+    ['a_pg_xama', 2],              // Xamã dos Céus (custo 2, 2/3)
     ['a_pg_dimetro', 3],           // Dimetrodonte (custo 4, 3/3)
     ['a_pg_estacoes', 1],          // Senhora das Estações (custo 4, 3/4)
     ['a_pg_guardiao', 2],          // Guardião do Tempo (custo 5, 2/5)
-    ['a_pg_mamute', 3],            // Mamute Ancestral (custo 5, 5/4)
+    ['a_pg_mamute', 3],            // Mamute Ancestral (custo 5, 5/5)
     ['a_pg_fenix', 1],             // Fênix das Eras (custo 5, 4/4)
     ['a_pg_leviata', 1],           // Leviatã de Pantalassa (custo 7, 7/7)
     /* Táticas */
@@ -138,18 +138,18 @@ AR_SAGAS.eras = {
 /* ═════════════════════ Unidades ═════════════════════ */
 arUnidade({ id: 'a_pg_trilobita', nome: 'Trilobita', nacao: 'PG', custo: 1, atk: 1, vida: 2, icone: '🪲', arte: 'a_pg_trilobita',
   climas: { titulo: 'Adaptação', explica: 'Com base no Evento atual, ganha:', itens: { guerra: '+1 de Ataque', vida: 'Regeneração', ruina: 'Robusto' } }, adapta: { vida: 'regenera', ruina: 'robusto' }, atkExtra: noClima('guerra', 1) });
-arUnidade({ id: 'a_pg_nomade', nome: 'Nômade das Eras', nacao: 'PG', custo: 2, atk: 2, vida: 1, icone: '🧭', arte: 'a_pg_nomade',
+arUnidade({ id: 'a_pg_nomade', nome: 'Nômade das Eras', nacao: 'PG', custo: 2, atk: 2, vida: 3, icone: '🧭', arte: 'a_pg_nomade',
   texto: 'Grito de Guerra: Eco.', climas: ECO_CLIMAS, grito: ecoF });
-arUnidade({ id: 'a_pg_listro', nome: 'Listrossauro', nacao: 'PG', custo: 2, atk: 2, vida: 2, kw: ['regenera'], icone: '🦏', arte: 'a_pg_listro' });
-arUnidade({ id: 'a_pg_ptero', nome: 'Pteranodonte', nacao: 'PG', custo: 3, atk: 2, vida: 2, kw: ['elusivo'], icone: '🦅', arte: 'a_pg_ptero',
+arUnidade({ id: 'a_pg_listro', nome: 'Listrossauro', nacao: 'PG', custo: 2, atk: 3, vida: 2, kw: ['regenera'], icone: '🦏', arte: 'a_pg_listro' });
+arUnidade({ id: 'a_pg_ptero', nome: 'Pteranodonte', nacao: 'PG', custo: 3, atk: 3, vida: 3, kw: ['elusivo'], icone: '🦅', arte: 'a_pg_ptero',
   climas: { titulo: 'Adaptação', explica: 'Com base no Evento atual, ganha:', itens: { guerra: '+1 de Ataque', vida: 'Drenar' } }, adapta: { vida: 'drenar' }, atkExtra: noClima('guerra', 1) });
-arUnidade({ id: 'a_pg_xama', nome: 'Xamã dos Céus', nacao: 'PG', custo: 3, atk: 2, vida: 2, icone: '🔮', arte: 'a_pg_xama',
+arUnidade({ id: 'a_pg_xama', nome: 'Xamã dos Céus', nacao: 'PG', custo: 2, atk: 2, vida: 3, icone: '🔮', arte: 'a_pg_xama',
   texto: 'Grito de Guerra: Precipite (veja 3 Eventos e escolha 1; 1 vez por rodada, depois vira Eco).', grito: precipitarF });
 arUnidade({ id: 'a_pg_dimetro', nome: 'Dimetrodonte', nacao: 'PG', custo: 4, atk: 3, vida: 3, kw: ['furia'], icone: '🦎', arte: 'a_pg_dimetro',
   climas: { titulo: 'Adaptação', explica: 'Com base no Evento atual, ganha:', itens: { guerra: 'Desafio', vida: 'Regeneração', ruina: 'Robusto' } }, adapta: { guerra: 'desafio', vida: 'regenera', ruina: 'robusto' } });
 arUnidade({ id: 'a_pg_guardiao', nome: 'Guardião do Tempo', nacao: 'PG', custo: 5, atk: 2, vida: 5, kw: ['vigia'], icone: '⏳', arte: 'a_pg_guardiao',
   texto: 'No início de cada rodada: Eco.', climas: ECO_CLIMAS, noInicio: ecoF });
-arUnidade({ id: 'a_pg_mamute', nome: 'Mamute Ancestral', nacao: 'PG', custo: 5, atk: 5, vida: 4, kw: ['esmagar'], icone: '🦣', arte: 'a_pg_mamute',
+arUnidade({ id: 'a_pg_mamute', nome: 'Mamute Ancestral', nacao: 'PG', custo: 5, atk: 5, vida: 5, kw: ['esmagar'], icone: '🦣', arte: 'a_pg_mamute',
   climas: { titulo: 'Adaptação', explica: 'Com base no Evento atual, ganha:', itens: { vida: 'Regeneração', ruina: 'Robusto' } }, adapta: { vida: 'regenera', ruina: 'robusto' } });
 arUnidade({ id: 'a_pg_leviata', nome: 'Leviatã de Pantalassa', nacao: 'PG', custo: 7, atk: 7, vida: 7, kw: ['lenda'], icone: '🐋', arte: 'a_pg_leviata',
   texto: 'Grito de Guerra: Precipite e receba o Eco do novo Evento.', grito: u => { const p = AR.dono(u); AR.precipitar(p, () => arEco(p)); } });

@@ -59,9 +59,9 @@ for (const id of Object.keys(AR_DECKS)) {
   assert.throws(() => AR.rand(), /sorte da partida/);
   AR.rand = rand;
 }
-for (const [deck,id,dano] of [['eg','a_eg_10',8],['mn','a_mn_10',4]]) {
+for (const [deck,id,letal] of [['eg','a_eg_10',7],['mn','a_mn_10',8]]) {
   const g = inicio(deck,10), [p,r] = g.jog;
-  r.capital = dano * 2;
+  r.capital = letal;
   AR.paraMao(p,'a_eg_5');
   AR.paraMao(p,id);
   AR.paraMao(p,id);
@@ -74,9 +74,48 @@ for (const [deck,id,dano] of [['eg','a_eg_10',8],['mn','a_mn_10',4]]) {
   assert.equal(g.rodada,10);
 }
 {
+  const g=inicio('eg',9), [p]=g.jog;
+  AR.invocar(p,'a_eg_0');
+  const u=p.campo[0], antes=AR.atk(u);
+  assert.ok(!AR.podeSerAtacante(u));
+  g.rodada=10;
+  assert.ok(AR.podeSerAtacante(u));
+  assert.equal(AR.atk(u),antes+1);
+  g.rodada=11;
+  assert.equal(AR.atk(u),antes+1);
+}
+for (const anular of [false,true]) {
+  const g=inicio('eg',10), [p,r]=g.jog;
+  const vida=r.capital;
+  AR.paraMao(p,'a_eg_10');
+  AR.paraMao(p,'a_eg_10');
+  assert.ok(AR.jogar(p,p.mao[0]));
+  if(anular) { r.reserva=1; assert.ok(AR.anular(r)); }
+  assert.ok(AR.passar(g.jog[g.vez]));
+  assert.equal(r.capital,vida-(anular?0:7));
+  assert.ok(AR.passar(r));
+  assert.equal(p.inf,6);
+  assert.equal(AR.jogar(p,p.mao[0]),false);
+  assert.equal(p.mao.length,1);
+  assert.ok(AR.passar(p));
+  assert.equal(g.rodada,11);
+  if(g.vez!==0) AR.passar(r);
+  assert.ok(AR.podeJogar(p,p.mao[0]));
+}
+{
+  const g=inicio('ma'), p=g.jog[0];
+  AR.invocar(p,'a_ma_caravana');
+  const u=p.campo[0];
+  assert.equal(AR.vida(u),4);
+  assert.equal(AR.atk(u),3);
+  AR.paraMao(p,'a_ma_sal');
+  assert.ok(AR.jogar(p,p.mao[0]));
+  assert.equal(AR.vida(u),5);
+}
+{
   const g = inicio('mn'), [p,r] = g.jog;
-  r.capital = 3;
   AR.invocar(p,'a_mn_0');
+  r.capital = AR.atk(p.campo[0]);
   assert.equal(decidir(p).k,'atacar');
 }
 {

@@ -55,3 +55,28 @@ arTatica({ id: 'a_gl_chifre', nome: 'Chifre de Guerra', nacao: 'GL', custo: 3, v
   texto: 'Seus aliados ganham +2/+0 nesta rodada.', efeito: u => { for (const a of AR.aliados(AR.dono(u))) AR.buff(a, 2, 0, true); } });
 arTatica({ id: 'a_gl_rota', nome: 'Rota da Seda', nacao: 'GL', custo: 3, velocidade: 'lenta', icone: '🧵', arte: 'a_gl_rota', mercado: true,
   texto: 'Compre 2 cartas.', efeito: AR_F.comprar(2) });
+
+// A raridade pesa no sorteio, sem modificar o custo para jogar a carta.
+const AR_RARIDADES = [
+  ['Comum',10,['mensageiro','mercenario','balsamo']],
+  ['Rara',7,['curandeira','guarda','polvora']],
+  ['Épica',5,['corsario','chifre']],
+  ['Lendária',3,['gladiador','rota']],
+  ['Mítica',1,['dragao']]
+];
+AR_RARIDADES.forEach(([nome,peso,ids],nivel)=>ids.forEach(id=>{
+  Object.assign(AR_CARTAS['a_gl_'+id],{raridade:nome,peso,nivelMercado:nivel});
+}));
+
+// O preço é pago na compra. As táticas ainda entram na pilha normalmente.
+const AR_NEGRO=['a_gl_contrato','a_gl_sombrio','a_gl_conhecimento','a_gl_ruina'];
+(()=>{
+  const base=(i,nome,precoVida,icone)=>({id:AR_NEGRO[i],arte:AR_NEGRO[i],nacao:'GL',nome,icone,precoVida,custo:0});
+  arTatica({...base(0,'Contrato Proibido',3,'📜'),velocidade:'lenta',texto:'Compre 2 cartas.',efeito:AR_F.comprar(2)});
+  arUnidade({...base(1,'Mercenário Sombrio',4,'⚔️'),atk:5,vida:4,texto:'Contratado no Mercado Negro.'});
+  arTatica({...base(2,'Conhecimento Perdido',2,'📖'),velocidade:'lenta',texto:'Descubra uma tática da sua nação.',
+    efeito:u=>AR.descobrir(AR.dono(u),d=>d.tipo==='tatica','Escolha uma tática da sua nação')});
+  arTatica({...base(3,'Pacto da Ruína',6,'💀'),velocidade:'lenta',alvo:{quem:'inimigo',filtro:u=>!u.d.peste},
+    texto:'Destrua uma unidade inimiga. Ativa Último Suspiro.',
+    efeito:(u,alvo)=>{if(alvo&&AR.noCampo(alvo)&&!alvo.d.peste)AR.sacrificar(alvo);}});
+})();

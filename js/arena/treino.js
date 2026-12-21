@@ -81,5 +81,5 @@ const Treino = (() => {
       e.fim=Date.now();
     }
   }
-  return {iniciar,passo,total,tamanho,ids};
+  return {iniciar,passo,total,tamanho,ids,pares,duelo};
 })();

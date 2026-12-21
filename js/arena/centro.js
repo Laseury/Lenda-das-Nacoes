@@ -52,7 +52,7 @@
   }
   function mostrar(){
     const v=e.validacao;
-    el('fase').textContent='Ciclo '+e.ciclo+' · '+(e.fim?'Concluído':rodando?'Em andamento':'Pausado');
+    el('fase').textContent=e.ids.length+' nações · Ciclo '+e.ciclo+' · '+(e.fim?'Concluído':rodando?'Em andamento':'Pausado');
     el('quantidade').textContent=numero(e.jogos)+' / '+numero(e.total);
     el('porcentagem').textContent=pct(e.jogos,e.total);
     el('media').textContent=e.jogos?(e.rodadas/e.jogos).toFixed(1).replace('.',','):'—';
@@ -66,7 +66,7 @@
     tabela('historico',['Etapa','Parâmetros testados','Vitórias','Derrotas','Taxa','Resultado'],e.geracoes.map((g,i)=>{
       const dif=Object.keys(nomes).filter(k=>g.candidata[k]!==g.referencia[k]).map(k=>nomes[k]+' '+g.candidata[k]).join(', ');
       return [i<8?'Geração '+(i+1):'Validação '+(i-7),i<8?dif||'Sem mudança':'Geração '+e.versao+' × inicial',numero(g.v),numero(g.d),pct(g.v,g.v+g.d),
-        g.v+g.d<Treino.tamanho?'Em curso':i>=8?'Concluída':g.aceita?'Avançou':'Mantida'];
+        g.v+g.d<e.total/10?'Em curso':i>=8?'Concluída':g.aceita?'Avançou':'Mantida'];
     }));
     tabela('pesos',['Parâmetro','Inicial','Candidata','Em uso'],Object.keys(nomes).map(k=>[nomes[k],e.base[k],e.melhor[k],(e.ativa||e.base)[k]]));
     estatisticas();

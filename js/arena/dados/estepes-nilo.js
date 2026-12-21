@@ -10,7 +10,7 @@
       ascensao:{evento:'saga',alvo:3,texto:'Complete 3 capítulos.'}};
     AR_SAGAS[id] = {id,nacao,icone,arte:'sg_'+id,...saga};
     return {
-      tropa(i,nome,custo,atk,vida,kw,texto,grito) { arUnidade({...base(i,nome,custo),atk,vida,kw,texto,grito,...(id==='eg'?{ataqueAPartir:10,texto:'Só ataca a partir da rodada 10. '+(texto||'')}: {})}); },
+      tropa(i,nome,custo,atk,vida,kw,texto,grito) { arUnidade({...base(i,nome,custo),atk,vida,kw,texto,grito,...(id==='eg'?{ataqueAPartir:10,bonusAurora:1,texto:'A partir da rodada 10, ganha +1 de Ataque e pode atacar. '+(texto||'')}: {})}); },
       tatica(i,nome,custo,texto,efeito,extra={}) { arTatica({...base(i,nome,custo),velocidade:'lenta',texto,efeito,...extra}); },
       fortaleza(i,nome,custo,texto,extra) { arContinua({...base(i,nome,custo),texto,...extra}); },
       segredo(nome,custo,texto,efeito) { arSegredo({...base(13,nome,custo),texto,gatilho:'ataque',efeito}); }
@@ -37,16 +37,16 @@
     regras:['Cada atacante conta para a Saga. Três atacantes de uma vez valem três participações.','Galope ajuda um cavaleiro a atravessar um bloqueio com Esmagar.'],
     estrategia:{plano:'Ataque antes que o rival consiga montar a defesa.',passos:[['Abertura','Jogue Batedores e Arqueiros.'],['Carga','Combine o Estandarte com o Galope.'],['Final','Use o Poente mesmo se o campo estiver bloqueado.']],chave:['a_mn_0','a_mn_5','a_mn_10'],cuidado:['Guarde reforços contra dano em área.']}
   });
-  mn.tropa(0,'Batedor do Orkhon',1,3,1,['imprudente']);
+  mn.tropa(0,'Batedor do Orkhon',1,2,1,['imprudente']);
   mn.tropa(1,'Arqueira a Cavalo',2,3,3,['rapido']);
   mn.tropa(2,'Falcoeiro de Altai',2,2,2,['elusivo']);
   mn.tropa(3,'Manada do Gobi',1,2,2,[]);
-  mn.tropa(4,'Lanceiro da Guarda',3,5,3,['esmagar']);
+  mn.tropa(4,'Lanceiro da Guarda',3,4,3,['esmagar']);
   mn.tropa(5,'Estandarte de Crina',3,3,3,[],'Grito de Guerra: aliados ganham +1 de ataque nesta rodada.',u=>carga(AR.dono(u),1));
   mn.tropa(6,'Sarnai, Flecha do Oriente',4,4,4,['lenda','rapido'],'Grito de Guerra: cause 1 de dano à Capital rival por aliado, incluindo Sarnai.',u=>flechas(AR.dono(u),AR.aliados(AR.dono(u)).length));
   mn.tatica(7,'Flechas Gêmeas',2,'Cause 3 de dano a um inimigo.',AR_F.danoAlvo(3),{velocidade:'rapida',alvo:{quem:'inimigo'}});
   mn.tatica(8,'Trovão dos Cascos',1,'Dê +3 de ataque e Esmagar a um aliado nesta rodada.',(u,a)=>ofensiva(3).efeito(AR.dono(u),a),{alvo:{quem:'aliado'}});
-  mn.tatica(9,'Trompa das Estepes',2,'Aliados ganham +2 de ataque nesta rodada.',u=>carga(AR.dono(u),2));
+  mn.tatica(9,'Trompa das Estepes',3,'Aliados ganham +2 de ataque nesta rodada.',u=>carga(AR.dono(u),2));
   mn.tatica(10,'Carga ao Poente',3,'Cause 4 de dano à Capital rival.',u=>flechas(AR.dono(u),4));
   mn.tatica(11,'Cavalos de Reserva',2,'Invoque dois Batedores do Orkhon.',u=>{for(let i=0;i<2;i++)AR.invocar(AR.dono(u),'a_mn_0');});
   mn.tatica(12,'Aljava de Couro',2,'Compre 2 cartas.',u=>AR.comprar(AR.dono(u),2));
@@ -65,8 +65,8 @@
     climax(p){for(let i=0;i<2;i++)AR.paraMao(p,'a_eg_10');}
   },{
     resumo:'Controle. Atordoe atacantes e proteja a Capital até a décima rodada. Finalize com as Barcas Solares de Rá.',
-    regras:['Até o fim da rodada 9, as unidades egípcias só podem defender.','As Barcas ficam bloqueadas até a rodada 10, mesmo se o Fôlego adiantar a Saga.','Cada Barca custa 5. Reserve Influência para lançar duas na mesma rodada.'],
-    estrategia:{plano:'Ganhe tempo para a Travessia de Rá.',passos:[['Rodadas 1–3','Defenda com sentinelas.'],['Rodadas 4–9','Use a Cheia contra grupos e guarde dois espaços livres na mão.'],['Rodada 10','Lance duas Barcas e use as restantes se o rival se curar.']],chave:['a_eg_7','a_eg_13','a_eg_10'],cuidado:['Barcas ocupam espaço na mão. Evite manter várias na abertura.']}
+    regras:['Até o fim da rodada 9, as unidades egípcias só podem defender. A partir da rodada 10 recebem +1 de Ataque.','As Barcas ficam bloqueadas até a rodada 10, mesmo se o Fôlego adiantar a Saga.','Cada Barca custa 4. Lance apenas uma por rodada, mesmo que seja anulada.'],
+    estrategia:{plano:'Ganhe tempo para a Travessia de Rá.',passos:[['Rodadas 1–3','Defenda com sentinelas.'],['Rodadas 4–9','Use a Cheia contra grupos e guarde dois espaços livres na mão.'],['Rodada 10','Combine a Barca com ataques. Guarde a segunda para a próxima rodada.']],chave:['a_eg_7','a_eg_13','a_eg_10'],cuidado:['Barcas ocupam espaço na mão. Evite manter várias na abertura.']}
   });
   eg.tropa(0,'Porteiro de Karnak',1,1,2,['vigia']);
   eg.tropa(1,'Guarda de Tebas',2,1,2,['vigia']);
@@ -75,10 +75,10 @@
   eg.tropa(4,'Sentinela de Sobek',4,2,4,['vigia']);
   eg.tropa(5,'Esfinge de Gizé',5,2,5,['vigia'],'Grito de Guerra: atordoe o inimigo mais forte.',u=>{const a=maisForte(AR.inimigos(AR.dono(u)));if(a)AR.atordoar(a);});
   eg.tropa(6,'Merit, Senhora das Duas Terras',6,2,7,['lenda','barreira'],'Grito de Guerra: atordoe todos os inimigos e compre 1 carta.',u=>{const p=AR.dono(u);AR.inimigos(p).forEach(a=>AR.atordoar(a));AR.comprar(p,1);});
-  eg.tatica(7,'Cheia do Nilo',6,'Cause 3 de dano a cada inimigo.',u=>[...AR.inimigos(AR.dono(u))].forEach(a=>AR.dano(a,3,null)));
+  eg.tatica(7,'Cheia do Nilo',6,'Cause 4 de dano a cada inimigo.',u=>[...AR.inimigos(AR.dono(u))].forEach(a=>AR.dano(a,4,null)));
   eg.tatica(8,'Areias do Tempo',2,'Atordoe um inimigo e compre 1 carta.',(u,a)=>{AR.atordoar(a);AR.comprar(AR.dono(u),1);},{alvo:{quem:'inimigo'}});
   eg.tatica(9,'Decreto do Faraó',4,'Cause 5 de dano a um inimigo.',AR_F.danoAlvo(5),{velocidade:'rapida',alvo:{quem:'inimigo'}});
-  eg.tatica(10,'Barca Solar de Rá',5,'A partir da rodada 10, cause 8 de dano à Capital rival.',u=>AR.danoCapital(AR.oponente(AR.dono(u)),8),{pode:()=>AR.estado().rodada>=10});
+  eg.tatica(10,'Barca Solar de Rá',4,'A partir da rodada 10, cause 7 de dano à Capital rival. Só uma Barca por rodada, mesmo se anulada.',u=>AR.danoCapital(AR.oponente(AR.dono(u)),7),{umaPorRodada:true,pode:()=>AR.estado().rodada>=10});
   eg.tatica(11,'Lótus Azul',3,'Cure 2 da Capital e compre 1 carta.',u=>{const p=AR.dono(u);AR.curarCapital(p,2);AR.comprar(p,1);});
   eg.fortaleza(12,'Muralhas de Edfu',5,'Reduza em 1 o dano de cada golpe de unidade contra sua Capital.',{escudoCapital:()=>1});
   eg.segredo('Tempestade de Areia',4,'Quando o rival atacar, atordoe os dois atacantes de maior ataque.',()=>AR.estado().combate.pares.map(x=>x.a).sort((a,b)=>AR.atk(b)-AR.atk(a)).slice(0,2).forEach(a=>AR.atordoar(a)));

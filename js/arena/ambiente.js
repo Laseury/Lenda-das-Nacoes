@@ -6,6 +6,7 @@ function arAmbiente(esc,nomePais,bandeira,cena){
   volume.oninput=()=>{Som.trilha.definir(volume.value);percentual.value=volume.value+'%';};
   const paises={
     BR:['mata','✦','Verde da Amazônia'],JP:['templo','✿','Templo das cerejeiras'],RU:['neve','❄','Fortaleza de gelo'],
+    KR:['dragao','墨','Palácio de Joseon'],NL:['nuvens','⚓','Canais de Amsterdã'],MX:['chama','✥','Caminho de Mictlán'],
     EG:['areia','☥','Templo de Rá'],MN:['estepe','➶','Ventos da estepe'],IE:['ruinas','᚛','Pedras de Éire'],
     TH:['chama','✧','Ringue de Bangkok'],AU:['opala','◇','Vale das Opalas'],MA:['bazar','✵','Caravana do Atlas'],
     GR:['nuvens','ϟ','Monte Olimpo'],CN:['dragao','龍','Palácio imperial'],TR:['ruinas','☽','Castelo de Drácula'],
@@ -15,6 +16,16 @@ function arAmbiente(esc,nomePais,bandeira,cena){
   function ornamento(n){
     const [modo,sinal]=paises[n]||paises.PG;
     return `<span class="ar-terra ${modo}"><i></i><i></i><b>${sinal}</b><b>${sinal}</b></span>`;
+  }
+  function territorio(el,p,g){
+    const nivel=Math.min(8,p.divida||0);
+    el.style.setProperty('--agua',((g.mare||0)*14)+'%');
+    el.style.setProperty('--assombro',nivel/8);
+    el.style.setProperty('--sol',Math.max(8,88-g.rodada*8)+'%');
+    el.dataset.aurora=g.rodada>=10?'sim':'nao';
+    el.dataset.tinta=[...(p.tracos||'')].map(s=>({F:'불',A:'물',V:'바람',T:'흙',L:'빛',S:'그늘'})[s]).join('  ');
+    el.dataset.noite=g.noite?'sim':'nao';
+    el.dataset.avaria=p.capital<=5?'fogo':p.capital<=12?'fumaca':'';
   }
   function clima(g){
     const el=$('#ar-atmosfera'),id=g.mundo?.id||'',noite=g.noite||id==='eclipse'||id==='lua';
@@ -81,6 +92,7 @@ function arAmbiente(esc,nomePais,bandeira,cena){
     return {tipo:'invocacao',p,d,classe,atk:AR.atk(u),vida:AR.vida(u)};
   }
   const falas={
+    KR:'O céu ainda guarda um último verso.',NL:'A cidade flutua enquanto giram os moinhos.',MX:'Nossos nomes viverão na memória dos filhos.',
     BR:'Cada voz da mata luta conosco.',JP:'Um só corte decide esta noite.',RU:'O inverno conhece nossos nomes.',
     EG:'O Nilo guardará a nossa história.',MN:'O horizonte é só o começo.',IE:'Que a lança encontre seu destino.',
     TH:'De pé até o último golpe.',AU:'A luz se parte. A pedra resiste.',MA:'O Atlas guarda mais uma passagem.',
@@ -102,5 +114,5 @@ function arAmbiente(esc,nomePais,bandeira,cena){
       ${ornamento(p.nacao)}<small>${esc(classe)} · ${esc(nomePais(p.deckId))}</small>
       <strong>${esc(d.nome)}</strong><span>⚔ ${c.atk}　♥ ${c.vida}</span></div>`;
   }
-  return {iniciar,desfecho,observar,resumo,clima,ornamento,invocacao,cartaz};
+  return {territorio,iniciar,desfecho,observar,resumo,clima,ornamento,invocacao,cartaz};
 }

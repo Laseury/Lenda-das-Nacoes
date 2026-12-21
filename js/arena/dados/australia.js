@@ -77,10 +77,10 @@ const auGuardioes = [
   ['a_au_canguru','Canguru da Escarpa',3,4,4,'🦘',['desafio']],
   ['a_au_ornitorrinco','Ornitorrinco do Remanso',2,3,3,'🌊',['elusivo']],
   ['a_au_cucaburra','Cucaburra da Alvorada',1,2,2,'🐦',['vigia']],
-  ['a_au_vombate','Vombate da Galeria',2,3,5,'🪨',['robusto']],
-  ['a_au_diabo','Diabo-espinhoso do Deserto',1,2,3,'🦎',['furia']],
-  ['a_au_casuar','Casuar da Mata Úmida',3,5,4,'🪶',['rapido']],
-  ['a_au_aguia','Águia-audaz do Vale',4,6,5,'🦅',['esmagar']],
+  ['a_au_vombate','Vombate da Galeria',2,3,4,'🪨',['robusto']],
+  ['a_au_diabo','Diabo-espinhoso do Deserto',1,2,2,'🦎',['furia']],
+  ['a_au_casuar','Casuar da Mata Úmida',3,4,3,'🪶',['rapido']],
+  ['a_au_aguia','Águia-audaz do Vale',4,5,5,'🦅',['esmagar']],
 ];
 for (const dados of auGuardioes) auUnidade(...dados,{guardiaoOpala:true,texto:'Guardião. Ao cair, deixa um Veio de Opala no vale australiano.'});
 auUnidade('a_au_lia','Lia, Geóloga do Vale',3,2,4,'⛏️',['vigia'],{texto:'Grito de Guerra: busque no deck um guardião cuja espécie ainda não foi registrada.',grito:u=>auBuscar(AR.dono(u))});
@@ -95,7 +95,7 @@ auTatica('a_au_agua','Água da Caverna',1,'rapida','💧','Cure 3 de um aliado. 
   (u,a)=>{const p=AR.dono(u); AR.curar(a,3); if (auVeios(p).length) AR.curarCapital(p,2);},{quem:'aliado'});
 auTatica('a_au_clarao','Clarão de Opala',2,'rapida','🌟','Cause 2 de dano a um inimigo. Lapide um Veio, se houver, para causar 4.',
   (u,a)=>AR.dano(a,auGastar(AR.dono(u))?4:2,u),{quem:'inimigo'});
-auTatica('a_au_espiral','Espiral de Fragmentos',2,'lenta','🌀','Reanime o guardião do Veio mais antigo. Se ele voltar, ganha +1/+1 permanente.',
+auTatica('a_au_espiral','Espiral de Fragmentos',3,'lenta','🌀','Reanime o guardião do Veio mais antigo. Se ele voltar, ganha +1/+1 permanente.',
   u=>{const a=auRetornar(AR.dono(u)); if(a) AR.buff(a,1,1,false);});
 auTatica('a_au_raizes','Raízes na Pedra',2,'rapida','🌿','Dê +1/+2 a um aliado nesta rodada. Se for um guardião, ele ganha Barreira também.',
   (u,a)=>{AR.buff(a,1,2);if(a.d.guardiaoOpala) AR.darKw(a,'barreira');},{quem:'aliado'});

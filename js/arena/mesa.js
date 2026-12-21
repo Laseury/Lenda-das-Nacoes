@@ -21,6 +21,9 @@ const AR_MESA = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const f = v => `style="fill:var(${v})"`;
   const BAND = {
+    NL:'<path fill="#ae1c28" d="M0 0h30v7H0z"/><path fill="white" d="M0 7h30v7H0z"/><path fill="#21468b" d="M0 14h30v7H0z"/>',
+    MX:'<path fill="#006847" d="M0 0h10v21H0z"/><path fill="white" d="M10 0h10v21H10z"/><path fill="#ce1126" d="M20 0h10v21H20z"/><circle cx="15" cy="10.5" r="3" fill="#976630"/><path d="M11 11q4 7 8 0" stroke="#006847" fill="none"/>',
+    KR:'<rect width="30" height="21" fill="white"/><circle cx="15" cy="10.5" r="5" fill="#cd2e3a"/><path d="M10 10.5a2.5 2.5 0 0 0 5 0a2.5 2.5 0 0 1 5 0a5 5 0 0 1-10 0" fill="#0047a0"/><path d="M4 7l4-5M6 8l4-5M20 3l4 5M22 2l4 5M4 14l4 5M6 13l4 5M20 18l4-5M22 19l4-5" stroke="black"/>',
     BR: `<rect width="30" height="21" ${f('--br-1')}/><path d="M15 2.6 27.2 10.5 15 18.4 2.8 10.5Z" ${f('--br-2')}/><circle cx="15" cy="10.5" r="4.4" ${f('--br-3')}/>`,
     JP: `<rect width="30" height="21" ${f('--jp-1')}/><circle cx="15" cy="10.5" r="6.3" ${f('--jp-2')}/>`,
     NO: `<rect width="30" height="21" ${f('--no-1')}/><rect x="8" width="6" height="21" ${f('--no-2')}/><rect y="7.5" width="30" height="6" ${f('--no-2')}/><rect x="9.5" width="3" height="21" ${f('--no-3')}/><rect y="9" width="30" height="3" ${f('--no-3')}/>`,
@@ -118,7 +121,7 @@ const AR_MESA = (() => {
     const selo = prev ? `<span class="ar-prev ${prev}" title="Vida prevista após os golpes">${prev === 'morre' ? '☠' : '♥ '+E.previsao.vidas.get(c.uid)}</span>` : '';
     return `<div class="ar-carta ${d.lendaria||d.kw?.includes('lenda')||d.heroi||d.evolui?'ar-prisma':''} tam-${tam} n-${d.nacao} k-${d.tipo} ${d.evolui && d.nacao === 'JP' ? 'evolucao-jp' : ''} ${!u && c.romanizada ? 'romanizada' : ''} ${d.ficha ? 'ficha' : ''} ${d.campeao ? 'campeao' : ''} ${d.heroi ? `e-heroi n${nivelHeroi(d, u)}` : ''} ${d.assinatura ? 'e-assinatura' : ''} ${u && AR.doAno(u) ? 'do-ano' : ''} ${u && AR.gaeAtiva(u) ? 'heroi' : ''} ${est} ${prev === 'morre' ? 'vai-morrer' : ''} ${classes}" data-uid="${c.uid}">
       ${custo}${u && d.id === "a_ma_caravana" ? `<span class="ar-estrelas">🐪 ${u.etapas || 0}/3</span>` : ""}
-      <div class="ar-arte ${foto ? 'com-foto' : ''}">${foto}<span class="ar-icone" aria-hidden="true">${d.icone}</span><span class="ar-tipo">${tipo}</span></div>
+      <div style="--crosta:${Math.min(95,(u?.gelo||0)*24)}%" class="ar-arte ${foto ? 'com-foto' : ''}">${foto}<span class="ar-icone" aria-hidden="true">${d.icone}</span><span class="ar-tipo">${tipo}</span></div>
       <div class="ar-nome">${esc(d.nome)}</div>
       ${kws.length ? `<div class="ar-kws">${kws.map(k => `<span title="${AR_KW[k].nome}">${AR_KW[k].icone}${mostraTexto ? `<em>${AR_KW[k].nome}</em>` : ''}</span>`).join('')}</div>` : ''}
       ${mostraTexto && texto ? `<div class="ar-texto">${texto}</div>` : ''}
@@ -175,11 +178,12 @@ const AR_MESA = (() => {
     const S = p.saga;
     if (!S) return '';
     const D = S.d;
+    const lider = p.lider?.d || AR_LIDERES[Object.values(AR_DECKS).find(deck=>deck.saga===D.id)?.lider];
     return `<div class="ar-saga-carta n-${D.nacao}">
-      <div class="ar-saga-topo com-foto" ${bg(D.arte)}><span class="ar-saga-ico">${D.icone}</span><div><strong>${esc(D.nome)}</strong><em>${E.assistindo ? `Saga · ${p.nome || ''}` : p.i === EU ? 'Sua Saga' : 'Saga da CPU'} · Capítulo ${S.feitos.size}/5</em></div></div>
-      <ol class="ar-saga-lista">${D.marcos.map(m => `<li class="${S.feitos.has(m.id) ? 'feito' : ''}"><span class="ar-saga-m">${m.icone}</span><div><b>${esc(m.nome)}</b>${S.feitos.has(m.id) ? ' ✔' : ''}<small>${esc(m.texto)}</small><small class="ar-lei">Lei: ${esc(m.leiTexto)}</small></div></li>`).join('')}</ol>
+      <div class="ar-saga-topo com-foto" ${bg(D.arte)}><span class="ar-saga-ico">${D.icone}</span><div><strong>${esc(D.nome)}</strong><em>${E.assistindo ? `Saga · ${p.nome || ''}` : p.i === EU ? 'Sua Saga' : 'Saga da CPU'} · Capítulo ${S.feitos.size}/${D.marcos.length}</em></div></div>
+      <ol class="ar-saga-lista">${D.marcos.map(m => `<li class="${S.feitos.has(m.id) ? 'feito' : ''}"><span class="ar-saga-m">${m.icone}</span><div><b>${esc(m.nome)}</b>${S.feitos.has(m.id) ? ' ✔' : ''}<small>${esc(m.texto)}</small>${m.leiTexto!==m.texto? `<small class="ar-lei">${esc(m.leiTexto)}</small>`:''}</div></li>`).join('')}</ol>
       ${D.id === 'zodiaco' ? `<p class="ar-roda">${Object.values(AR_SIGNOS).map(x => `<span class="${G() && G().jog[p.i] && G().jog[p.i].zodiaco.has(x.id) ? 'ja' : ''}" title="${x.nome}">${x.icone}</span>`).join('')}</p>` : ''}
-      <p class="ar-saga-climax"><b>3º Capítulo:</b> o Líder ascende. <b>Clímax · ${esc(D.climaxNome)}:</b> ${esc(D.climaxTexto)}</p>
+      <p class="ar-saga-climax"><b>Ascensão</b> ${esc(lider?.ascensao.texto||"")} <b>Clímax · ${esc(D.climaxNome)}:</b> ${esc(D.climaxTexto)}</p>
       <p class="ar-saga-folego">${S.folego === 'pronto' ? '💨 <b>Fôlego pronto:</b> o próximo Marco conta em dobro.' : S.folego === 'usado' ? '💨 Fôlego já usado.' : '💨 Fôlego: a 1ª vez que a Capital cair a 5 ou menos, o próximo Marco conta em dobro.'}</p>
     </div>`;
   }
@@ -187,23 +191,24 @@ const AR_MESA = (() => {
     if (!p.saga) return '';
     const S = p.saga;
     return `<div class="ar-saga-trilha n-${p.nacao} ${S.folego === 'pronto' ? 'folego' : ''}" data-saga="${p.i}" title="${esc(S.d.nome)}: toque para ver">
-      <span class="ar-saga-nome">${S.d.icone} <b>${S.feitos.size}</b>/5</span>
+      <span class="ar-saga-nome">${S.d.icone} <b>${S.feitos.size}</b>/${S.d.marcos.length}</span>
       <span class="ar-saga-pips">${S.d.marcos.map(m => `<i class="${S.feitos.has(m.id) ? 'feito' : ''}">${m.icone}</i>`).join('')}</span></div>`;
   }
   function palco(p) {
     const el = $(`#ar-palco-${lugar(p.i)}`);
     if (!el) return;
     const cap = p.saga ? p.saga.feitos.size : 0;
-    const climax = p.campo.some(u => u.d.climax) || (p.saga && cap >= 5);
+    const climax = p.campo.some(u => u.d.climax) || (p.saga && cap >= p.saga.d.marcos.length);
     el.className = `ar-palco ${p.i === EU ? 'baixo' : 'cima'} n-${p.nacao} cap-${cap} ${climax ? 'climax' : ''}`;
-    el.style.setProperty('--cap', cap);
+    el.style.setProperty('--cap', Math.min(5,cap));
+    ambiente.territorio(el,p,G());
     const chave = p.nacao + ':' + (p.saga ? [...p.saga.feitos].join(',') : '-');
     if (el.dataset.k === chave) return;
     el.dataset.k = chave;
     const luzes = p.saga ? p.saga.d.marcos.filter(m => p.saga.feitos.has(m.id)).map((m, k) => `<span class="ar-palco-luz" style="--k:${k}">${m.icone}</span>`).join('') : '';
     const n = Math.min(20, 4 + cap * 3);
     const parts = Array.from({ length: n }, () => `<span class="ar-part" style="--x:${(Math.random() * 100).toFixed(1)}%;--t:${(5 + Math.random() * 7).toFixed(1)}s;--d:${(-Math.random() * 10).toFixed(1)}s;--s:${(0.6 + Math.random() * 0.9).toFixed(2)}"></span>`).join('');
-    el.innerHTML = `<span class="ar-palco-cena" style="background-image:url('arte/ce_${p.nacao.toLowerCase()}.jpg')"></span>` + ambiente.ornamento(p.nacao) + luzes + parts;
+    el.innerHTML = `<span class="ar-palco-cena" style="background-image:url('arte/ce_${p.nacao.toLowerCase()}.jpg')"></span>` + ambiente.ornamento(p.nacao) + '<span class="ar-paisagem"></span>' + luzes + parts;
   }
 
   /* O Evento ativo pinta o meio do tabuleiro, por trás de tudo (ew_: panorama; sem ele, a arte da carta desfocada). */
@@ -333,6 +338,7 @@ const AR_MESA = (() => {
       if (g.pilha.length && !AR.resposta(c.d)) toast('Com a Pilha aberta, só entram Táticas Rápidas e Instantâneas.');
       else if (g.fase === 'janela' && !AR.resposta(c.d)) toast('No combate só entram Táticas Rápidas e Instantâneas.');
       else if (g.fase === 'bloqueio') toast('Primeiro escolha os bloqueios e toque em OK.');
+      else if (c.d.umaPorRodada && p.limitesTatica?.[c.id] === g.rodada) toast(c.d.nome + ' já foi usada nesta rodada.');
       else if (c.id === 'a_eg_10' && g.rodada < 10) toast('A Barca Solar de Rá só pode ser usada a partir da rodada 10.');
       else if (c.d.evolui && !AR.podeDireto(p, c) && !AR.podeEvoluir(p, c)) toast(AR.basesEvolucao(p, c).length ? `Falta Influência: evoluir custa ${n}.` : `Sem a forma base em campo (desde a rodada anterior). Direto custa ${AR.custoDireto(c)}.`);
       else if (n > (c.d.tipo === 'tatica' ? p.inf + p.reserva : p.inf)) toast(`Falta Influência: custa ${n} e você tem ${p.inf}${c.d.tipo === 'tatica' && p.reserva ? ` (+${p.reserva} de Reserva)` : ''}.`);
@@ -396,6 +402,7 @@ const AR_MESA = (() => {
     if (!AR.podeSerAtacante(u)) { toast(`${u.d.nome} não pode atacar agora.`); return; }
     const A = E.ataque;
     if (A.sel.has(u.uid)) { A.sel.delete(u.uid); delete A.desafios[u.uid]; if (A.ultimo === u.uid) A.ultimo = null; }
+    else if (AR.filtrarMare([...ordemDoAtaque(),u]).length<=A.sel.size) {toast('Na maré 4, até dois terrestres podem atacar.');return;}
     else if (A.sel.size >= AR.limiteAtaque(eu())) { const n = AR.limiteAtaque(eu()); toast(`Agora só dá para atacar com ${n} ${n > 1 ? 'unidades' : 'unidade'} por vez.`); return; }
     else { A.sel.add(u.uid); A.ultimo = AR.temKw(u, 'desafio') ? u.uid : null; }
     if (!A.sel.size) E.ataque = null;
@@ -517,12 +524,60 @@ const AR_MESA = (() => {
     if (AR.podeAtacar(p)) return { txt: `Sua vez. <b>${esc(AR.campeao(p).d.nome)} pode investir sozinho</b>${AR.custoInvestida(p) ? ` (💎${AR.custoInvestida(p)})` : ' de graça'}: toque nele.`, extra: fus };
     return { txt: g.estandarte === EU ? 'Sua vez. Você já atacou nesta rodada.' : 'Sua vez. A CPU tem o Estandarte 🚩: prepare a defesa.', extra: fus };
   }
+  function painelNacao(){
+    const p=eu(),g=G(),rotulos=[];
+    if(g.jog.some(q=>q.deckId==='nl'))rotulos.push('⚓ Maré '+(g.mare||0)+'/5');
+    for(const q of g.jog){
+      const lado=q===p?'':'Rival ';
+      if(q.deckId==='kr')rotulos.push(lado+'🖌 '+(q.tracos||'').padEnd(3,'·')+' · '+(q.obras?.size||0)+'/6');
+      if(q.deckId==='mx')rotulos.push(lado+'💀 Dívida '+(q.divida||0)+'/9'+(q.coroa?' 👑':''));
+    }
+    return rotulos.length?'<button class="ar-horizonte" data-ar="nacao">'+rotulos.join(' · ')+' ▾</button>':'';
+  }
+  function abrirNacao(){
+    const dlg=$('#ar-nacao'),p=eu(),g=G(),r=AR.oponente(p);
+    const vez=podeAgir()&&AR.minhaVez(p)&&g.fase==='acao'&&!g.pilha.length;
+    const botao=(k,n,u=null,ok=true)=>'<button class="btn pequeno" value="'+k+'" data-alvo="'+(u?.uid??'')+'" '+(vez&&ok?'':'disabled')+'>'+esc(n)+'</button>';
+    let html='';
+    for(const id of new Set([p.deckId,r.deckId])){
+      if(!['mx','kr','nl'].includes(id))continue;
+      const d=AR_DECKS[id];
+      html+='<h3>'+esc(d.nome)+'</h3><p>'+esc(AR_SAGAS[id].resumo)+'</p>'+d.regras.map(t=>'<p>'+esc(t)+'</p>').join('');
+      if(id==='kr'){
+        html+=Horizontes.receitas.map((seq,i)=>'<p>'+seq+' · '+esc(AR_CARTAS['a_kr_'+(14+i)].texto)+'</p>').join('');
+        if(p.deckId===id){
+          html+='<p>Traços atuais · '+(p.tracos||'nenhum')+'<br>Obras criadas · '+[...(p.obras||[])].map(i=>esc(AR_CARTAS['a_kr_'+(14+i)].nome)).join(', ')+'</p>';
+          html+='<b>Escolha a tinta e depois use o Poder do Líder.</b><br>';
+          for(const [k,n] of Object.entries(Horizontes.elementos))html+=botao(k,((p.tinta||'F')===k?'✓ ':'')+n);
+          html+=botao('pos','Traço '+((p.posicao||0)+1)+' ⇄',null,p.tracos?.length===2);
+          if(p.lider.nivel>=2)html+=botao('inverter','Inverter',null,p.tracos?.length===2);
+        }
+      }
+      if(id==='nl'){
+        if(p.deckId===id)html+=botao('sentido','Direção do poder e engenheiro · '+(p.baixar?'↓ baixar':'↑ subir')+' ⇄');
+        if(r.deckId===id)html+=botao('drenar','Drenar 1 · 💎2',null,g.mare>0&&p.inf>=2&&p.dreno!==g.rodada);
+      }
+      if(id==='mx'&&p.deckId===id){
+        html+=botao('quitar','Quitar 1 · 💎1',null,p.inf>=1&&p.divida>0);
+        for(const u of p.campo)html+=botao('ritual','Sacrificar '+u.d.nome+' · '+AR.atk(u)+'/'+AR.vida(u),u,p.ritual!==g.rodada);
+      }
+    }
+    dlg.innerHTML=html+'<p><button class="btn pequeno" value="fechar">Voltar ao duelo</button></p>';
+    dlg.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      dlg.close();
+      if(b.value==='fechar'||g!==G())return;
+      acao(()=>AR.acaoNacao(p,b.value,p.campo.find(u=>String(u.uid)===b.dataset.alvo)));
+      if(['sentido','pos','inverter',...Object.keys(Horizontes.elementos)].includes(b.value))abrirNacao();
+    };
+    dlg.showModal();
+  }
   function clicarBotao(k) {
     const p = eu();
     if (k === 'pausa') { E.pausa = !E.pausa; parar(); render(); proximo(); return; }
     if (k === 'cancelar') { limparModo(); render(); return; }
     if (k === 'passar') return acao(() => AR.passar(p));
-    if (k === 'todos') { if (!E.ataque) E.ataque = { sel: new Set(), desafios: {}, ultimo: null }; for (const u of p.campo.slice().sort((a, b) => AR.atk(b) - AR.atk(a))) if (AR.podeSerAtacante(u) && E.ataque.sel.size < AR.limiteAtaque(p)) E.ataque.sel.add(u.uid); E.ataque.ultimo = null; render(); return; }
+    if (k === 'todos') { if (!E.ataque) E.ataque = { sel: new Set(), desafios: {}, ultimo: null }; for (const u of p.campo.slice().sort((a, b) => AR.atk(b) - AR.atk(a))) if (AR.podeSerAtacante(u) && E.ataque.sel.size < AR.limiteAtaque(p) && AR.filtrarMare([...ordemDoAtaque(),u]).length>E.ataque.sel.size) E.ataque.sel.add(u.uid); E.ataque.ultimo = null; render(); return; }
     if (k === 'confirmar-ataque') {
       const sel = ordemDoAtaque();
       const des = E.ataque.desafios;
@@ -638,7 +693,7 @@ const AR_MESA = (() => {
   }
   function capital(p) {
     const pct = Math.min(100,Math.max(0,100*p.capital/AR_AJUSTES.capital));
-    return `<span class="ar-cap-gema" data-estado="${pct<=25?'critico':pct<=60?'ferido':'inteiro'}">${p.capital}</span><small>${E.assistindo ? esc(p.nome) : p.i === EU ? 'Sua Capital' : 'Capital CPU'}</small>
+    return `<span class="ar-cap-gema" style="--cidade:url('arte/ce_${p.nacao.toLowerCase()}.jpg')" data-estado="${pct<=25?'critico':pct<=60?'ferido':'inteiro'}">${p.capital}</span><small>${E.assistindo ? esc(p.nome) : p.i === EU ? 'Sua Capital' : 'Capital CPU'}</small>
       <span class="ar-vida-trilho" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
   }
   function mana(p) {
@@ -701,7 +756,7 @@ const AR_MESA = (() => {
         </div>${meu?ataque:defesa}</div>`;
     }).join('') : '<span class="ar-luta-vazia">⚔ Zona de combate</span>';
     const resumo = pv && pares.length ? `<span class="ar-projecao" title="Somente golpes visíveis. Segredos, táticas e outros efeitos podem mudar o resultado.">Previsão · ${pv.alvo.i===EU?'Sua Capital':'Capital rival'} <b>${pv.alvo.capital} → ${pv.restante}</b></span>` : '';
-    const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${resumo}${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
+    const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${painelNacao()}${resumo}${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
     const pilha = g.pilha.length ? `<div class="ar-pilha-zona"><span class="ar-pilha-rot">Resolve do 1º em diante</span>${g.pilha.map((it, k) => {
       const d = it.gae ? {nome:it.P.nome,icone:'🔱',arte:'a_ie_gaebulg_asc'} : it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
       return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}</small></span></div>`;
@@ -858,7 +913,8 @@ const AR_MESA = (() => {
     $('#ar-lider-eu').innerHTML = liderZona(eu());
     for (const p of [cpu(),eu()]) {
       const identidade = $('#ar-identidade-' + lugar(p.i));
-      if (identidade) identidade.innerHTML = `${bandeira(p.nacao)} <b>${esc(nomePais(p.deckId))}</b><span title="Deck · Mão · Mortos">🂠 ${p.deck.length}　✋ ${p.mao.length}　<span class="ar-mortos">☠ ${p.mortos.length}</span></span>`;
+      if(identidade)identidade.title=p.ia?'IA · '+(AR_IA.estilos[p.deckId]?.nome||''):'';
+      if (identidade) identidade.innerHTML = `${bandeira(p.nacao)} <b>${esc(nomePais(p.deckId))}</b><span title="Deck · Mão · Mortos">🂠 ${p.deck.length}　✋ ${p.mao.length}　<button type="button" data-tumulo="${p.i}" class="ar-mortos" title="Consultar cemitério">☠ ${p.mortos.length}</button></span>`;
     }
     $('#ar-pilha-eu').innerHTML = `<span class="ar-pilha-deck ${eu().deuses ? 'deuses' : ''}" title="${eu().deuses ? 'O Panteão: seu deck agora só tem deuses' : 'Cartas no seu deck'}"><b>${eu().deck.length}</b></span><small>Deck</small>`;
     $('#ar-capital-1').innerHTML = rv(capital(cpu()));
@@ -926,13 +982,30 @@ const AR_MESA = (() => {
     const g = G(), el = $('#ar-mercado');
     if (!el) return;
     const b = document.querySelector('[data-ar="mercado"]');
-    if (b) b.classList.toggle('pode', podeAgir() && g.mercado.some((_, k) => AR.podeMercado(eu(), k)||AR.podeRenovarMercado(eu(),k)));
+    const livre=podeAgir()&&!E.replay;
+    const escuro=E.bazar==='negro'&&g.rodada>=AR.rodadaNegro;
+    if(b)b.classList.toggle('pode',livre&&(g.mercado.some((_,k)=>AR.podeMercado(eu(),k)||AR.podeRenovarMercado(eu(),k))||g.negro?.some((_,k)=>AR.podeNegro(eu(),k))));
     if (!E.mercadoAberto) { el.hidden = true; return; }
     const p = eu();
-    el.innerHTML = `<div class="ar-mercado-topo com-foto"><strong>🏪 Mercado Mundial</strong><button class="ar-icone-btn" data-ar="mercado" title="Fechar">✕</button></div>
-      <p class="ar-mercado-txt">Cartas neutras à venda nesta rodada. ${AR.bencao(p, 'feira') ? 'Com a Grande Feira, para Pangeia é <b>de graça</b> (1 compra por rodada):' : `Custa ${AR.MERCADO_PRECO} de Influência e você compra <b>1 por rodada</b>:`} a carta vai para a mão e depois é jogada pelo custo normal.</p>
-      <p class="ar-mercado-req ${p.mao.length <= AR.MERCADO_MAO ? 'ok' : 'nao'}">✋ Requisito: estar com <b>${AR.MERCADO_MAO} cartas ou menos</b> na mão. Você tem ${p.mao.length}.${AR.motivoMercado(p) && p.mao.length <= AR.MERCADO_MAO ? ` ${esc(AR.motivoMercado(p))}` : ''}</p>
-      <div class="ar-mercado-itens">${g.mercado.map((m, k) => `<div class="ar-mercado-item">${htmlCarta({ uid: 0, d: AR_CARTAS[m.id], dono: E.assistindo ? null : EU }, { tam: 'grande' })}<button class="btn primario" data-comprar="${k}" ${podeAgir() && AR.podeMercado(p, k) ? '' : 'disabled'}>${AR_DECKS[p.deckId].soCampeao && AR_CARTAS[m.id].tipo === 'unidade' ? 'Só Cú Chulainn luta' : p.mao.length > AR.MERCADO_MAO ? `✋ Mão com ${p.mao.length}` : `Comprar (💎${AR.precoMercado(p, k)})`}</button>${podeAgir()&&AR.podeRenovarMercado(p,k)?`<button class="btn pequeno" data-renovar="${k}">↻ Renovar grátis</button>`:''}</div>`).join('') || '<p>O Mercado está vazio nesta rodada.</p>'}</div>`;
+    const limite=escuro?AR.limiteNegro:AR.MERCADO_MAO;
+    const itens=escuro?g.negro.map(id=>({id})):g.mercado;
+    const usado=p.comprasRodada>=AR.comprasMercado(p);
+    el.classList.toggle('submundo',escuro);
+    el.innerHTML=`<div class="ar-mercado-topo com-foto"><strong>${escuro?'☾ Mercado Negro':'⚖ Mercado Mundial'}</strong><button class="ar-icone-btn" data-ar="mercado" title="Fechar">✕</button></div>
+    <div class="ar-lojas"><button data-loja="mundial" aria-pressed="${!escuro}">Mundial</button>
+    <button data-loja="negro" aria-pressed="${escuro}" ${g.rodada<AR.rodadaNegro?'disabled':''}>Mercado Negro ${g.rodada<AR.rodadaNegro?'· abre na 6ª rodada':''}</button></div>
+    <p class="ar-mercado-txt">${escuro?'Pague com Vida, mantendo ao menos 1. As cartas têm custo base zero. A Feira não reduz o preço.':'Compre com Influência e jogue a carta pelo custo normal. Quanto maior a raridade, menor a chance de aparecer.'} Uma compra por rodada entre as duas lojas.</p>
+    <p class="ar-mercado-req ${p.mao.length<=limite&&!usado?'ok':'nao'}">♥ ${p.capital} · 💎 ${p.inf} · Mão ${p.mao.length}/${limite} para comprar ${usado?' · Compra já usada':p.mao.length>limite?' · Reduza sua mão':''}</p>
+    <div class="ar-mercado-itens">${itens.map(({id},k)=>{
+      const d=AR_CARTAS[id],preco=escuro?d.precoVida:AR.precoMercado(p,k);
+      const pode=livre&&(escuro?AR.podeNegro(p,k):AR.podeMercado(p,k));
+      const motivo=AR_DECKS[p.deckId].soCampeao&&d.tipo==='unidade'?'Só Cú Chulainn luta':escuro&&p.capital<=preco?'Vida insuficiente':'Comprar · '+(escuro?'♥ ':'💎 ')+preco;
+      return `<div class="ar-mercado-item" data-raro="${d.nivelMercado??4}">
+        <strong class="ar-faixa">${escuro?'Pacto':esc(d.raridade)} · ${d.tipo==='unidade'?'Unidade':'Tática'}</strong>
+        ${htmlCarta({uid:0,d,dono:E.assistindo?null:EU},{tam:'grande'})}
+        <button class="btn primario" ${escuro?'data-negro':'data-comprar'}="${k}" ${pode?'':'disabled'}>${motivo}</button>
+        ${!escuro&&livre&&AR.podeRenovarMercado(p,k)?`<button class="btn pequeno" data-renovar="${k}">↻ Renovar grátis</button>`:''}</div>`;
+    }).join('')||'<p>Ofertas esgotadas até a próxima rodada.</p>'}</div>`;
     el.hidden = false;
   }
   /* Eclipse e Festival: escolher cartas da mão */
@@ -1080,7 +1153,7 @@ const AR_MESA = (() => {
       case 'ganhaBarreira': hRes(`🛡 ${d.u.d.nome} ganhou Barreira`, 'bloq'); break;
       case 'protege': hRes(d.tudo ? `🛡 ${capDe(d.p)} protegida` : `🛡 ${capDe(d.p)}: ${d.evitado} de dano evitado`, 'bloq'); break;
       case 'sacrificio': hRes(`🔥 ${d.u.d.nome} sacrificado`, 'morte'); break;
-      case 'capitulo': hNovo({ p: d.p.i, ic: '📜', verbo: `Saga · Capítulo ${['I', 'II', 'III', 'IV', 'V'][d.cap - 1]}`, nome: d.m.nome, icone: d.m.icone, arte: d.p.saga.d.arte, saga: true, txt: d.m.leiTexto }); break;
+      case 'capitulo': hNovo({ p: d.p.i, ic: '📜', verbo: `Saga · Capítulo ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][d.cap - 1]}`, nome: d.m.nome, icone: d.m.icone, arte: d.p.saga.d.arte, saga: true, txt: d.m.leiTexto }); break;
       case 'climax': hNovo({ p: d.p.i, ic: '🌟', verbo: 'Clímax', nome: d.p.saga.d.climaxNome, arte: d.p.saga.d.arte, icone: d.p.saga.d.icone, txt: d.p.saga.d.climaxTexto }); break;
       case 'ascensao': hNovo({ p: d.p.i, ic: '✦', verbo: 'Líder ascendeu', nome: d.p.lider.d.nome, arte: AR_CARTAS[d.p.lider.d.carta].arte, icone: d.p.lider.d.icone }); break;
       case 'heroi': { const H = AR_HEROIS[d.base], def = AR_CARTAS[H.niveis[d.nivel - 1]]; hNovo({ p: d.p.i, ic: '⭐', verbo: `Herói nível ${d.nivel}`, nome: def.nome, id: def.id, arte: def.arte, icone: def.icone }); break; }
@@ -1292,7 +1365,7 @@ const AR_MESA = (() => {
     if (c.tipo==='invocacao') el.innerHTML=ambiente.cartaz(c);
     else if (c.tipo !== 'heroi') el.innerHTML = c.tipo === 'climax'
       ? `<div class="ar-cine-caixa com-foto n-${S.nacao}" ${bg(S.arte)}><span class="ar-cine-ico">${S.icone}</span><small>${deQuem} · Clímax</small><strong>${esc(S.climaxNome)}</strong><p>${esc(S.climaxTexto)}</p></div>`
-      : `<div class="ar-cine-caixa com-foto n-${S.nacao}" style="background-image:url('arte/ce_${S.nacao.toLowerCase()}.jpg')"><span class="ar-cine-ico">${c.m.icone}</span><small>${deQuem} · Capítulo ${['I', 'II', 'III', 'IV', 'V'][c.cap - 1]}${c.folego ? ' · Fôlego' : ''}</small><strong>${esc(c.m.nome)}</strong><p><b>Lei:</b> ${esc(c.m.leiTexto)}</p>${c.cap === 3 ? '<p class="ar-cine-extra">✦ O Líder ascende!</p>' : ''}</div>`;
+      : `<div class="ar-cine-caixa com-foto n-${S.nacao}" style="background-image:url('arte/ce_${S.nacao.toLowerCase()}.jpg')"><span class="ar-cine-ico">${c.m.icone}</span><small>${deQuem} · Capítulo ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][c.cap - 1]}${c.folego ? ' · Fôlego' : ''}</small><strong>${esc(c.m.nome)}</strong><p>${esc(c.m.leiTexto)}</p>${c.p.lider.d.ascensao.evento==='saga' && c.cap===c.p.lider.d.ascensao.alvo ? '<p class="ar-cine-extra">✦ O Líder ascende!</p>' : ''}</div>`;
     if(c.tipo==='climax')el.insertAdjacentHTML('afterbegin',ambiente.ornamento(c.p.nacao));
     el.innerHTML = rv(el.innerHTML);
     const tempo = c.tipo === 'climax' ? 2800 : c.tipo === 'heroi' || c.classe==='Campeão' ? 2500 : c.classe==='Herói' ? 1450 : 2100;
@@ -1621,7 +1694,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 2;
+  const VERSAO = 6;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;
@@ -1907,7 +1980,7 @@ const AR_MESA = (() => {
   function iniciarPartida(decks, opcoes) {
     limparEfeitos();
     disporMesa();
-    E.mercadoAberto = false; E.escolhaMao = new Set();
+    E.mercadoAberto = false; E.bazar='mundial'; E.escolhaMao = new Set();
     E.cines = []; E.cineAte = 0; E.leituras = []; E.lerNovas = []; E.hist = []; E.histAlvo = null; E.quadros = []; E.replay = null; clearTimeout(E.timerReplay); $('#ar-jogo').classList.remove('replay');
     limparModo();
     E.bloqueio = null; E.toast = null;
@@ -2049,6 +2122,20 @@ const AR_MESA = (() => {
         if(AR.escolherCartaMundo(eu(),escolhaMundo.dataset.cartaMundo,+escolhaMundo.dataset.posicao)){render();proximo();}
         return;
       }
+      const tumulo=e.target.closest('[data-tumulo]');
+      if(tumulo&&G()){
+        const p=G().jog[+tumulo.dataset.tumulo],dlg=$('#ar-cemiterio');
+        dlg.innerHTML=`<form method="dialog"><button class="btn pequeno">Fechar</button><h2 id="ar-cem-titulo">Cemitério · ${esc(nomePais(p.deckId))}</h2></form>
+          <p>${p.mortos.length} unidades · Mais recentes primeiro</p><div class="ar-sepulturas">${[...p.mortos].reverse().map(id=>htmlCarta({uid:0,d:AR_CARTAS[id],dono:p.i},{tam:'grande'})).join('')||'Nenhuma unidade no cemitério.'}</div>`;
+        dlg.showModal();return;
+      }
+      const loja=e.target.closest('[data-loja]');
+      if(loja&&G()){E.bazar=loja.dataset.loja;renderMercado();return;}
+      const negro=e.target.closest('[data-negro]');
+      if(negro&&G()){
+        if(podeAgir()&&AR.comprarNegro(eu(),+negro.dataset.negro)){E.mercadoAberto=false;render();}
+        return;
+      }
       const renovar=e.target.closest('[data-renovar]');
       if(renovar && G()){
         if(podeAgir() && AR.renovarMercado(eu(),+renovar.dataset.renovar))render();
@@ -2081,6 +2168,7 @@ const AR_MESA = (() => {
       const b = e.target.closest('[data-ar]');
       if (b) {
         const k = b.dataset.ar;
+        if(k==='nacao'){abrirNacao();return;}
         if (k === 'anular') { if(podeAgir()) acao(()=>AR.anular(eu())); return; }
         if (k === 'memoria') { abrirMemoria(); return; }
         if (k === 'fechar-memoria') { $('#ar-memoria').close(); return; }

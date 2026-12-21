@@ -43,29 +43,29 @@ AR_DECKS.ru = {
     ['a_ru_campones', 3],          // Camponês da Estepe (custo 1, 1/3)
     ['a_ru_cossaco', 3],           // Cossaco do Don (custo 2, 3/4)
     ['a_ru_lobo', 3],              // Lobo da Taiga (custo 1, 2/2)
-    ['a_ru_domovoi', 2],           // Domovoi (custo 2, 1/2)
-    ['a_ru_snegurochka', 3],       // Snegurochka (custo 3, 2/2)
+    ['a_ru_domovoi', 2],           // Domovoi (custo 1, 2/3)
+    ['a_ru_snegurochka', 3],       // Snegurochka (custo 2, 3/4)
     ['a_ru_strelets', 2],          // Strelets do Kremlin (custo 2, 3/3)
-    ['a_ru_bailarina', 1],         // Dançarina da Geada (custo 2, 3/2)
+    ['a_ru_bailarina', 1],         // Dançarina da Geada (custo 2, 3/3)
     ['a_ru_rusalka', 2],           // Vodianoi (custo 2, 2/3)
-    ['a_ru_matri', 3],             // Matriosca (custo 4, 3/4)
+    ['a_ru_matri', 3],             // Matriosca (custo 3, 3/4)
     ['a_ru_baba', 1],              // Baba Yaga (custo 4, 3/4)
-    ['a_ru_urso', 2],              // Urso Siberiano (custo 4, 5/5)
+    ['a_ru_urso', 2],              // Urso Siberiano (custo 4, 5/6)
     ['a_ru_passaro', 1],           // Pássaro de Fogo (custo 5, 4/3)
     ['a_ru_koschei', 1],           // Koschei, o Imortal (custo 5, 4/4)
     ['a_ru_ilya', 1],              // Ilya Muromets (custo 5, 4/5)
     /* Táticas */
-    ['a_ru_vento', 2],             // Vento Siberiano (custo 2)
+    ['a_ru_vento', 2],             // Vento Siberiano (custo 1)
     ['a_ru_samovar', 1],           // Samovar (custo 2)
     ['a_ru_estilhaco', 2],         // Estilhaçar (custo 3)
     ['a_ru_marcha', 1],            // Marcha dos Bogatyrs (custo 3)
-    ['a_ru_nevasca', 2],           // Nevasca (custo 5)
+    ['a_ru_nevasca', 2],           // Nevasca (custo 4)
     /* Segredos */
     ['a_ru_terra', 1],             // Terra Arrasada (custo 2)
     ['a_ru_lago', 1],              // Batalha do Lago Gelado (custo 3)
     /* Contínuas */
     ['a_ru_ovo', 1],               // Ovo de Koschei (custo 2)
-    ['a_ru_palacio', 1],           // Palácio de Inverno (custo 3)
+    ['a_ru_palacio', 1],           // Palácio de Inverno (custo 2)
   ],
 };
 
@@ -106,18 +106,18 @@ arUnidade({ id: 'a_ru_campones', nome: 'Camponês da Estepe', nacao: 'RU', custo
 arUnidade({ id: 'a_ru_cossaco', nome: 'Cossaco do Don', nacao: 'RU', custo: 2, atk: 3, vida: 4, kw: ['desafio'], icone: '🐎', arte: 'a_ru_cossaco' });
 arUnidade({ id: 'a_ru_lobo', nome: 'Lobo da Taiga', nacao: 'RU', custo: 1, atk: 2, vida: 2, icone: '🐺', arte: 'a_ru_lobo',
   texto: 'Tem +1 de Ataque se algum inimigo tiver Gelo.', atkExtra: (u, p) => AR.inimigos(p).some(x => x.gelo) ? 1 : 0 });
-arUnidade({ id: 'a_ru_domovoi', nome: 'Domovoi', nacao: 'RU', custo: 2, atk: 1, vida: 2, icone: '🕯️', arte: 'a_ru_domovoi',
+arUnidade({ id: 'a_ru_domovoi', nome: 'Domovoi', nacao: 'RU', custo: 1, atk: 2, vida: 3, icone: '🕯️', arte: 'a_ru_domovoi',
   texto: 'No início de cada rodada, cure 1 da sua Capital.', noInicio: u => AR.curarCapital(AR.dono(u), 1) });
-arUnidade({ id: 'a_ru_snegurochka', nome: 'Snegurochka', nacao: 'RU', custo: 3, atk: 2, vida: 2, gela: true, icone: '👸', arte: 'a_ru_snegurochka',
+arUnidade({ id: 'a_ru_snegurochka', nome: 'Snegurochka', nacao: 'RU', custo: 2, atk: 3, vida: 4, gela: true, icone: '👸', arte: 'a_ru_snegurochka',
   texto: 'Grito de Guerra: um inimigo recebe 1 de Gelo.', alvo: { quem: 'inimigo', opcional: true, filtro: u => !u.d.peste }, grito: (u, alvo) => AR.gelar(AR.dono(u), alvo, 1) });
 arUnidade({ id: 'a_ru_strelets', nome: 'Strelets do Kremlin', nacao: 'RU', custo: 2, atk: 3, vida: 3, icone: '🎖️', arte: 'a_ru_strelets',
   texto: 'Grito de Guerra: cause 1 de dano a um inimigo (3 se ele tiver Gelo).', alvo: { quem: 'inimigo', opcional: true }, grito: (u, alvo) => AR.dano(alvo, alvo && alvo.gelo ? 3 : 1, u) });
-arUnidade({ id: 'a_ru_bailarina', nome: 'Dançarina da Geada', nacao: 'RU', custo: 2, atk: 3, vida: 2, kw: ['elusivo'], icone: '💠', arte: 'a_ru_bailarina' });
+arUnidade({ id: 'a_ru_bailarina', nome: 'Dançarina da Geada', nacao: 'RU', custo: 2, atk: 3, vida: 3, kw: ['elusivo'], icone: '💠', arte: 'a_ru_bailarina' });
 arUnidade({ id: 'a_ru_rusalka', nome: 'Vodianoi', nacao: 'RU', custo: 2, atk: 2, vida: 3, kw: ['drenar'], gela: true, icone: '🌊', arte: 'a_ru_rusalka',
   texto: 'Grito de Guerra: um inimigo recebe 1 de Gelo.', alvo: { quem: 'inimigo', opcional: true, filtro: u => !u.d.peste }, grito: (u, alvo) => AR.gelar(AR.dono(u), alvo, 1) });
-arUnidade({ id: 'a_ru_matri', nome: 'Matriosca', nacao: 'RU', custo: 4, atk: 3, vida: 4, icone: '🪆', arte: 'a_ru_matri',
+arUnidade({ id: 'a_ru_matri', nome: 'Matriosca', nacao: 'RU', custo: 3, atk: 3, vida: 4, icone: '🪆', arte: 'a_ru_matri',
   texto: 'Último Suspiro: de dentro dela sai uma Matriosca Média (2/3).', ultimo: u => AR.invocar(AR.dono(u), 'a_ru_matri2') });
-arUnidade({ id: 'a_ru_urso', nome: 'Urso Siberiano', nacao: 'RU', custo: 4, atk: 5, vida: 5, kw: ['furia'], icone: '🐻', arte: 'a_ru_urso' });
+arUnidade({ id: 'a_ru_urso', nome: 'Urso Siberiano', nacao: 'RU', custo: 4, atk: 5, vida: 6, kw: ['furia'], icone: '🐻', arte: 'a_ru_urso' });
 arUnidade({ id: 'a_ru_passaro', nome: 'Pássaro de Fogo', nacao: 'RU', custo: 5, atk: 4, vida: 3, kw: ['lenda', 'elusivo'], icone: '🔥', arte: 'a_ru_passaro',
   texto: 'Último Suspiro: cause 1 de dano a todos os inimigos e ele volta para a sua mão.', ultimo: u => { const p = AR.dono(u); for (const x of AR.inimigos(p)) AR.dano(x, 1, null); AR.paraMao(p, 'a_ru_passaro'); } });
 arUnidade({ id: 'a_ru_koschei', nome: 'Koschei, o Imortal', nacao: 'RU', custo: 5, atk: 4, vida: 4, kw: ['lenda'], icone: '💀', arte: 'a_ru_koschei',
@@ -125,7 +125,7 @@ arUnidade({ id: 'a_ru_koschei', nome: 'Koschei, o Imortal', nacao: 'RU', custo: 
   grito: u => AR.buscar(AR.dono(u), d => d.id === 'a_ru_ovo'), ultimo: u => { const p = AR.dono(u); if (p.continuas.some(k => k.id === 'a_ru_ovo')) AR.paraMao(p, 'a_ru_koschei'); } });
 
 /* ═════════════════════ Táticas ═════════════════════ */
-arTatica({ id: 'a_ru_vento', nome: 'Vento Siberiano', nacao: 'RU', custo: 2, velocidade: 'rapida', gela: true, icone: '🌬️', arte: 'a_ru_vento',
+arTatica({ id: 'a_ru_vento', nome: 'Vento Siberiano', nacao: 'RU', custo: 1, velocidade: 'rapida', gela: true, icone: '🌬️', arte: 'a_ru_vento',
   texto: 'Um inimigo recebe 2 de Gelo.', alvo: { quem: 'inimigo', filtro: u => !u.d.peste }, efeito: (u, alvo) => AR.gelar(AR.dono(u), alvo, 2) });
 arTatica({ id: 'a_ru_samovar', nome: 'Samovar', nacao: 'RU', custo: 2, velocidade: 'lenta', icone: '🫖', arte: 'a_ru_samovar',
   texto: 'Cure 3 da sua Capital e 2 de cada aliado.', efeito: u => { const p = AR.dono(u); AR.curarCapital(p, 3); for (const x of AR.aliados(p)) AR.curar(x, 2); } });
@@ -133,7 +133,7 @@ arTatica({ id: 'a_ru_estilhaco', nome: 'Estilhaçar', nacao: 'RU', custo: 3, vel
   texto: 'Cause 2 de dano a um inimigo, +1 para cada Gelo nele.', alvo: { quem: 'inimigo' }, efeito: (u, alvo) => AR.dano(alvo, 2 + (alvo.gelo || 0), null) });
 arTatica({ id: 'a_ru_marcha', nome: 'Marcha dos Bogatyrs', nacao: 'RU', custo: 3, velocidade: 'rapida', icone: '🥁', arte: 'a_ru_marcha',
   texto: 'Seus aliados ganham +1/+1 nesta rodada.', efeito: u => { for (const x of AR.aliados(AR.dono(u))) AR.buff(x, 1, 1, true); } });
-arTatica({ id: 'a_ru_nevasca', nome: 'Nevasca', nacao: 'RU', custo: 5, velocidade: 'lenta', gela: true, icone: '🌨️', arte: 'a_ru_nevasca',
+arTatica({ id: 'a_ru_nevasca', nome: 'Nevasca', nacao: 'RU', custo: 4, velocidade: 'lenta', gela: true, icone: '🌨️', arte: 'a_ru_nevasca',
   texto: 'Todos os inimigos recebem 1 de Gelo.', efeito: u => { const p = AR.dono(u); for (const x of AR.inimigos(p)) AR.gelar(p, x, 1); } });
 
 /* ═════════════════════ Segredos ═════════════════════ */
@@ -148,7 +148,7 @@ arSegredo({ id: 'a_ru_lago', nome: 'Batalha do Lago Gelado', nacao: 'RU', custo:
 arContinua({ id: 'a_ru_ovo', nome: 'Ovo de Koschei', nacao: 'RU', custo: 2, icone: '🥚', arte: 'a_ru_ovo',
   texto: 'Contínua. Koschei tem +2/+1 e volta para a mão ao cair. No início de cada rodada, cure 1 da sua Capital.', auraAtk: u => u.id === 'a_ru_koschei' ? 2 : 0, auraVida: u => u.id === 'a_ru_koschei' ? 1 : 0,
   ouvir(k, p, tipo) { if (tipo === 'rodada') AR.curarCapital(p, 1); } });
-arContinua({ id: 'a_ru_palacio', nome: 'Palácio de Inverno', nacao: 'RU', custo: 3, gela: true, icone: '🏛️', arte: 'a_ru_palacio',
+arContinua({ id: 'a_ru_palacio', nome: 'Palácio de Inverno', nacao: 'RU', custo: 2, gela: true, icone: '🏛️', arte: 'a_ru_palacio',
   texto: 'Contínua. No início de cada rodada, o inimigo mais forte recebe 1 de Gelo.', ouvir(k, p, tipo) { if (tipo === 'rodada') { const x = inimigoForte(p); if (x) AR.gelar(p, x, 1); } } });
 
 /* ═════════════════════ Fichas, Clímax e a carta do Líder (não entram na lista do deck) ═════════════════════ */

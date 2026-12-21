@@ -89,9 +89,10 @@ for(const nivel of ['lendario','imperador']){
     }
     const it=AR_IA.raciocinar(cpu,{...AR_IA.NIVEIS.imperador,ms:Infinity,max:5,semente:22});
     let x=it.next();while(!x.done)x=it.next();
-    return x.value.c?.id;
+    return x.value.c?.id || x.value.k;
   }
-  assert.equal(comparar(true),'a_eg_3');
+  // Contra pressão, tanto a cura de Merit quanto a Sacerdotisa recuperam a Capital.
+  assert.ok(['poder','a_eg_3'].includes(comparar(true)));
   assert.equal(comparar(false),'a_eg_9');
 }
 for(const deck of Object.keys(AR_DECKS)){

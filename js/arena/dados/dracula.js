@@ -45,15 +45,15 @@ AR_DECKS.dr = {
   /* As 40 cartas: ['id da carta', cópias]. A soma das cópias tem que dar 40. */
   cartas: [
     /* Unidades */
-    ['a_dr_morcego', 3],            // Morcego Vampiro (custo 1, 1/2 Vampiro)
+    ['a_dr_morcego', 3],            // Morcego Vampiro (custo 1, 2/2 Vampiro)
     ['a_dr_errante', 3],            // Vampiro Errante (custo 2, 3/4 Vampiro)
     ['a_dr_szgany', 3],             // Szgany, Cigano Leal (custo 1, 2/3 Servo)
     ['a_dr_renfield', 1],           // Renfield (custo 2, 2/2 Servo)
     ['a_dr_szekely', 3],            // Guarda Székely (custo 3, 4/4 Servo)
     ['a_dr_lobo', 3],               // Lobo dos Cárpatos (custo 3, 3/2)
     ['a_dr_cocheiro', 2],           // Cocheiro Sombrio (custo 2, 3/4 Servo)
-    ['a_dr_noiva', 1],              // Noiva de Drácula (custo 3, 3/2 Vampiro)
-    ['a_dr_cripta', 3],             // Vampira da Cripta (custo 4, 4/4 Vampiro)
+    ['a_dr_noiva', 1],              // Noiva de Drácula (custo 3, 3/3 Vampiro)
+    ['a_dr_cripta', 3],             // Vampira da Cripta (custo 3, 4/4 Vampiro)
     ['a_dr_gargula', 2],            // Gárgula do Castelo (custo 4, 2/6 Servo)
     ['a_dr_nosferatu', 2],          // Nosferatu (custo 5, 5/6 Vampiro)
     ['a_dr_bathory', 1],            // Condessa Báthory (custo 5, 4/5 Vampiro)
@@ -99,7 +99,7 @@ AR_SAGAS.noite = {
 };
 
 /* ═════════════════════ Unidades ═════════════════════ */
-arUnidade({ id: 'a_dr_morcego', nome: 'Morcego Vampiro', nacao: 'TR', custo: 1, atk: 1, vida: 2, kw: ['vampiro', 'elusivo'], icone: '🦇', arte: 'a_dr_morcego' });
+arUnidade({ id: 'a_dr_morcego', nome: 'Morcego Vampiro', nacao: 'TR', custo: 1, atk: 2, vida: 2, kw: ['vampiro', 'elusivo'], icone: '🦇', arte: 'a_dr_morcego' });
 arUnidade({ id: 'a_dr_errante', nome: 'Vampiro Errante', nacao: 'TR', custo: 2, atk: 3, vida: 4, kw: ['vampiro'], icone: '🧛', arte: 'a_dr_errante',
   texto: 'Grito de Guerra: se for Noite, compre 1 carta.', grito: u => { if (AR.noite()) AR.comprar(AR.dono(u), 1); } });
 arUnidade({ id: 'a_dr_szgany', nome: 'Szgany, Cigano Leal', nacao: 'TR', custo: 1, atk: 2, vida: 3, kw: ['servo'], icone: '🔥', arte: 'a_dr_szgany' });
@@ -108,7 +108,7 @@ arUnidade({ id: 'a_dr_lobo', nome: 'Lobo dos Cárpatos', nacao: 'TR', custo: 3, 
   texto: 'À Noite tem +1/+1.' });
 arUnidade({ id: 'a_dr_cocheiro', nome: 'Cocheiro Sombrio', nacao: 'TR', custo: 2, atk: 3, vida: 4, kw: ['servo'], icone: '🐴', arte: 'a_dr_cocheiro',
   texto: 'Grito de Guerra: compre 1 carta.', grito: AR_F.comprar(1) });
-arUnidade({ id: 'a_dr_cripta', nome: 'Vampira da Cripta', nacao: 'TR', custo: 4, atk: 4, vida: 4, kw: ['vampiro'], icone: '🩸', arte: 'a_dr_cripta' });
+arUnidade({ id: 'a_dr_cripta', nome: 'Vampira da Cripta', nacao: 'TR', custo: 3, atk: 4, vida: 4, kw: ['vampiro'], icone: '🩸', arte: 'a_dr_cripta' });
 arUnidade({ id: 'a_dr_gargula', nome: 'Gárgula do Castelo', nacao: 'TR', custo: 4, atk: 2, vida: 6, kw: ['servo', 'vigia'], icone: '🗿', arte: 'a_dr_gargula' });
 arUnidade({ id: 'a_dr_nosferatu', nome: 'Nosferatu', nacao: 'TR', custo: 5, atk: 5, vida: 6, kw: ['vampiro'], icone: '🦇', arte: 'a_dr_nosferatu',
   texto: 'Grito de Guerra: se for Noite, Atordoe um inimigo.', alvo: { quem: 'inimigo', opcional: true }, grito: (u, alvo) => { if (AR.noite() && alvo) AR.atordoar(alvo); } });
@@ -166,7 +166,7 @@ assinar({ id: 'a_dr_moscas', nome: 'Moscas e Aranhas', nacao: 'TR', custo: 1, ve
 arHeroi({ niveis: ['a_dr_renfield', 'a_dr_renfield2', 'a_dr_renfield3'], assinatura: 'a_dr_moscas', missao: 'sobreviver' });
 
 /* ── Noiva de Drácula ── */
-arUnidade({ id: 'a_dr_noiva', nome: 'Noiva de Drácula', nacao: 'TR', custo: 3, atk: 3, vida: 2, kw: ['vampiro'], icone: '👰', arte: 'a_dr_noiva' });
+arUnidade({ id: 'a_dr_noiva', nome: 'Noiva de Drácula', nacao: 'TR', custo: 3, atk: 3, vida: 3, kw: ['vampiro'], icone: '👰', arte: 'a_dr_noiva' });
 arUnidade({ id: 'a_dr_noiva2', nome: 'Noiva de Drácula, a Sedutora', nacao: 'TR', custo: 3, atk: 4, vida: 3, kw: ['vampiro', 'elusivo'], icone: '👰', arte: 'a_dr_noiva2' });
 arUnidade({ id: 'a_dr_noiva3', nome: 'Noiva de Drácula, Rainha da Noite', nacao: 'TR', custo: 3, atk: 6, vida: 4, kw: ['vampiro', 'elusivo'], icone: '🌟', arte: 'a_dr_noiva3',
   texto: 'Quando ela derruba um inimigo, cure 3 da sua Capital.', ouvir: (u, tipo, d) => { if (tipo === 'combate' && AR.noCampo(u) && d.pares.some(x => x.a === u && x.b && x.bMorre)) AR.curarCapital(AR.dono(u), 3); } });

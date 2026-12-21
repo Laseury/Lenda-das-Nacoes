@@ -104,6 +104,9 @@ const AR_MAPA = (() => {
     pe: { areas: [PERU.map(proj)], med: [-12, 20] },
     dr: { areas: [ROMENIA.map(proj)], med: [10, -26] },
     rm: { areas: [ITALIA.map(proj)], med: [-6, 30] },
+    kr: { areas: [[[126,38],[128,38.5],[129.5,36],[129,35],[126,34]].map(proj)], med: [-108,48] },
+    mx: { areas: [[[-117,32],[-108,31],[-106,32],[-103,29],[-100,28],[-97,26],[-96,19],[-91,18],[-90,21],[-87,21],[-88,18],[-92,17],[-92,15],[-101,17],[-106,22],[-111,31],[-110,24]].map(proj)], med: [50,25] },
+    nl: { areas: [[[3.4,51.4],[4.7,53],[7,53.4],[6.8,51.7],[5.8,50.8]].map(proj)], med: [-45,13] },
     pg: { areas: [PANGEIA], med: [-34, 0], perdida: true },
   };
   /* nome e cor de cada país vêm do deck (pais: { nome, cor } em js/arena/dados/<nação>.js); deck com erro sai do mapa */

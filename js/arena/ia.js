@@ -12,7 +12,58 @@ const AR_IA = (() => {
   let politicas = [ativa,ativa];
   ia.base = base;
   ia.configurarTreino = (a,b) => { politicas = a && b ? [a,b] : [ativa,ativa]; };
-  const perfil = p => politicas[p.i];
+  // Os ajustes se somam ao perfil treinado, inclusive nas partidas simuladas.
+  const estilo=(nome,ataque,vida,pressao,defesa,troca,chave,blefe=0)=>({nome,ataque,vida,pressao,defesa,troca,chave,blefe});
+  ia.estilos={
+    br:estilo('Ritmo coletivo',.2,.1,2,-1,1,.3),
+    jp:estilo('Preservar evoluções',0,.35,-1,0,-2,.6,12),
+    es:estilo('Improvisar combinações',.1,0,1,0,1,.7,18),
+    gr:estilo('Vencer duelos',.25,.2,0,1,1,.3),
+    no:estilo('Preparar o leviatã',.08,.2,0,1,-1,.7),
+    pt:estilo('Recuperar perdas',.1,.1,0,-1,3,.4,10),
+    pg:estilo('Esperar o evento',0,.25,-2,2,0,.8,17),
+    ie:estilo('Proteger o campeão',0,.4,1,1,-3,1,12),
+    cn:estilo('Alinhar o zodíaco',0,.12,-1,1,-1,.9,16),
+    ru:estilo('Conter ameaças',0,.28,-2,2,1,.55,22),
+    oe:estilo('Caçar recompensas',.26,0,1,0,2,.45,25),
+    pe:estilo('Sobreviver até o ocaso',0,.25,-2,3,1,.55),
+    th:estilo('Concentrar força',.32,.1,2,-1,-2,.9),
+    dr:estilo('Emboscar à noite',.16,.08,1,0,2,.6,24),
+    rm:estilo('Capturar e incorporar',.1,.22,0,1,1,.6,10),
+    au:estilo('Explorar os veios',.12,.05,1,0,2,.7),
+    ma:estilo('Escoltar a caravana',.14,.16,2,-1,-1,.5),
+    mn:estilo('Atacar sem trégua',.45,-.18,5,-3,3,.2),
+    eg:estilo('Resistir até a aurora',-.1,.42,-3,4,2,.8,20),
+    kr:estilo('Compor sequências',0,.1,0,1,0,.55,15),
+    nl:estilo('Preparar a cheia',.12,.18,0,1,0,.6,13),
+    mx:estilo('Arriscar com oferendas',.25,0,2,-2,2,.5,8)
+  };
+  const perfis=new WeakMap();
+  const perfil=p=>{
+    const b=politicas[p.i],e=ia.estilos[p.deckId];
+    if(!e)return b;
+    const aurora=p.deckId==='eg'&&AR.estado().rodada>=10;
+    const noite=p.deckId==='dr'&&AR.noite();
+    const chave=p.deckId+(aurora||noite?'2':'1');
+    if(!perfis.has(b))perfis.set(b,new Map());
+    const cache=perfis.get(b);
+    if(cache.has(chave))return cache.get(chave);
+    const x={...b};
+    for(const k of ['ataque','vida','pressao','defesa','troca','chave'])x[k]+=e[k];
+    if(aurora){x.pressao+=7;x.ataque+=.5;}
+    if(noite)x.pressao+=4;
+    cache.set(chave,x);
+    return x;
+  };
+  // Um passe antes do ataque adversário pode sugerir uma resposta.
+  // A decisão usa somente informação pública do rival e a mão da própria IA.
+  ia.blefar=p=>{
+    const g=AR.estado(),r=AR.oponente(p),chance=ia.estilos[p.deckId]?.blefe;
+    if(!chance||g.passes||g.atacou||g.estandarte!==r.i||p.inf+p.reserva<3||!p.mao.length||
+       !p.campo.length||p.capital<=r.campo.reduce((v,u)=>v+atk(u),0)||!r.campo.length||
+       p.mao.some(c=>AR.resposta(c.d)||c.d.tipo==='unidade'&&AR.podeJogar(p,c)))return false;
+    return (g.rodada*37+p.i*13+p.capital*3+p.mao.length*17)%100<chance;
+  };
   const fortao = p => Math.max(0, ...p.campo.map(u => AR.atk(u)));
   const DANO = { a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
     a_pt_fado: p => Math.max(1, Math.min(3, p.saudade || 0)),
@@ -111,7 +162,8 @@ const AR_IA = (() => {
   /* ───────── fase de ação ───────── */
   function escolherAtaque(p) {
     const r = AR.oponente(p);
-    const cand = p.campo.filter(u => AR.podeSerAtacante(u));
+    let cand = p.campo.filter(u => AR.podeSerAtacante(u));
+    if(AR.estado().mare>=4)cand=AR.filtrarMare(cand.sort((a,b)=>atk(b)-atk(a)));
     if (!cand.length) return null;
     const bloq = r.campo.filter(b => !b.atordoado && !AR.congelada(b) && !temKw(b, 'imprudente'));
     const limite = AR.limiteAtaque(p);
@@ -150,6 +202,14 @@ const AR_IA = (() => {
   function valeLenta(p, c) {
     const r = AR.oponente(p);
     switch (c.id) {
+      case 'a_mx_8': return !(p.divida>1)&&p.mao.length<=5;
+      case 'a_mx_10': return p.mortos.length>=2&&p.campo.length<AR.CAMPO_MAX&&AR.ataqueNormal(p);
+      case 'a_mx_11': return p.divida>=2||p.capital<=10;
+      case 'a_kr_13': case 'a_kr_19': return p.mortos.length&&p.campo.length<AR.CAMPO_MAX;
+      case 'a_kr_18': return p.capital>3&&r.campo.some(x=>x.d.custo>=3);
+      case 'a_kr_9': case 'a_kr_12': case 'a_kr_14': case 'a_kr_16': case 'a_mx_13': return r.campo.length>0;
+      case 'a_kr_11': case 'a_kr_17': case 'a_nl_11': return p.campo.length>0;
+      case 'a_nl_12': case 'a_nl_17': return p.campo.length<AR.CAMPO_MAX;
       case 'a_eg_7': return r.campo.length >= 2;
       case 'a_mn_8': case 'a_mn_9': return AR.ataqueNormal(p) && p.campo.length >= (c.id === 'a_mn_9' ? 2 : 1);
       case 'a_ru_lasca': return querEstilhaco(p);
@@ -177,13 +237,35 @@ const AR_IA = (() => {
       default: return !!(c.d.alvo ? AR.alvosDaCarta(p, c).length : true);
     }
   }
+  function escolhaNacional(p){
+    const g=AR.estado(),r=AR.oponente(p);
+    if(p.deckId==='mx'){
+      const u=p.campo.find(x=>x.d.ultimo&&x.id!=='a_mx_7'&&x.d.custo<=2);
+      if(u&&p.divida>=2&&p.ritual!==g.rodada)return {k:'ritual',a:u.uid};
+      if(p.inf&&p.divida>=3)return {k:'quitar'};
+      if(p.lider.nivel===2&&u&&AR.podePoder(p))return {k:'poder',a:u.uid};
+    }
+    if(r.deckId==='nl'&&g.mare>=3&&p.dreno!==g.rodada&&p.inf>=2&&p.campo.filter(Horizontes.terra).length>=2&&AR.ataqueNormal(p))return {k:'drenar'};
+    if(p.deckId==='nl'&&g.mare===4&&AR.podePoder(p)&&r.campo.some(Horizontes.terra)&&!p.campo.some(Horizontes.terra))return {k:'poder'};
+    if(p.deckId==='kr'&&AR.podePoder(p)&&!p.tracos&&p.inf>=2){
+      const s=r.campo.length>=2?'V':r.campo.length?'F':p.mortos.length?'L':'A';
+      return {k:'pincel',s};
+    }
+  }
   function acao(p) {
     const G = AR.estado();
     const r = AR.oponente(p);
-    const jogaveis = p.mao.filter(c => AR.podeJogar(p, c));
+    const especial=escolhaNacional(p);
+    if(especial&&executar(p,especial))return true;
+    const jogaveis = p.mao.filter(c => AR.podeJogar(p, c)&&!(c.d.credito&&AR.custo(p,c)>p.inf&&(p.divida||0)+AR.custo(p,c)-p.inf>5));
+    if(p.tracos?.length===2){
+      const exata=jogaveis.find(c=>c.d.simbolo&&Horizontes.receitas.includes(p.tracos+c.d.simbolo)&&valeLenta(p,c));
+      if(exata&&AR.jogar(p,exata))return true;
+    }
     // Não gaste Influência no mercado antes de uma sequência de dano direto.
     const final = sequenciaFinal(p, jogaveis);
     if (final && AR.jogar(p, final)) return true;
+    if(ia.blefar(p))return AR.passar(p);
     if (bencaos(p)) return true;
     if (mercado(p)) return true;
     const lasca = jogaveis.find(c => c.d.estilhaco);
@@ -263,7 +345,7 @@ const AR_IA = (() => {
       if (alvo && AR.usarPoder(p, alvo)) return true;
     }
     /* 4b. Poder sem alvo (Agitar): usa quando sobra Influência. */
-    if (AR.podePoder(p) && !AR.poderAtual(p).alvo && !sel && AR.usarPoder(p, null)) return true;
+    if (p.deckId!=='kr' && AR.podePoder(p) && !AR.poderAtual(p).alvo && !sel && AR.usarPoder(p, null)) return true;
     /* 5. Ataque. */
     if (sel && AR.atacar(p, sel, desafiosPara(p, sel))) return true;
     return AR.passar(p);
@@ -344,8 +426,24 @@ const AR_IA = (() => {
     return false;
   }
   /* Mercado: compra 1 por rodada quando sobra Influência e há espaço na mão. */
+  function ofertaNegra(p){
+    const g=AR.estado(),r=AR.oponente(p);
+    if(!g.negro?.length)return -1;
+    const risco=AR.ataqueNormal(r)?r.campo.reduce((s,u)=>s+atk(u),0):0;
+    const valor=id=>{
+      if(id==='a_gl_ruina')return r.campo.some(u=>atk(u)>=6||u.d.climax)?10:0;
+      if(id==='a_gl_sombrio')return p.campo.length<3?7:0;
+      if(id==='a_gl_contrato')return p.mao.length<3&&p.deck.length>4?6:0;
+      return p.mao.length<=2?4:0;
+    };
+    return g.negro.map((id,k)=>({k,id,v:valor(id)}))
+      .filter(x=>x.v&&AR.podeNegro(p,x.k)&&p.capital-AR_CARTAS[x.id].precoVida>Math.max(5,risco))
+      .sort((a,b)=>b.v-a.v)[0]?.k??-1;
+  }
   function mercado(p) {
     const G = AR.estado();
+    const negro=ofertaNegra(p);
+    if(negro>=0)return AR.comprarNegro(p,negro);
     const troca=ofertaFraca(p);
     if(troca>=0)return AR.renovarMercado(p,troca);
     if (p.inf < 5 || p.mao.length > 5 || p.campo.length < 2) return false;
@@ -425,6 +523,9 @@ const AR_IA = (() => {
   // Pontos adicionais em posições simuladas. Não consultar a mão real do adversário.
   const contar = (p, pred) => p.campo.filter(pred).length;
   const planos = {
+    kr:p=>(p.obras?.size||0)*1.4+(p.tracos?.length||0)*.5,
+    nl:p=>contar(p,u=>u.d.aquatico)*Math.min(2,AR.estado().mare||0)*.45+(p.cheias||0)*.65,
+    mx:p=>(p.coroa?3:0)+Math.min(12,p.quitados||0)*.2-Math.max(0,(p.divida||0)-2)*1.6,
     br: p => Math.min(4, p.campo.length) * .85 + (p.samba || 0) * .3,
     jp: p => contar(p, u => p.mao.some(c => c.d.evolui?.includes(u.id))) * 2.5
       + contar(p, u => u.d.descontoEvolucao && p.mao.some(c => c.d.evolui)) * 1.5,
@@ -448,7 +549,7 @@ const AR_IA = (() => {
     eg: p => Math.min(12,p.capital) * .45 + Math.min(3,p.mao.filter(c => c.id === 'a_eg_10').length)
       * Math.max(0,Math.min(5,AR.estado().rodada - 6))
   };
-  const danoDireto = { a_mn_10: 4, a_eg_10: 8 };
+  const danoDireto = { a_mn_10: 4, a_eg_10: 7 };
   // Dano que passa mesmo com a melhor associação de bloqueadores.
   // É uma estimativa conservadora: a simulação resolve Esmagar, segredos e respostas.
   function danoSemBloqueio(atacantes, defensor) {
@@ -471,9 +572,12 @@ const AR_IA = (() => {
     return minimo(0,0);
   }
   function sequenciaFinal(p, cartas) {
+    const usadas = new Set();
     let mana = p.inf + p.reserva, dano = 0, primeira;
     for (const c of cartas) {
       if (!danoDireto[c.id] || AR.custo(p,c) > mana) continue;
+      if (c.d.umaPorRodada && usadas.has(c.id)) continue;
+      usadas.add(c.id);
       primeira ||= c;
       mana -= AR.custo(p,c);
       dano += danoDireto[c.id];
@@ -482,6 +586,8 @@ const AR_IA = (() => {
   }
   function lado(p) {
     let n = segura(p.capital);
+    const estilo=ia.estilos[p.deckId];
+    if(estilo)n+=p.campo.reduce((s,u)=>s+estilo.ataque*atk(u)+estilo.vida*vida(u),0)*.35;
     for (const u of p.campo) n += forca(u);
     n += Math.min(p.mao.length, 8) * 1.5 + Math.max(0, 2 - p.deck.length) * -5;
     n += p.segredos.length * 2.4 + p.continuas.length * 2.6 + p.reserva * .35;
@@ -524,6 +630,8 @@ const AR_IA = (() => {
   /* Uma jogada é só dados (uids), para valer no duelo de verdade e nos futuros imaginados. */
   function executar(p, j) {
     switch (j.k) {
+      case 'pincel': return AR.acaoNacao(p,j.s)&&AR.usarPoder(p);
+      case 'ritual': case 'quitar': case 'drenar': return AR.acaoNacao(p,j.k,achar(j.a));
       case 'jogar': {
         if (j.precisa && (!achar(j.a) || (j.b != null && !achar(j.b)))) return false;
         const c = p.mao.find(c => c.uid === j.c.uid);
@@ -533,6 +641,7 @@ const AR_IA = (() => {
       case 'poder': return AR.usarPoder(p, achar(j.a));
       case 'fundir': return AR.fundir(p, achar(j.a), achar(j.b));
       case 'renovar': return AR.renovarMercado(p,j.n);
+      case 'negro': return AR.comprarNegro(p,j.n);
       case 'mercado': return AR.comprarMercado(p, j.n);
       case 'ofertar': return AR.ofertar(p, p.mao.find(c => c.uid === j.c.uid));
       case 'bencao': { const u = achar(j.a); return !!u && AR.usarBencao(p, u, achar(j.b)); }
@@ -622,7 +731,7 @@ const AR_IA = (() => {
     if (!cand.length) return [];
     const conj = new Map();
     const limite = AR.limiteAtaque(p);
-    const por = xs => { if (xs && xs.length && xs.length <= limite) conj.set(xs.map(u => u.uid).sort((a, b) => a - b).join(','), xs); };
+    const por = xs => { if (xs && xs.length && AR.filtrarMare(xs).length===xs.length && xs.length <= limite) conj.set(xs.map(u => u.uid).sort((a, b) => a - b).join(','), xs); };
     por(escolherAtaque(p));
     if (cand.length <= 4) for (let m = 1; m < 1 << cand.length; m++) por(cand.filter((_, k) => m >> k & 1));
     else {
@@ -683,13 +792,15 @@ const AR_IA = (() => {
     const r = [];
     const vistas = new Set();
     for (const c of p.mao) {
-      if (vistas.has(c.id) || !AR.podeJogar(p, c)) continue;
+      if ((c.id==='a_mx_8'&&p.divida>=6)||vistas.has(c.id) || !AR.podeJogar(p, c)) continue;
       vistas.add(c.id);
       r.push(...jogadasDeCarta(p, c));
     }
     if (AR.podeAnular(p)) r.push({k:'anular'});
     if (G.fase === 'acao' && !G.pilha.length) {
       for (const u of p.campo) if (u.d.bencao && AR.podeBencao(p, u)) { if (u.d.bencao.alvo) for (const x of melhores(p, { id: 'b_' + u.id }, AR.alvosBencao(p, u), 3)) r.push({ k: 'bencao', a: u.uid, b: x.uid }); else r.push({ k: 'bencao', a: u.uid, b: null }); }
+      const nacional=escolhaNacional(p);
+      if(nacional)r.push(nacional);
       if (AR.podePoder(p)) {
         const P = AR.poderAtual(p);
         if (P.alvo) for (const x of melhores(p, { id: '' }, AR.alvos(p, P.alvo), 4)) r.push({ k: 'poder', a: x.uid });
@@ -702,6 +813,8 @@ const AR_IA = (() => {
       }
       const troca=ofertaFraca(p);
       if(troca>=0)r.push({k:'renovar',n:troca});
+      const negro=ofertaNegra(p);
+      if(negro>=0)r.push({k:'negro',n:negro});
       for (let n = 0; n < G.mercado.length; n++) if (AR.podeMercado(p, n)) r.push({ k: 'mercado', n });
       if (AR.podeOfertar(p) && p.mao.length >= 3) for (const c of p.mao.filter(c => AR.valeOferta(p, c) > 1).sort((a, b) => notaMao(p, a) - notaMao(p, b)).slice(0, 3)) r.push({ k: 'ofertar', c });
     }

@@ -42,20 +42,20 @@ AR_DECKS.es = {
     /* Unidades */
     ['a_es_palmero', 3],           // Palmero (custo 1, 2/3)
     ['a_es_guitarrista', 2],       // Guitarrista (custo 1, 2/2)
-    ['a_es_bailaor', 3],           // Bailaor de Farruca (custo 2, 3/3)
-    ['a_es_sancho', 3],            // Sancho Pança (custo 2, 1/3)
-    ['a_es_cantaor', 2],           // Cantaor (custo 3, 2/2)
+    ['a_es_bailaor', 3],           // Bailaor de Farruca (custo 2, 3/4)
+    ['a_es_sancho', 3],            // Sancho Pança (custo 2, 2/3)
+    ['a_es_cantaor', 2],           // Cantaor (custo 3, 3/3)
     ['a_es_toureiro', 2],          // Toureiro (custo 3, 4/4)
     ['a_es_quixote', 1],           // Dom Quixote (custo 4, 3/4)
-    ['a_es_touro', 2],             // Touro Bravo (custo 5, 5/4)
+    ['a_es_touro', 2],             // Touro Bravo (custo 4, 5/4)
     ['a_es_cid', 1],               // El Cid (custo 6, 5/5)
     /* Táticas */
     ['a_es_taconeo', 3],           // Taconeo (custo 1)
     ['a_es_solea', 2],             // Soleá (custo 2)
     ['a_es_buleria', 2],           // Bulería (custo 2)
     ['a_es_alegrias', 2],          // Alegrías (custo 2)
-    ['a_es_seguiriya', 2],         // Seguiriya (custo 3)
-    ['a_es_fiesta', 2],            // Fiesta (custo 3)
+    ['a_es_seguiriya', 2],         // Seguiriya (custo 2)
+    ['a_es_fiesta', 2],            // Fiesta (custo 2)
     ['a_es_fandango', 2],          // Fandango (custo 4)
     /* Segredos */
     ['a_es_ole', 2],               // ¡Olé! (custo 2)
@@ -101,14 +101,14 @@ arUnidade({ id: 'a_es_palmero', nome: 'Palmero', nacao: 'ES', custo: 1, atk: 2, 
 arUnidade({ id: 'a_es_guitarrista', nome: 'Guitarrista', nacao: 'ES', custo: 1, atk: 2, vida: 2, icone: '🎸', arte: 'a_es_guitarrista',
   texto: 'Grito de Guerra: busque no deck um Palo que você ainda não tocou.',
   grito: u => { const p = AR.dono(u); AR.buscar(p, d => d.palo && !(p.saga && p.saga.feitos.has(d.palo))); } });
-arUnidade({ id: 'a_es_bailaor', nome: 'Bailaor de Farruca', nacao: 'ES', custo: 2, atk: 3, vida: 3, kw: ['rapido'], icone: '🕺', arte: 'a_es_bailaor' });
-arUnidade({ id: 'a_es_sancho', nome: 'Sancho Pança', nacao: 'ES', custo: 2, atk: 1, vida: 3, icone: '🫏', arte: 'a_es_sancho',
+arUnidade({ id: 'a_es_bailaor', nome: 'Bailaor de Farruca', nacao: 'ES', custo: 2, atk: 3, vida: 4, kw: ['rapido'], icone: '🕺', arte: 'a_es_bailaor' });
+arUnidade({ id: 'a_es_sancho', nome: 'Sancho Pança', nacao: 'ES', custo: 2, atk: 2, vida: 3, icone: '🫏', arte: 'a_es_sancho',
   texto: 'Grito de Guerra: outro aliado ganha Barreira nesta rodada.', alvo: { quem: 'aliado', outro: true, opcional: true }, grito: (u, alvo) => AR.darKw(alvo, 'barreira', true) });
-arUnidade({ id: 'a_es_cantaor', nome: 'Cantaor', nacao: 'ES', custo: 3, atk: 2, vida: 2, icone: '🎤', arte: 'a_es_cantaor',
+arUnidade({ id: 'a_es_cantaor', nome: 'Cantaor', nacao: 'ES', custo: 3, atk: 3, vida: 3, icone: '🎤', arte: 'a_es_cantaor',
   texto: 'Grito de Guerra: cause 1 de dano a um inimigo (2 se você já tocou 3 Palos).', alvo: { quem: 'inimigo', opcional: true },
   grito: (u, alvo) => AR.dano(alvo, palosTocados(AR.dono(u)) >= 3 ? 2 : 1, u) });
 arUnidade({ id: 'a_es_toureiro', nome: 'Toureiro', nacao: 'ES', custo: 3, atk: 4, vida: 4, kw: ['desafio', 'barreira'], icone: '🧣', arte: 'a_es_toureiro' });
-arUnidade({ id: 'a_es_touro', nome: 'Touro Bravo', nacao: 'ES', custo: 5, atk: 5, vida: 4, kw: ['esmagar', 'imprudente'], icone: '🐂', arte: 'a_es_touro' });
+arUnidade({ id: 'a_es_touro', nome: 'Touro Bravo', nacao: 'ES', custo: 4, atk: 5, vida: 4, kw: ['esmagar', 'imprudente'], icone: '🐂', arte: 'a_es_touro' });
 
 /* ═════════════════════ Táticas ═════════════════════ */
 arTatica({ id: 'a_es_taconeo', nome: 'Taconeo', nacao: 'ES', custo: 1, velocidade: 'rapida', icone: '👠', arte: 'a_es_taconeo',
@@ -119,9 +119,9 @@ arTatica({ id: 'a_es_buleria', nome: 'Bulería', nacao: 'ES', custo: 2, velocida
   texto: 'Palo. Um aliado ganha +2/+1 nesta rodada.', alvo: { quem: 'aliado' }, efeito: AR_F.buff(2, 1) });
 arTatica({ id: 'a_es_alegrias', nome: 'Alegrías', nacao: 'ES', custo: 2, velocidade: 'lenta', icone: '☀️', arte: 'a_es_alegrias', palo: 'alegrias',
   texto: 'Palo. Invoque 1 Palmero e cure 1 da sua Capital.', efeito: u => { const p = AR.dono(u); AR.invocar(p, 'a_es_palmero'); AR.curarCapital(p, 1); } });
-arTatica({ id: 'a_es_seguiriya', nome: 'Seguiriya', nacao: 'ES', custo: 3, velocidade: 'rapida', icone: '🗡️', arte: 'a_es_seguiriya', palo: 'seguiriya',
+arTatica({ id: 'a_es_seguiriya', nome: 'Seguiriya', nacao: 'ES', custo: 2, velocidade: 'rapida', icone: '🗡️', arte: 'a_es_seguiriya', palo: 'seguiriya',
   texto: 'Palo. Cause 2 de dano a um inimigo.', alvo: { quem: 'inimigo' }, efeito: AR_F.danoAlvo(2) });
-arTatica({ id: 'a_es_fiesta', nome: 'Fiesta', nacao: 'ES', custo: 3, velocidade: 'lenta', icone: '🎉', arte: 'a_es_fiesta',
+arTatica({ id: 'a_es_fiesta', nome: 'Fiesta', nacao: 'ES', custo: 2, velocidade: 'lenta', icone: '🎉', arte: 'a_es_fiesta',
   texto: 'Compre 2 cartas.', efeito: AR_F.comprar(2) });
 arTatica({ id: 'a_es_fandango', nome: 'Fandango', nacao: 'ES', custo: 4, velocidade: 'lenta', icone: '🎶', arte: 'a_es_fandango', palo: 'fandango',
   texto: 'Palo. Seus aliados ganham +1/+1.', efeito: u => { for (const a of AR.aliados(AR.dono(u))) AR.buff(a, 1, 1, false); } });
