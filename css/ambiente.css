@@ -97,4 +97,50 @@
 }
 #ar-jogo[data-ritmo="0"] #ar-atmosfera i,#ar-jogo[data-ritmo="0"] #ar-atmosfera.tempestade:before {display:none}
 @media(prefers-reduced-motion:reduce){.ar-terra *,#ar-atmosfera *,#ar-atmosfera:before,#ar-atmosfera:after {animation:none!important}}
-
+/* Mercado e consulta de unidades derrotadas */
+.ar-lojas{display:flex;gap:6px;padding:5px;background:#07141c;border:1px solid #715e46;border-radius:12px}
+.ar-lojas button,.ar-mortos{color:#ffdda1;font:600 13px system-ui;border:0;background:transparent;cursor:pointer}
+.ar-lojas button{flex:1;padding:10px;border-radius:8px}
+.ar-lojas button:disabled{color:#acb3b6;cursor:default}
+.ar-lojas [aria-pressed=true]{background:#28464c;box-shadow:inset 0 0 0 1px #d7b877}
+.ar-mercado.submundo{background:radial-gradient(ellipse at top,#55232e,#150f1a 72%)}
+.submundo [aria-pressed=true]{background:#742f3e}
+.submundo .ar-mercado-topo{background:linear-gradient(90deg,#240911,transparent),url('../arte/a_gl_contrato.jpg') center 58%/cover}
+.ar-mercado-item{--gema:#ded8cb;padding:7px;border-radius:13px;border:1px solid color-mix(in srgb,var(--gema) 46%,transparent);background:#03090e59}
+.ar-mercado-item[data-raro="1"]{--gema:#74caff}
+.ar-mercado-item[data-raro="2"]{--gema:#dba2ff}
+.ar-mercado-item[data-raro="3"]{--gema:#ffb45e}
+.ar-mercado-item[data-raro="4"]{--gema:#ff858b}
+.ar-faixa{color:var(--gema);font:700 12px system-ui;letter-spacing:1px;text-transform:uppercase;padding:3px}
+.ar-mortos{border:1px solid #b3925c99;background:#090f19;border-radius:5px;padding:2px 5px;line-height:1.2}
+.ar-mortos:hover,.ar-mortos:focus-visible{border-color:#f6cf89}
+#ar-cemiterio{width:min(94vw,910px);max-height:84dvh;color:#f7edd9;background:linear-gradient(140deg,#223747,#080e15 75%);border:1px solid #c59d61;border-radius:18px;padding:18px}
+#ar-cemiterio::backdrop{background:#030b12c9}
+#ar-cemiterio form{display:flex;align-items:center;flex-direction:row-reverse;justify-content:space-between;gap:10px}
+#ar-cemiterio h2{font-size:clamp(17px,3vw,24px);margin:0}
+.ar-sepulturas{display:flex;flex-wrap:wrap;gap:13px;justify-content:center}
+.ar-sepulturas .ar-carta.tam-grande{--w:min(190px,72vw);pointer-events:none}
+/* A paisagem permanece atrás das cartas e não intercepta arrasto. */
+.ar-paisagem,.ar-paisagem::before,.ar-paisagem::after{position:absolute;pointer-events:none;inset:0}
+.ar-paisagem::before,.ar-paisagem::after{content:""}
+.ar-paisagem::before{top:auto;height:var(--agua);background:linear-gradient(#99ebf488,#0c638990 12%,#063958c9),repeating-radial-gradient(ellipse 60px 9px at 30% 0%,transparent 75%,#8ce5fc66 88%,transparent 100%) 0 0/155px 25px;animation:ar-onda 9s linear infinite;transition:height .9s;box-shadow:0 -1px 15px #81dfff44}
+@keyframes ar-onda{to{background-position:0 0,310px 0}}
+.ar-palco.n-MX .ar-paisagem::after{opacity:var(--assombro);background:radial-gradient(ellipse at 14% 100%,#60fff997,transparent 25%),radial-gradient(ellipse at 86% 100%,#b16effbb,transparent 26%);animation:ar-almas 3s ease-in-out infinite alternate}
+@keyframes ar-almas{to{transform:translateY(-20%) scale(1.16);filter:hue-rotate(32deg)}}
+.ar-palco.n-KR::after{content:attr(data-tinta);position:absolute;inset:auto 8% 6% auto;color:#fff4cd;font:bold clamp(20px,4vw,44px) serif;text-shadow:0 0 6px #103864,0 0 16px #ffd265;opacity:.72;white-space:pre}
+.ar-palco.n-EG .ar-paisagem::after{background:radial-gradient(circle at 80% var(--sol),#fff9c6 0 10px,#ffb544c9 12px,transparent 60px)}
+.ar-palco.n-EG[data-aurora=sim] .ar-paisagem::after{background:radial-gradient(circle at 80% 10%,#ffffca 0 18px,#ffce5f99 25px,transparent 34%),linear-gradient(#f4ac4240,transparent)}
+.ar-palco.n-TR[data-noite=sim] .ar-paisagem::after{background:radial-gradient(circle at 20% 30%,#ffd7b1 0 14px,#ff3a4077 17px,transparent 86px)}
+#ar-tab .ar-cap-gema{position:relative;isolation:isolate;overflow:visible}
+#ar-tab .ar-cap-gema::before,#ar-tab .ar-cap-gema::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:-1}
+#ar-tab .ar-cap-gema::before{background:linear-gradient(#08132252,#060c1cbb),var(--cidade) center/cover}
+#ar-tab .ar-cap-gema:not([data-estado=inteiro])::after{background:#f49753;clip-path:polygon(24% 0,38% 22%,22% 34%,45% 51%,29% 34%,43% 23%,32% 0,76% 0,84% 21%,72% 36%,89% 22%,81% 0)}
+#ar-tab .ar-cap-gema[data-estado=critico]{box-shadow:0 0 16px #ff6b25,inset 0 0 8px #fa4729}
+.ar-palco[data-avaria]:not([data-avaria=""]) .ar-palco-cena{filter:sepia(.35) brightness(.68)}
+.ar-palco[data-avaria=fogo] .ar-palco-cena::after,.ar-palco[data-avaria=fumaca] .ar-palco-cena::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 5% 100%,#a7b1ba85,transparent 26%),radial-gradient(ellipse at 95% 100%,#9ba3a884,transparent 24%);animation:ar-almas 2s ease-in-out infinite alternate}
+.ar-palco[data-avaria=fogo] .ar-palco-cena::after{background:radial-gradient(ellipse at 5% 100%,#ffbc41,#e43c12a8 8%,transparent 24%),radial-gradient(ellipse at 95% 100%,#ff6424,transparent 19%);animation-duration:1s}
+.ar-carta:has(.ar-gelo) .ar-arte::before{content:"";position:absolute;inset:auto 0 0;height:var(--crosta);z-index:1;background:linear-gradient(#f0feffbb,#73ccff9c),repeating-linear-gradient(60deg,transparent 0 6px,#e4fbff80 7px 8px);clip-path:polygon(0 25%,15% 5%,29% 30%,50% 0,70% 34%,83% 12%,100% 25%,100% 100%,0 100%)}
+.ar-carta.ar-prisma .ar-arte::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 39%,#ffeb9e2b 47%,#fffadd7d 50%,transparent 58%) 120% 0/330% 100%;animation:ar-seda 7s ease-in-out infinite}
+@keyframes ar-seda{0%,65%{background-position:120% 0}95%,100%{background-position:-20% 0}}
+#ar-jogo[data-ritmo="0"] :is(.ar-paisagem,.ar-palco-cena,.ar-prisma .ar-arte)::after,#ar-jogo[data-ritmo="0"] .ar-paisagem::before{animation:none}
+@media(prefers-reduced-motion:reduce){.ar-paisagem::before,.ar-paisagem::after,.ar-palco-cena::after,.ar-prisma .ar-arte::after{animation:none!important;transition:none!important}}
