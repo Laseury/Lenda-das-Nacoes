@@ -1188,7 +1188,7 @@ const AR_MESA = (() => {
           ${h.res.length ? `<div class="ar-h-res">${h.res.map(r => `<span class="${r.cls}">${esc(r.txt)}</span>`).join('')}</div>` : ''}</div></li>`;
       }).join('') || '<li class="ar-h-vazio">O duelo ainda não começou.</li>';
     }
-    $('#ar-gaveta-abas').innerHTML = `<button class="ar-op ${E.logTexto ? '' : 'sel'}" data-ar="log-hist">🖼 Linha do tempo</button><button class="ar-op ${E.logTexto ? 'sel' : ''}" data-ar="log-texto">📜 Texto</button>`;
+    $('#ar-gaveta-abas').innerHTML = `<button class="ar-op ${E.logTexto ? '' : 'sel'}" data-ar="log-hist">🖼 Linha do tempo</button><button class="ar-op ${E.logTexto ? 'sel' : ''}" data-ar="log-texto">📜 Texto</button><button class="ar-op" data-tumulo="${EU}">☠ ${esc(nomePais(eu().deckId))}</button><button class="ar-op" data-tumulo="${1-EU}">☠ ${esc(nomePais(cpu().deckId))}</button>`;
     el.scrollTop = 1e6;
   }
 
@@ -2123,7 +2123,7 @@ const AR_MESA = (() => {
         return;
       }
       const tumulo=e.target.closest('[data-tumulo]');
-      if(tumulo&&G()){
+      if(tumulo&&G()&&G().jog[+tumulo.dataset.tumulo]){
         const p=G().jog[+tumulo.dataset.tumulo],dlg=$('#ar-cemiterio');
         dlg.innerHTML=`<form method="dialog"><button class="btn pequeno">Fechar</button><h2 id="ar-cem-titulo">Cemitério · ${esc(nomePais(p.deckId))}</h2></form>
           <p>${p.mortos.length} unidades · Mais recentes primeiro</p><div class="ar-sepulturas">${[...p.mortos].reverse().map(id=>htmlCarta({uid:0,d:AR_CARTAS[id],dono:p.i},{tam:'grande'})).join('')||'Nenhuma unidade no cemitério.'}</div>`;
