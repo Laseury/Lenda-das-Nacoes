@@ -10,7 +10,7 @@ for(const id of ['kr','nl','mx']){
   for(const [outro,p] of Object.entries(M.PAISES))if(outro!==id)
     assert.ok(Math.hypot(x-p.m[0],y-p.m[1])>60,id+' sobre '+outro);
   assert.equal(D[id].total,40);
-  for(const d of Object.values(C).filter(x=>x.id.startsWith('a_'+id+'_')))artes.add(d.arte);
+  for(const d of Object.values(C).filter(x=>!x.suporte&&x.id.startsWith('a_'+id+'_')))artes.add(d.arte);
   artes.add('ce_'+id);artes.add('sg_'+id);
 }
 assert.equal(artes.size,64);

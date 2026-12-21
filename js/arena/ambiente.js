@@ -6,7 +6,7 @@ function arAmbiente(esc,nomePais,bandeira,cena){
   volume.oninput=()=>{Som.trilha.definir(volume.value);percentual.value=volume.value+'%';};
   const paises={
     BR:['mata','✦','Verde da Amazônia'],JP:['templo','✿','Templo das cerejeiras'],RU:['neve','❄','Fortaleza de gelo'],
-    KR:['dragao','墨','Palácio de Joseon'],NL:['nuvens','⚓','Canais de Amsterdã'],MX:['chama','✥','Caminho de Mictlán'],
+    BS:['nuvens','⚓','Porto de Nassau'],KR:['dragao','墨','Palácio de Joseon'],NL:['nuvens','⚓','Canais de Amsterdã'],MX:['chama','✥','Caminho de Mictlán'],
     EG:['areia','☥','Templo de Rá'],MN:['estepe','➶','Ventos da estepe'],IE:['ruinas','᚛','Pedras de Éire'],
     TH:['chama','✧','Ringue de Bangkok'],AU:['opala','◇','Vale das Opalas'],MA:['bazar','✵','Caravana do Atlas'],
     GR:['nuvens','ϟ','Monte Olimpo'],CN:['dragao','龍','Palácio imperial'],TR:['ruinas','☽','Castelo de Drácula'],
@@ -92,7 +92,7 @@ function arAmbiente(esc,nomePais,bandeira,cena){
     return {tipo:'invocacao',p,d,classe,atk:AR.atk(u),vida:AR.vida(u)};
   }
   const falas={
-    KR:'O céu ainda guarda um último verso.',NL:'A cidade flutua enquanto giram os moinhos.',MX:'Nossos nomes viverão na memória dos filhos.',
+    BS:'A maré levará nossa bandeira a novos mares.',KR:'O céu ainda guarda um último verso.',NL:'A cidade flutua enquanto giram os moinhos.',MX:'Nossos nomes viverão na memória dos filhos.',
     BR:'Cada voz da mata luta conosco.',JP:'Um só corte decide esta noite.',RU:'O inverno conhece nossos nomes.',
     EG:'O Nilo guardará a nossa história.',MN:'O horizonte é só o começo.',IE:'Que a lança encontre seu destino.',
     TH:'De pé até o último golpe.',AU:'A luz se parte. A pedra resiste.',MA:'O Atlas guarda mais uma passagem.',

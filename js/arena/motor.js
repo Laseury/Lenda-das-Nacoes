@@ -1369,7 +1369,11 @@ const AR = (() => {
     const capAntes = def.capital;
     for (const x of C.pares) { x.atkA = api.atk(x.a); x.atkB = x.b ? api.atk(x.b) : 0; }
     fx('golpes', { pares: C.pares.slice() });
-    for (const x of C.pares) trocarGolpes(x,def,api.dano,api.danoCapital,api.vida);
+    const saques = [];
+    for (const x of C.pares) trocarGolpes(x,def,api.dano,(p,n,fonte)=>{
+      const antes=p.capital;api.danoCapital(p,n,fonte);
+      if(!x.b && !x.bloqueado && antes>p.capital && api.temKw(fonte,'saquear'))saques.push([fonte,'saquear']);
+    },api.vida);
     /* Resumo do combate para Sagas e Feitos (antes de tirar os mortos). */
     const resumo = { atacante: atac, defensor: def, danoCapital: Math.max(0, capAntes - def.capital),
       pares: C.pares.map(x => ({ a: x.a, b: x.b, atkA: x.atkA, atkB: x.atkB, desafio: !!x.desafio,
@@ -1379,6 +1383,7 @@ const AR = (() => {
       if (x.b && x.bMorre && !x.aMorre && api.noCampo(x.a) && api.temKw(x.a, 'furia')) crescerFuria(x.a);
       if (x.b && x.aMorre && !x.bMorre && api.noCampo(x.b) && api.temKw(x.b, 'furia')) crescerFuria(x.b);
     }
+    for(const x of resumo.pares)if(x.b && x.bMorre && !x.aMorre && api.noCampo(x.a) && api.temKw(x.a,'abordagem'))saques.push([x.a,'abordagem']);
     const duelo=resumo.pares[0];
     if(duelo?.bMorre && !duelo.aMorre && torneio(duelo.a) && atac.torneio!==G.rodada){
       atac.torneio=G.rodada;
@@ -1413,6 +1418,7 @@ const AR = (() => {
     limpar();
     for (const q of mordidas.splice(0)) { if (q.campo.length < CAMPO_MAX) api.invocarFicha(q, 'a_dr_cria'); api.ganharSangue(q, 1); }
     if (G.vencedor !== null) return;
+    for(const [u,tipo] of saques){if(Piratas.saquear(u,tipo))progresso(api.dono(u),'saque');}
     evento('combate', resumo);
     limpar();
     if (G.vencedor !== null) return;
@@ -1920,17 +1926,18 @@ const AR = (() => {
 
   /* opcoes: { nomes: [a, b], ia: [bool, bool], semente } */
   api.iniciar = (deckA, deckB, opcoes = {}) => {
+    for(const [i,id] of [deckA,deckB].entries())if(opcoes.listas?.[i]!=null&&!AR_EDITOR.validar(id,opcoes.listas[i]).ok)throw Error("Deck personalizado inválido: "+id);
     uid = 1;
     api.rand = opcoes.semente != null ? sorteio(opcoes.semente) : Math.random;
     const nomes = opcoes.nomes || ['Você', 'CPU'];
     const ia = opcoes.ia || [false, true];
     G = { online: opcoes.online || null, roda: [deckA, deckB].some(id => AR_DECKS[id].roda), ano: null, anoN: 0, mercado: [], mundo: null, mundoFila: null, mundoAte: 0, pendente: null, pendFila: [], mundoFixo: false, pilha: [], pilhaDono: null, rodada: 0, estandarte: api.rand() < 0.5 ? 0 : 1, vez: 0, fase: 'acao', passes: 0, atacou: false, combate: null, vencedor: null, motivo: '', log: [], decks: [deckA, deckB] };
     G.jog = [deckA, deckB].map((id, i) => {
-      const D = AR_DECKS[id];
-      const p = { i, nome: nomes[i], ia: ia[i], deckId: id, nacao: D.nacao, capital: CAPITAL, maxInf: 0, inf: 0, reserva: 0, mao: [], deck: [], mortos: [], campo: [], segredos: [], continuas: [], peste: null, infTeto: 0,
-        taticasRodada: 0, zodiaco: new Set(), frio: 0, nascido: 0, bencaoRodada: 0, herois: Object.fromEntries((D.herois || []).map(h => [h, { nivel: 1, prog: 0 }])), agitado: 0, saudade: 0, eras: new Set(), erasN: 0, erasClima: { guerra: 0, vida: 0, ruina: 0 }, precipitou: -1, todasEras: false, comprasRodada: 0, oferta: 0, investidas: 0, cao: null, caoVolta: false, gaeAsc: false, lider: { d: AR_LIDERES[D.lider], nivel: 1, prog: 0, usado: -1 },
+      const D = AR_DECKS[id], lista=opcoes.listas?.[i]||D.cartas;
+      const p = { moedas:0,saques:0, i, nome: nomes[i], ia: ia[i], deckId: id, nacao: D.nacao, capital: CAPITAL, maxInf: 0, inf: 0, reserva: 0, mao: [], deck: [], mortos: [], campo: [], segredos: [], continuas: [], peste: null, infTeto: 0,
+        taticasRodada: 0, zodiaco: new Set(), frio: 0, nascido: 0, bencaoRodada: 0, herois: Object.fromEntries((opcoes.listas?.[i] ? [...new Set([...lista.map(x=>x[0]).filter(h=>AR_HEROIS[h]),...(D.campeao?[D.campeao].filter(h=>AR_HEROIS[h]):[])])] : (D.herois || [])).map(h => [h, { nivel: 1, prog: 0 }])), agitado: 0, saudade: 0, eras: new Set(), erasN: 0, erasClima: { guerra: 0, vida: 0, ruina: 0 }, precipitou: -1, todasEras: false, comprasRodada: 0, oferta: 0, investidas: 0, cao: null, caoVolta: false, gaeAsc: false, lider: { d: AR_LIDERES[D.lider], nivel: 1, prog: 0, usado: -1 },
         saga: D.saga ? { d: AR_SAGAS[D.saga], feitos: new Set(), leis: new Set(), folego: null } : null };
-      for (const [cid, n] of D.cartas) for (let k = 0; k < n; k++) p.deck.push(carta(cid, i));
+      for (const [cid, n] of lista) for (let k = 0; k < n; k++) p.deck.push(carta(cid, i));
       if (D.sol) p.sol = A.solInicial;
       embaralhar(p.deck);
       return p;
@@ -1996,7 +2003,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p).join(','), ...G.jog.map(p => [p.tracos,p.tinta,p.posicao,p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u)).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p).join(','), ...G.jog.map(p => [p.moedas,p.saques,p.tracos,p.tinta,p.posicao,p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u)).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;

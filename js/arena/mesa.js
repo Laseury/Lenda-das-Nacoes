@@ -21,6 +21,7 @@ const AR_MESA = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const f = v => `style="fill:var(${v})"`;
   const BAND = {
+    BS: '<path fill="#00abc9" d="M0 0h30v21H0z"/><path fill="#fae04c" d="M0 7h30v7H0z"/><path fill="#111" d="M0 0l12 10.5L0 21z"/>',
     NL:'<path fill="#ae1c28" d="M0 0h30v7H0z"/><path fill="white" d="M0 7h30v7H0z"/><path fill="#21468b" d="M0 14h30v7H0z"/>',
     MX:'<path fill="#006847" d="M0 0h10v21H0z"/><path fill="white" d="M10 0h10v21H10z"/><path fill="#ce1126" d="M20 0h10v21H20z"/><circle cx="15" cy="10.5" r="3" fill="#976630"/><path d="M11 11q4 7 8 0" stroke="#006847" fill="none"/>',
     KR:'<rect width="30" height="21" fill="white"/><circle cx="15" cy="10.5" r="5" fill="#cd2e3a"/><path d="M10 10.5a2.5 2.5 0 0 0 5 0a2.5 2.5 0 0 1 5 0a5 5 0 0 1-10 0" fill="#0047a0"/><path d="M4 7l4-5M6 8l4-5M20 3l4 5M22 2l4 5M4 14l4 5M6 13l4 5M20 18l4-5M22 19l4-5" stroke="black"/>',
@@ -639,7 +640,7 @@ const AR_MESA = (() => {
       </div>
       <button class="ar-poder ${podePoder ? 'pode' : ''} ${AR.usosPoder(p)>=AR.limitePoder(p) ? 'usado' : ''}" ${meu ? 'data-ar="poder"' : `data-lider="${p.i}"`}>
         <span class="ar-gema">${AR.custoPoder(p)}</span><span class="ar-poder-txt"><b>${esc(P.nome)}${AR.limitePoder(p)>1?` · ${AR.usosPoder(p)}/2`:''}</b><small>${AR.usosPoder(p)>=AR.limitePoder(p) ? 'usado nesta rodada' : esc(P.texto)}</small></span></button>`
-      + '<div class="ar-contadores">' + chipsHeroi(p) + (AR_DECKS[p.deckId].saga === 'kraken' ? `<span class="ar-contador agitar" title="Agitado: o Tentáculo tem +${AR.crescimento(p)}/+${AR.crescimento(p)}">🐙 ${p.agitado}</span>` : '')
+      + '<div class="ar-contadores">' + chipsHeroi(p) + (p.deckId==='bs' ? `<span class="ar-contador ouro" title="Moedas disponíveis · Saques e abordagens realizados">🪙 ${p.moedas||0} · ⚓ ${p.saques||0}</span>` : '') + (AR_DECKS[p.deckId].saga === 'kraken' ? `<span class="ar-contador agitar" title="Agitado: o Tentáculo tem +${AR.crescimento(p)}/+${AR.crescimento(p)}">🐙 ${p.agitado}</span>` : '')
       + (AR_DECKS[p.deckId].saga === 'carnaval' ? `<span class="ar-contador batucada" title="Batucada: aliados que já atacaram">🥁 ${p.samba || 0}</span>` : '')
       + (AR_DECKS[p.deckId].saga === 'zodiaco' ? `<span class="ar-contador zodiaco" title="Anos celebrados: ${esc(Object.values(AR_SIGNOS).map(x => x.nome + (p.zodiaco.has(x.id) ? ' ✔' : '')).join(', '))}">🐉 ${p.zodiaco.size}/12</span>` : '')
       + (p.deckId === 'au' ? `<span class="ar-contador" title="Veios em ordem: ${esc((p.auVeios || []).map(id => AR_CARTAS[id].nome).join(', ') || 'nenhum')}">💎 ${(p.auVeios || []).length}/5 · 🐾 ${(p.auEspecies || []).length}/7</span>` : '')
@@ -1679,7 +1680,7 @@ const AR_MESA = (() => {
       <span class="ar-lado-foto" ${id === 'auto' ? '' : bg(arteLider(id))}>${id === 'auto' ? '?' : ''}</span><span class="ar-lado-txt"><small>${rot}</small><strong>${id === 'auto' ? 'Secreto' : esc(nomePais(id))}</strong></span></button>`;
     $('#ar-lados').innerHTML = lado('eu', E.minha, E.assistir ? 'CPU 1' : 'Seu deck') + '<span class="ar-lados-vs">VS</span>' + lado('rival', E.rival, E.assistir ? 'CPU 2' : 'Oponente');
     const modo = campanha?'conquista':E.sala ? 'sala' : E.assistir ? 'cpu' : 'eu';
-    const blocoModo = `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🌍 Conquista Mundial','modo','conquista',modo,'Campanha solo com a nação escolhida')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
+    const blocoModo = (campanha?'':AR_EDITOR_UI.bloco(E.minha)) + `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🌍 Conquista Mundial','modo','conquista',modo,'Campanha solo com a nação escolhida')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
     if(campanha){painelCampanha(blocoModo);return;}
     if (E.sala) { renderSala(blocoModo); return; }
     $('#ar-opcoes').innerHTML = `<div class="ar-bloco"><span>Oponente</span><div class="ar-ops">${['auto', ...Object.keys(AR_MAPA.PAISES)].map(id => `<button class="ar-op flag ${E.rival === id ? 'sel' : ''}" data-ar-rival="${id}" aria-pressed="${E.rival === id}" title="${id === 'auto' ? 'Batalha aleatória: oponente secreto' : esc(nomePais(id) + ' · ' + AR_DECKS[id].nome)}">${id === 'auto' ? '<span>🎲 <em>Aleatório</em></span>' : bandeira(AR_DECKS[id].nacao)}</button>`).join('')}</div></div>
@@ -1694,11 +1695,11 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 6;
+  const VERSAO = 7;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;
-    const p = { arena: VERSAO, papel: ON.papel, deck: E.minha, jogo: ON.jogo, ack: ON.receb, msgs: ON.env.slice(0, 12), ...extra };
+    const p = { arena: VERSAO, papel: ON.papel, deck: E.minha, lista: AR_EDITOR_UI.listas(E.minha), jogo: ON.jogo, ack: ON.receb, msgs: ON.env.slice(0, 12), ...extra };
     while (JSON.stringify(p).length > 3600 && p.msgs.length > 1) p.msgs.pop();
     try { Promise.resolve(ON.sala.presence(p)).catch(() => {}); } catch (e) { /* sala caiu */ }
   }
@@ -1871,9 +1872,12 @@ const AR_MESA = (() => {
   function comecarSala() {
     if (!ON.sala || ON.papel !== 'anfitriao' || !ON.outro) return;
     const dr = ON.outro.presence.deck;
-    comecarOnline({ jogo: codigoNovo() + Date.now().toString(36), semente: Math.floor(Math.random() * 2 ** 31), decks: [E.minha, AR_DECKS[dr] ? dr : 'br'] }, 0);
+    const outro=ON.outro.presence.lista;
+    if(outro!=null&&!AR_EDITOR.validar(dr,outro).ok){toast('O deck personalizado do rival é inválido.');return;}
+    comecarOnline({ jogo: codigoNovo() + Date.now().toString(36), semente: Math.floor(Math.random() * 2 ** 31), decks: [E.minha, AR_DECKS[dr] ? dr : 'br'], listas:[AR_EDITOR_UI.listas(E.minha),outro||null] }, 0);
   }
   function comecarOnline(ini, lugarMeu) {
+    if(ini.listas && (!Array.isArray(ini.listas)||ini.listas.length!==2||ini.listas.some((l,i)=>l!=null&&!AR_EDITOR.validar(ini.decks[i],l).ok))){toast("Lista de deck inválida.");return;}
     parar(); AR.encerrar();
     E.partida = false;
     E.assistindo = false;
@@ -1884,7 +1888,7 @@ const AR_MESA = (() => {
     $('#ar-fim').hidden = true;
     document.body.dataset.tela = 'arena';
     mostrarTela();
-    abrirVs(ini.decks[EU], ini.decks[1 - EU], 'Você', 'Rival', true, () => iniciarPartida(ini.decks, { semente: ini.semente, online: { eu: EU }, nomes: EU === 0 ? ['Você', 'Rival'] : ['Rival', 'Você'], ia: [false, false] }));
+    abrirVs(ini.decks[EU], ini.decks[1 - EU], 'Você', 'Rival', true, () => iniciarPartida(ini.decks, { semente: ini.semente, listas:ini.listas, online: { eu: EU }, nomes: EU === 0 ? ['Você', 'Rival'] : ['Rival', 'Você'], ia: [false, false] }));
   }
   function escolherPais(id) {
     if(campanha && (!campanha.alvos().includes(id)||campanha.escolherPremio))return;
@@ -1912,7 +1916,7 @@ const AR_MESA = (() => {
     const secreto = E.rival === 'auto', rival = secreto ? sortear() : E.rival;
     E.assistindo = E.assistir; E.pausa = false;
     $('#ar-fim').hidden = true;
-    abrirVs(E.minha, rival, E.assistindo ? 'CPU 1' : 'Você', E.assistindo ? 'CPU 2' : 'Oponente', secreto, () => iniciarPartida([E.minha, rival], E.assistindo ? { nomes: ['CPU 1', 'CPU 2'], ia: [true, true] } : { nomes: ['Você', 'CPU'], ia: [false, true], expedicao:campanha?.etapa() }));
+    abrirVs(E.minha, rival, E.assistindo ? 'CPU 1' : 'Você', E.assistindo ? 'CPU 2' : 'Oponente', secreto, () => iniciarPartida([E.minha, rival], E.assistindo ? { nomes: ['CPU 1', 'CPU 2'], ia: [true, true], listas:[AR_EDITOR_UI.listas(E.minha),AR_EDITOR.construir(rival,'equilibrado')] } : { nomes: ['Você', 'CPU'], ia: [false, true], expedicao:campanha?.etapa(), listas:campanha?undefined:[AR_EDITOR_UI.listas(E.minha),E.nivel==='normal'?null:AR_EDITOR.construir(rival,['ofensivo','equilibrado','controle'][Math.floor(Math.random()*3)])] }));
   }
   /* Abertura: os dois lados se encontram; o oponente secreto só vira a carta aqui. */
   function abrirVs(meu, rival, rotMeu, rotRival, secreto, depois) {
@@ -2194,6 +2198,8 @@ const AR_MESA = (() => {
           }else campanha.escolher(k.slice(3));
           renderInicio(); $('#ar-decks').scrollTop=0; return;
         }
+        if (k === 'editor-arena') { AR_EDITOR_UI.abrir(E.minha,()=>{renderInicio();if(ON.sala)publicarSala();}); return; }
+        if (k === 'deck-original') { AR_EDITOR_UI.selecionar(E.minha,'');renderInicio();if(ON.sala)publicarSala();return; }
         if (k === 'modo') { if(ON.ocupado)return; modoCampanha(b.dataset.v==='conquista'); E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
         if (k === 'lado') { E.lado = b.dataset.v; renderInicio(); return; }
         if (k === 'nivel') { E.nivel = b.dataset.v; lembrar(); renderInicio(); return; }

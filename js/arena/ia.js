@@ -36,7 +36,8 @@ const AR_IA = (() => {
     eg:estilo('Resistir até a aurora',-.1,.42,-3,4,2,.8,20),
     kr:estilo('Compor sequências',0,.1,0,1,0,.55,15),
     nl:estilo('Preparar a cheia',.12,.18,0,1,0,.6,13),
-    mx:estilo('Arriscar com oferendas',.25,0,2,-2,2,.5,8)
+    mx:estilo('Arriscar com oferendas',.25,0,2,-2,2,.5,8),
+    bs:estilo('Saquear e financiar a tripulação',.28,.16,3,-1,1,.65,18)
   };
   const perfis=new WeakMap();
   const perfil=p=>{
@@ -65,14 +66,14 @@ const AR_IA = (() => {
     return (g.rodada*37+p.i*13+p.capital*3+p.mao.length*17)%100<chance;
   };
   const fortao = p => Math.max(0, ...p.campo.map(u => AR.atk(u)));
-  const DANO = { a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
+  const DANO = { a_bs_canhoes: p=>3+Number(p.moedas>0), a_bs_canhoneiro:3, a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
     a_pt_fado: p => Math.max(1, Math.min(3, p.saudade || 0)),
     a_no_onda: p => Math.max(2, 1 + AR.crescimento(p)) };
-  const danoDe = (p, id) => typeof DANO[id] === 'function' ? DANO[id](p) : DANO[id];
+  const danoDe = (p, id) => typeof DANO[id] === 'function' ? DANO[id](p) : DANO[id] || AR_CARTAS[id]?.danoSuporte;
   const ATORDOA = new Set(['a_br_jeitinho', 'a_no_rede', 'a_cn_fogos']);
   /* Descobrir: a melhor das 3 opções (Unidade que caiba em breve, senão Tática). */
   ia.melhorDescoberta = (p, ids) => ids.slice().sort((a, b) => notaDesc(p, AR_CARTAS[b]) - notaDesc(p, AR_CARTAS[a]))[0];
-  const notaDesc = (p, d) => d.tipo === 'unidade' ? d.custo * 2 + (d.atk + d.vida) / 2 + (d.custo <= p.maxInf + 1 ? 6 : -8) + ((d.kw || []).includes('lenda') ? 4 : 0) : 6 + (DANO[d.id] ? 3 : 0);
+  const notaDesc = (p, d) => d.tipo === 'unidade' ? d.custo * 2 + (d.atk + d.vida) / 2 + (d.custo <= p.maxInf + 1 ? 6 : -8) + ((d.kw || []).includes('lenda') ? 4 : 0) : 6 + ((DANO[d.id] || AR_CARTAS[d.id]?.danoSuporte) ? 3 : 0);
   /* O Clímax do rival (El Duende) é o alvo número 1. */
   const ameaca = u => u.d.climax ? 500 : 0;
   const atk = u => AR.atk(u), vida = u => AR.vida(u);
@@ -140,7 +141,7 @@ const AR_IA = (() => {
         /* Gelo no meio do combate: tira Ataque de quem está batendo em mim. */
         const x = alvos.filter(u => AR.emCombate(u) && !u.d.peste && atk(u) >= 2).sort((a, b) => atk(b) - atk(a))[0];
         if (x) return AR.jogar(p, c, x);
-      } else if (DANO[c.id]) {
+      } else if ((DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte)) {
         const x = alvos.filter(u => AR.emCombate(u) && vida(u) <= danoDe(p, c.id) && !temKw(u, 'barreira')).sort((a, b) => valorU(b) - valorU(a))[0];
         if (x) return AR.jogar(p, c, x);
       } else if (c.d.alvo && c.d.alvo.quem === 'aliado') {
@@ -322,7 +323,7 @@ const AR_IA = (() => {
         const alvo = c.d.alvo ? ia.melhorAlvo(p, c.d, AR.alvosDaCarta(p, c)) : null;
         if (AR.jogar(p, c, alvo)) return true;
       }
-      if (DANO[c.id]) {
+      if ((DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte)) {
         const x = r.campo.filter(u => !u.d.peste && (u.d.climax || vida(u) <= danoDe(p, c.id)) && !temKw(u, 'barreira') && u.d.custo >= 1).sort((a, b) => (b.d.climax ? 500 : 0) - (a.d.climax ? 500 : 0) || valorU(b) - valorU(a))[0];
         if (x && AR.jogar(p, c, x)) return true;
       }
@@ -412,7 +413,7 @@ const AR_IA = (() => {
     return xs.length >= 5 && !xs.some(c => c.d.custo <= 2) && xs.filter(c => c.d.custo <= 3).length < 2;
   };
   /* Oferenda: descarta a carta que menos vale se isso deixa jogar uma melhor agora. */
-  const notaMao = (p, c) => (c.d.tipo === 'unidade' ? c.d.custo * 1.5 + c.d.atk + c.d.vida : c.d.custo * 2 + (DANO[c.id] ? 2 : 0)) - (c.d.custo > p.maxInf + 3 ? 10 : 0) + (c.d.palo ? 6 : 0) + (c.d.doLider ? 10 : 0) + ((c.d.kw || []).includes('lenda') ? 3 : 0)
+  const notaMao = (p, c) => (c.d.tipo === 'unidade' ? c.d.custo * 1.5 + c.d.atk + c.d.vida : c.d.custo * 2 + ((DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte) ? 2 : 0)) - (c.d.custo > p.maxInf + 3 ? 10 : 0) + (c.d.palo ? 6 : 0) + (c.d.doLider ? 10 : 0) + ((c.d.kw || []).includes('lenda') ? 3 : 0)
     + (AR_DECKS[p.deckId].estrategia?.chave?.includes(c.id) ? 4 : 0)
     + (c.d.evolui && p.campo.some(u => c.d.evolui.includes(u.id)) ? 5 : 0);
   function ofertar(p) {
@@ -455,7 +456,7 @@ const AR_IA = (() => {
     const xs=AR.estado().mercado;
     return xs.findIndex((m,k)=>AR.podeRenovarMercado(p,k) && notaMerc(p,AR_CARTAS[m.id])<=4);
   }
-  const notaMerc = (p, d) => d.tipo === 'unidade' ? (d.custo <= p.maxInf ? d.custo * 1.5 + 2 : 0) : 4 + (DANO[d.id] ? 3 : 0);
+  const notaMerc = (p, d) => d.tipo === 'unidade' ? (d.custo <= p.maxInf ? d.custo * 1.5 + 2 : 0) : 4 + ((DANO[d.id] || AR_CARTAS[d.id]?.danoSuporte) ? 3 : 0);
   /* Fusão: pares com receita sempre que der; pares comuns só para liberar espaço. */
   function fusao(p) {
     if (!AR.podeFundir(p)) return false;
@@ -473,9 +474,9 @@ const AR_IA = (() => {
     const rival = G.jog[it.p];
     const custo = it.P?.custo ?? it.c?.d.custo ?? 0;
     if (AR.podeAnular(p) && (it.contra || (it.gae && p.campo.length) || custo >= 5 ||
-        (it.alvo?.dono === p.i && AR.atk(it.alvo) >= 5 && DANO[it.c?.id]))) return AR.anular(p);
+        (it.alvo?.dono === p.i && AR.atk(it.alvo) >= 5 && (DANO[it.c?.id] || AR_CARTAS[it.c?.id]?.danoSuporte)))) return AR.anular(p);
     const u = it.alvo;
-    if (it.tipo === 'tatica' && u && u.dono === p.i && DANO[it.c.id] && !temKw(u, 'barreira')) {
+    if (it.tipo === 'tatica' && u && u.dono === p.i && (DANO[it.c.id] || AR_CARTAS[it.c.id]?.danoSuporte) && !temKw(u, 'barreira')) {
       const n = danoDe(rival, it.c.id) - (temKw(u, 'robusto') ? 1 : 0);
       if (n >= vida(u)) {
         for (const c of p.mao.filter(c => SALVA[c.id] && AR.podeJogar(p, c) && (!c.d.alvo || AR.alvosDaCarta(p, c).includes(u)))) {
@@ -613,7 +614,7 @@ const AR_IA = (() => {
     const defensores=contar(p,u=>!u.atordoado && !AR.congelada(u) && !temKw(u,'imprudente'));
     const alvos=contar(r,u=>u.d.evolui || u.permAtk>0 || u.d.campeao);
     const resguardo=contar(p,u=>temKw(u,'barreira') || temKw(u,'robusto'));
-    const remocao=p.mao.some(c=>DANO[c.id] && c.d.velocidade==='rapida' && AR.custo(p,c)<=p.inf+p.reserva);
+    const remocao=p.mao.some(c=>(DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte) && c.d.velocidade==='rapida' && AR.custo(p,c)<=p.inf+p.reserva);
     return m.agressao*(Math.min(3,defensores)*1.7 + Math.min(12,p.capital)*.32)
       + m.defesa*contar(p,u=>temKw(u,'elusivo') || temKw(u,'esmagar'))*1.8
       + m.controle*(Math.min(4,p.mao.length)*.8 + resguardo - Math.max(0,p.campo.length-3)*1.3)
@@ -676,7 +677,7 @@ const AR_IA = (() => {
       if(xs.length>=2)return AR.atacar(p,xs,desafiosPara(p,xs));
     }
     if(modelo.controle>.4 && AR.oponente(p).campo.length){
-      const c=p.mao.find(c=>DANO[c.id] && c.d.alvo?.quem==='inimigo' && AR.podeJogar(p,c));
+      const c=p.mao.find(c=>(DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte) && c.d.alvo?.quem==='inimigo' && AR.podeJogar(p,c));
       if(c){
         const j=jogadasDeCarta(p,c)[0];
         if(j)return executar(p,j);
@@ -947,3 +948,4 @@ const AR_IA = (() => {
   };
   return ia;
 })();
+

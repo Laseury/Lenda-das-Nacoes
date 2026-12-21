@@ -11,9 +11,9 @@ const Treino = (() => {
     return {ciclo,ids,base,melhor:base,versao:0,geracoes:[],jogos:0,rodadas:0,total,
       confrontos:{},cartas:{},combos:{},inicio:Date.now(),validacao:{v:0,d:0,ganhos:0,perdas:0}};
   }
-  function duelo(a,b,s,esq,dir) {
+  function duelo(a,b,s,esq,dir,listas=null) {
     AR_IA.configurarTreino(esq,dir);
-    const g = AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:s});
+    const g = AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:s,listas});
     let passos=0;
     while(g.vencedor===null && ++passos<=2500){
       if(g.pendente) throw Error('Escolha de CPU pendente: '+g.pendente.tipo);
@@ -47,6 +47,8 @@ const Treino = (() => {
       candidata:teste?e.melhor:{...e.melhor,...mutacoes[n]},referencia:teste?e.base:e.melhor};
     const seed=(Math.imul(e.ciclo,1000003)+e.jogos/2)>>>0;
     const jogos=[];
+    const estilo=AR_EDITOR.estilos[Math.floor(e.jogos/(pares.length*2))%3];
+    const listas=e.jogos%8===0?null:[AR_EDITOR.construir(a,estilo),AR_EDITOR.construir(b,estilo)];
     const jogar=AR.jogar;
     let lista;
     AR.jogar=(p,c,...args)=>{
@@ -57,7 +59,7 @@ const Treino = (() => {
     try {
       for(const lado of [0,1]){
         lista=[[],[]];
-        const d=duelo(a,b,seed,lado?g.referencia:g.candidata,lado?g.candidata:g.referencia);
+        const d=duelo(a,b,seed,lado?g.referencia:g.candidata,lado?g.candidata:g.referencia,listas);
         d.jogadas=lista;
         jogos.push(d);
       }

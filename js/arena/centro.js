@@ -5,7 +5,7 @@
   const nome=id=>AR_DECKS[id].pais.nome;
   const carta=id=>AR_CARTAS[id]?.nome || id;
   const nomes={defesa:'Defesa',troca:'Trocas',pressao:'Pressão',ataque:'Ataque',vida:'Vida',chave:'Cartas-chave',abertura:'Abertura'};
-  let e=globalThis.AR_PROGRESSO || Treino.iniciar(), rodando=false, relogio, anterior=0;
+  let e=globalThis.AR_PROGRESSO?.ids?.join()===Treino.ids.join()?globalThis.AR_PROGRESSO:Treino.iniciar(), rodando=false, relogio, anterior=0;
   try {
     const salvo=JSON.parse(localStorage.getItem(chave));
     if(salvo && salvo.ids.join()===Treino.ids.join() && salvo.ciclo>e.ciclo)e=salvo;
@@ -41,7 +41,7 @@
     const ordem=el('ordem').value;
     const usados=Object.entries(e.cartas);
     if(ordem==='rara'){
-      const todas=new Set(ids.flatMap(id=>AR_DECKS[id].cartas.map(([c])=>c)));
+      const todas=new Set(ids.flatMap(id=>AR_EDITOR.colecao(id).map(d=>d.id)));
       for(const c of todas)if(!e.cartas[c])usados.push([c,[0,0]]);
     }
     const ranking=(dados,modo)=>dados.filter(([,x])=>modo!=='vitoria'||x[0]>=30)
