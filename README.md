@@ -196,8 +196,8 @@ Os decks predefinidos continuam disponíveis.
 - Escolha a nação no mapa e clique em **Construir deck**. Monte 40 cartas ou use os modelos Ofensivo, Equilibrado e Controle. Arraste as cartas ou use os botões +/−.
 - O editor valida nação, quantidade, raridade e limite de lendárias/heróis. Salve até dez listas por nação; o código de exportação permite copiar e importar listas.
 - **Salvar e usar** ativa a lista no duelo contra a CPU ou online. **Usar original** restaura o predefinido. A Conquista Mundial continua usando os decks originais.
-- No online, ambos devem estar na mesma versão do jogo (versão de protocolo 8). As listas customizadas são validadas e sincronizadas antes da partida.
-- Bahamas — Moedas de Ouro: Saquear (dano direto à Capital) e Abordagem (derrubar bloqueador e sobreviver) rendem exatamente uma moeda de ouro, no máximo uma vez por rodada por unidade. As moedas são gastas automaticamente quando a carta especifica um efeito pago e há saldo. A Saga conta saques e abordagens; moedas dadas por outras cartas não contam.
+- No online, ambos devem estar na mesma versão do jogo (versão de protocolo 10). As listas customizadas são validadas e sincronizadas antes da partida.
+- Bahamas — Moedas de Ouro: Saquear (dano de combate à Capital, incluindo excedente de Esmagar) e Abordagem (derrubar bloqueador e sobreviver) rendem exatamente uma moeda de ouro, no máximo uma vez por rodada por unidade. As moedas são gastas automaticamente quando a carta especifica um efeito pago e há saldo. A Saga conta saques e abordagens; moedas dadas por outras cartas não contam.
 - A Irlanda continua sendo a nação de campeão único: as cartas de suporte com nomes de figuras lendárias são Táticas de auxílio a Cú Chulainn.
 - Em dificuldades superiores, a CPU pode montar uma das três estratégias. O Centro de Treinamento testa as listas originais e personalizadas em 253 confrontos (25.300 duelos por ciclo).
 
@@ -240,3 +240,11 @@ Os efeitos sem alvo válido ficam indisponíveis; a seleção pode ser cancelada
 Teste específico: `node ferramentas/testar-oferenda.js` (23 efeitos, limites, alvos, cemitério e sincronização).
 
 Após implementar a Oferenda Tática: primeiro torneio de 8.096 duelos (Tailândia 64,91%; Coreia do Sul 32,67%). Após revisar o suporte tailandês, reforçar as unidades coreanas e melhorar a escolha da tinta pela IA, o segundo torneio de 8.096 duelos terminou sem falhas, com Tailândia em 54,83% e Coreia do Sul em 49,15%. Taxas gerais das 23 nações entre 40,91% e 58,95%. Relatório atual em ferramentas/relatorio-variantes.csv; histórico anterior à Oferenda e antes do ajuste preservado em CSVs separados.
+
+Correção de Bahamas: o Poder Moedas de Ouro custa 1 de Influência e, ao resolver, concede 1 moeda; o aliado é opcional e recebe Saquear nesta rodada. Ao ascender, Tesouro do Almirante custa 0, continua concedendo uma moeda e o aliado opcional também ganha +1/+0. Mesmo ao selecionar um aliado que já tem Saquear ou jogar sem alvo, a moeda é concedida. Nenhuma moeda direta conta como saque/abordagem. Painel com paleta e fundo opaco próprios das Bahamas.
+
+Reteste após Moedas de Ouro: 8.096 duelos entre variantes, sem falhas. Bahamas: 51,42% em 704 partidas (antes: 51,28%). Original: 58,52%; Ofensivo: 49,43%; Equilibrado: 52,27%; Controle: 45,45%. O relatório anterior foi preservado em ferramentas/relatorio-variantes-pre-moedas.csv. Teste específico: node ferramentas/testar-poder-bahamas.js.
+
+Saquear + Esmagar: qualquer dano de combate que efetivamente reduza a Capital rival (inclusive o excedente contra um bloqueador) rende 1 moeda, desde que a unidade tenha Saquear. Se Saquear e Abordagem dispararem juntos, o limite compartilhado de uma moeda por unidade por rodada prevalece. Foram adicionadas ao predefinido das Bahamas 2 Capitãs das Ilhas (4 de Influência, 5/4, Saquear e Esmagar, Grito de Guerra: 1 de dano ao inimigo mais forte) e 2 Guardiões do Galeão (5, 6/6, Saquear e Esmagar, Grito de Guerra: compre 1 carta). São cartas de suporte com arte já existente; para manter 40 cartas, saíram 2 Canhoneiros, 1 Capitão Amaldiçoado e 1 Rum dos Marinheiros. Teste: node ferramentas/testar-saque-esmagar.js.
+
+Torneio após Saquear + Esmagar: 8.096 duelos, 0 falhas. Bahamas venceu 56,96% das 704 partidas (antes 51,42%); original 58,52%, Ofensivo 54,55%, Equilibrado 55,11%, Controle 59,66%. Histórico anterior preservado em ferramentas/relatorio-variantes-pre-esmagar.csv.

@@ -342,11 +342,16 @@ const AR_IA = (() => {
     if (AR.podePoder(p) && AR.poderAtual(p).alvo && AR.poderAtual(p).alvo.quem === 'aliado' && (sel || p.lider.nivel >= 2 && p.lider.d.id === 'jp')) {
       const P = AR.poderAtual(p);
       const xs = AR.alvos(p, P.alvo);
+      if(p.deckId==='bs' && P.alvo.opcional && sel){
+        const a=sel.filter(u=>xs.includes(u)).sort((a,b)=>Number(AR.temKw(a,'saquear'))-Number(AR.temKw(b,'saquear'))||atk(b)-atk(a))[0]||xs[0]||null;
+        if(AR.usarPoder(p,a))return true;
+      }
       const alvo = sel ? sel.filter(u => xs.includes(u)).sort((a, b) => atk(b) - atk(a))[0] || xs[0] : ia.melhorAlvo(p, {}, xs);
       if (alvo && AR.usarPoder(p, alvo)) return true;
     }
     /* 4b. Poder sem alvo (Agitar): usa quando sobra Influência. */
     if (p.deckId!=='kr' && AR.podePoder(p) && !AR.poderAtual(p).alvo && !sel && AR.usarPoder(p, null)) return true;
+    if (p.deckId==='bs'&&AR.podePoder(p)&&!sel&&AR.usarPoder(p,null))return true;
     /* 5. Ataque. */
     if(sel && ofertar(p,false,true))return true;
     if (sel && AR.atacar(p, sel, desafiosPara(p, sel))) return true;
@@ -843,7 +848,7 @@ const AR_IA = (() => {
       if (AR.podePoder(p)) {
         const P = AR.poderAtual(p);
         if (P.alvo) for (const x of melhores(p, { id: '' }, AR.alvos(p, P.alvo), 4)) r.push({ k: 'poder', a: x.uid });
-        else r.push({ k: 'poder', a: null });
+        if(!P.alvo || P.alvo.opcional)r.push({k:'poder',a:null});
       }
       if (AR.podeAtacar(p)) r.push(...ataques(p));
       if (AR.podeFundir(p)) {

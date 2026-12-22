@@ -22,7 +22,7 @@
 
 /* Palavras-chave universais e de nação. */
 const AR_KW = {
-  saquear: {nome:'Saquear',icone:'🪙',texto:'Ao causar dano direto à Capital inimiga, receba 1 Moeda de Ouro. Uma vez por unidade por rodada.'},
+  saquear: {nome:'Saquear',icone:'🪙',texto:'Ao causar dano de combate à Capital inimiga, inclusive pelo excedente de Esmagar, receba 1 Moeda de Ouro. Uma vez por unidade por rodada.'},
   abordagem: {nome:'Abordagem',icone:'⚓',texto:'Ao destruir um bloqueador e sobreviver, receba 1 Moeda de Ouro. Compartilha o limite de Saquear.'},
   barreira: { nome: 'Barreira', icone: '🛡️', texto: 'Anula o próximo dano que receberia nesta rodada.' },
   robusto: { nome: 'Robusto', icone: '🪨', texto: 'Recebe 1 de dano a menos de cada fonte.' },

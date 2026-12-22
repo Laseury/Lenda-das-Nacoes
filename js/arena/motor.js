@@ -1129,7 +1129,10 @@ const AR = (() => {
         fx('resolve',{item:it,falhou:true,anulado:true});
         continue;
       }
-      if (it.alvo && !api.noCampo(it.alvo)) { log(`${it.tipo === 'poder' ? it.P.nome : it.c.d.nome} perde o alvo e se desfaz.`); fx('resolve', { item: it, falhou: true }); continue; }
+      if (it.alvo && !api.noCampo(it.alvo)) {
+        if(it.tipo==='poder'&&it.P.alvo?.opcional){log(`${it.P.nome}: o aliado saiu do campo; resolve apenas o efeito sem alvo.`);it.alvo=null;}
+        else {log(`${it.tipo === 'poder' ? it.P.nome : it.c.d.nome} perde o alvo e se desfaz.`); fx('resolve', { item: it, falhou: true }); continue;}
+      }
       fx('resolve', { item: it });
       if (it.contra) {
         const alvo=G.pilha.find(x=>x.id===it.contra);
@@ -1170,7 +1173,7 @@ const AR = (() => {
   api.podePoder = p => {
     if (!api.minhaVez(p) || G.fase !== 'acao' || G.pilha.length || api.usosPoder(p)>=api.limitePoder(p)) return false;
     const P = api.poderAtual(p);
-    return p.inf >= api.custoPoder(p) && (!P.alvo || api.alvos(p, P.alvo).length > 0);
+    return p.inf >= api.custoPoder(p) && (!P.alvo || P.alvo.opcional || api.alvos(p, P.alvo).length > 0);
   };
   const PESTE_GASTO = A.pesteGasto;
   api.PESTE_GASTO = PESTE_GASTO;
@@ -1192,7 +1195,7 @@ const AR = (() => {
   api.usarPoder = (p, alvo = null) => {
     if (!api.podePoder(p)) return false;
     const P = api.poderAtual(p);
-    if (P.alvo && (!alvo || !api.alvos(p, P.alvo).includes(alvo))) return false;
+    if (P.alvo && (alvo ? !api.alvos(p, P.alvo).includes(alvo) : !P.alvo.opcional)) return false;
     const custo = api.custoPoder(p);
     p.inf -= custo;
     gastou(p, custo);
@@ -1373,7 +1376,8 @@ const AR = (() => {
     const saques = [];
     for (const x of C.pares) trocarGolpes(x,def,api.dano,(p,n,fonte)=>{
       const antes=p.capital;api.danoCapital(p,n,fonte);
-      if(!x.b && !x.bloqueado && antes>p.capital && api.temKw(fonte,'saquear'))saques.push([fonte,'saquear']);
+      // trocarGolpes só chama capital no ataque livre ou no excedente de Esmagar.
+      if(antes>p.capital && api.temKw(fonte,'saquear'))saques.push([fonte,'saquear']);
     },api.vida);
     /* Resumo do combate para Sagas e Feitos (antes de tirar os mortos). */
     const resumo = { atacante: atac, defensor: def, danoCapital: Math.max(0, capAntes - def.capital),

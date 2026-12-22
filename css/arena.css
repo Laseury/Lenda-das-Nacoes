@@ -267,7 +267,7 @@ body.ar-em-jogo { overflow: hidden; }
 .ar-log .t-lider, .ar-log .t-evolucao { color: #c9b0ff; }
 .ar-log .t-fim { color: var(--latao); font-weight: 700; }
 
-.ar-lider-carta { width: 260px; padding: 12px 14px; border: 2px solid var(--n1); border-radius: 14px; background: linear-gradient(170deg, color-mix(in srgb, var(--n1) 25%, var(--mar)), var(--mar)); color: var(--espuma); box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+.ar-lider-carta { box-sizing: border-box; width: min(260px, calc(100vw - 24px)); padding: 12px 14px; border: 2px solid var(--n1, #b18a4d); border-radius: 14px; background: var(--mar, #0d252c); background: linear-gradient(170deg, color-mix(in srgb, var(--n1, #b18a4d) 25%, var(--mar, #0d252c)), var(--mar, #0d252c)); color: var(--espuma, #dfeae7); box-shadow: 0 14px 40px rgba(0,0,0,.6); overflow-wrap: anywhere; }
 .ar-lider-carta-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .ar-lider-carta-topo strong { display: block; font-family: var(--f-titulo); font-weight: 400; font-size: 22px; color: var(--pergaminho); }
 .ar-lider-carta-topo em { font-style: normal; color: var(--nevoa); font-size: 13px; }
@@ -1253,7 +1253,7 @@ span.ar-mao-op { cursor: default; }
 .ar-conv-espera { color: #8ff0a8 !important; }
 /* ═════════════ v63: diário visual, Pilha e aviso de ataque fatal ═════════════ */
 .ar-gaveta { width: min(420px, 94vw); }
-.ar-zoom { z-index: 90; }
+.ar-zoom { z-index: 110; }
 .ar-gaveta-abas { display: flex; gap: 6px; }
 .ar-gaveta-abas .ar-op { flex: 1; }
 .ar-log.ar-hist { padding-left: 0; list-style: none; gap: 6px; }
@@ -1717,6 +1717,14 @@ html { touch-action: manipulation; }
 #ar-nacao h3 {margin-top:0;color:#ffce78}
 .n-MN { --n1:#992e22; --n2:#ffcf73; --n3:#163958; }
 .n-EG { --n1:#103753; --n2:#f4cf68; --n3:#137773; }
+.n-BS { --n1:#14676b; --n2:#e4bf65; --n3:#18272c; }
+.ar-lider-carta.n-BS { border-color:var(--n2); background:#11292c; background:linear-gradient(165deg,#1c4545,#10282b 65%); }
+@media (max-height: 520px) {
+  .ar-zoom .ar-lider-carta { padding:8px 10px; }
+  .ar-zoom .ar-lider-carta-topo { margin-bottom:4px; }
+  .ar-zoom .ar-lider-carta-topo strong { font-size:18px; }
+  .ar-zoom .ar-lider-carta p { font-size:12px; line-height:1.25; margin-top:6px; }
+}
 .ar-carta.n-JP.evolucao-jp {
   border: 4px double #ffdf83;
   background-color: #941436;

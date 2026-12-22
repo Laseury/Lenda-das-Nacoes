@@ -171,7 +171,7 @@ const AR_MESA = (() => {
       <p class="${L.nivel >= 2 ? 'apagado' : ''}"><span class="ar-gema">${d.poder.custo}</span><b>Poder: ${esc(d.poder.nome)}</b><br>${esc(d.poder.texto)}</p>
       <p class="${L.nivel >= 2 ? '' : 'apagado'}"><span class="ar-gema">${d.poder2.custo}</span><b>Poder ascendido: ${esc(d.poder2.nome)}</b><br>${esc(d.poder2.texto)}</p>
       <p><b>Ascensão (${L.prog}/${d.ascensao.alvo}):</b> ${esc(d.ascensao.texto)} Ao ascender, o Poder melhora e <b>${esc(carta.nome)}</b>${carta.tipo === 'unidade' ? ` (${carta.atk}/${carta.vida})` : ''} vai para a sua mão.</p>
-      <p class="ar-lider-dica">O Poder custa Influência e pode ser usado 1 vez por rodada, na sua vez.</p>
+      <p class="ar-lider-dica">Use o botão do Poder no tabuleiro, na sua vez. ${d.id==='bs'?'A moeda não exige um aliado. O alvo é opcional.':'O Poder custa Influência e normalmente pode ser usado uma vez por rodada.'}</p>
     </div>`;
   }
 
@@ -514,7 +514,8 @@ const AR_MESA = (() => {
         return {txt:esc(m.dica),extra};
       }
       const extra = (m.tipo === 'evolucao' && m.direto ? `<button class="btn primario pequeno" data-ar="direto">Jogar direto (💎${AR.custoDireto(m.c)})</button>` : '')
-        + (m.opcional ? '<button class="btn pequeno" data-ar="semalvo">Jogar sem alvo</button>' : '');
+        + (m.opcional ? `<button class="btn pequeno" data-ar="semalvo">${m.tipo==='poder'&&p.deckId==='bs'?'Receber moeda sem alvo':'Jogar sem alvo'}</button>` : '')
+        + (m.tipo==='poder'?'<button class="btn pequeno" data-ar="cancelar">Cancelar</button>':'');
       return { txt: `🎯 ${esc(m.dica)}`, extra };
     }
     if (g.fase === 'bloqueio') {
@@ -606,6 +607,7 @@ const AR_MESA = (() => {
     }
     if (k === 'semalvo') {
       const m = E.modo;
+      if (m.tipo === 'poder') return acao(() => AR.usarPoder(p, null));
       if (m.tipo === 'grito2') return acao(() => AR.jogar(p, m.c, m.base, null, opSac()));
       return acao(() => AR.jogar(p, m.c, null, null, opSac()));
     }
@@ -631,14 +633,18 @@ const AR_MESA = (() => {
     }
     if (k === 'poder') {
       if (!podeAgir()) return;
+      esconderZoom();
       if (!AR.podePoder(p)) {
         const P = AR.poderAtual(p), g = G();
-        toast(AR.usosPoder(p)>=AR.limitePoder(p) ? 'O Poder já foi usado nesta rodada.' : g.fase !== 'acao' ? 'O Poder só pode ser usado fora do combate.' : AR.custoPoder(p) > p.inf ? `Falta Influência: o Poder custa ${AR.custoPoder(p)}.` : 'Precisa de um aliado em campo.');
+        toast(AR.usosPoder(p)>=AR.limitePoder(p) ? 'O Poder já foi usado nesta rodada.' : g.fase !== 'acao' || g.pilha.length ? 'O Poder só pode ser usado fora do combate, com a Pilha vazia.' : AR.custoPoder(p) > p.inf ? `Falta Influência: o Poder custa ${AR.custoPoder(p)}.` : 'Não há um alvo válido para este Poder.');
         render(); return;
       }
       const P = AR.poderAtual(p);
       E.ataque = null;
-      if (P.alvo) { E.modo = { tipo: 'poder', alvos: AR.alvos(p, P.alvo), dica: `${P.nome}: toque no aliado. (${P.texto})` }; render(); return; }
+      if (P.alvo) {
+        const alvos=AR.alvos(p,P.alvo);
+        if(alvos.length){E.modo={tipo:'poder',alvos,opcional:!!P.alvo.opcional,dica:`${P.nome}: ${P.alvo.opcional?'escolha um aliado ou use sem alvo.':P.alvo.quem==='inimigo'?'toque no inimigo.':'toque no aliado.'} ${P.texto}`};render();return;}
+      }
       return acao(() => AR.usarPoder(p, null));
     }
   }
@@ -1262,7 +1268,7 @@ const AR_MESA = (() => {
     /* no diário (painel da direita), o zoom abre à esquerda do painel */
     const gv = el.closest('#ar-gaveta');
     if (gv) x = Math.max(8, gv.getBoundingClientRect().left - zw - 12);
-    const y = Math.min(innerHeight - zh - 8, Math.max(8, r.top + r.height / 2 - zh / 2));
+    const y = Math.max(8, Math.min(innerHeight - zh - 8, r.top + r.height / 2 - zh / 2));
     zoom.style.left = `${x}px`; zoom.style.top = `${y}px`;
   }
   function esconderZoom() { if (zoom) zoom.hidden = true; }
@@ -1713,7 +1719,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 8;
+  const VERSAO = 10;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;

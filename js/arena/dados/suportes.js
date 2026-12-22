@@ -79,6 +79,9 @@
       if(id==='cn')extra.signo=['rato','boi','tigre','coelho','serpente','cavalo','cabra','dragao','macaco'][j];
       if(id==='kr')extra.simbolo='FVATLSFVA'[j];
       if(id==='nl')extra.aquatico=j%2===1;
+      // Capitã das Ilhas e Guardião do Galeão: saque por dano excedente.
+      if(id==='bs'&&j===6)Object.assign(extra,{kw:['saquear','esmagar'],atk:5});
+      if(id==='bs'&&j===7)extra.kw=['saquear','esmagar'];
       if(id==='dr'&&j%2===0)extra.kw=[...new Set([...kws,'servo'].filter(x=>x!=='vampiro'))];
       if(id==='jp'&&j===1)Object.assign(extra,{evolui:['a_jp_sup_1'],custoDireto:4});
       if(id==='jp'&&j===2)Object.assign(extra,{evolui:['a_jp_sup_2'],custoDireto:5});
