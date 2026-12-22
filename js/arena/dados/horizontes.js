@@ -15,7 +15,7 @@ const Horizontes = (() => {
       const simbolo=id==='kr'&&i<14?'FVATLASFLAVTSL'[i]:'';
       const d={id:carta(i),arte:carta(i),nacao,nome,custo,icone,simbolo,
         texto:(simbolo?elementos[simbolo]+' · ':'')+texto,...extra};
-      if(atk==='magia') arTatica({...d,velocidade:'lenta',efeito:(o,u)=>vida(dono(o),u)});
+      if(atk==='magia') arTatica({...d,velocidade:'lenta',efeito:(o,u,reviver)=>vida(dono(o),u,reviver)});
       else if(atk==='reliquia') arContinua({...d,ouvir:vida});
       else arUnidade({...d,atk,vida,kw});
     };
@@ -24,27 +24,29 @@ const Horizontes = (() => {
   function avancar(p,n) {
     for(const m of p.saga.d.marcos.slice(0,n)) if(!p.saga.feitos.has(m.id)) AR.marco(p,m.id);
   }
-  function voltar(p,id,vida) {
-    if(p.campo.length+(p.vaga||0)>=AR.CAMPO_MAX||!p.mortos.length) return;
-    if(id){
-      const k=p.mortos.lastIndexOf(id);
-      if(k<0)return;
-      p.mortos.push(p.mortos.splice(k,1)[0]);
-    }
-    const u=AR.reviver(p);
-    if(u&&vida) u.dano=Math.max(0,AR.vidaMax(u)-vida);
+  function voltar(p,id,vida,grito=false) {
+    const u=AR.reviver(p,id,grito?{vida,grito:true}:{});
+    if(u&&vida&&!grito) u.dano=Math.max(0,AR.vidaMax(u)-vida);
     return u;
   }
 
   const elementos={F:'🔥 Fogo',A:'💧 Água',V:'🌪 Vento',T:'🪨 Terra',S:'🌑 Sombra',L:'☀ Luz'};
-  const receitas=['FFF','AAL','VFV','TTL','SSS','LFA'];
+  const receitas=['FFF','AAL','VFV','TTL','SSS','LFA','FAF','AAA','VVV','TTT','SLS','LLL'];
+  const cartasReceita=receitas.map((_,i)=>'a_kr_'+(i<6?14+i:22+i-6));
+  const retorno=(p,_,ids)=>{if(ids?.[0]&&!voltar(p,ids[0],2,true))AR.log('Ressurreição não encontra o alvo no cemitério ou o campo está cheio.','tatica');};
   const efeitos=[
     ['Cometa Rubro',2,'Cause 5 ao inimigo mais forte.',p=>ferir(p,5)],
     ['Chuva de Jade',1,'Cure 3 de cada aliado e da Capital.',p=>{AR.curarCapital(p,3);p.campo.forEach(u=>AR.curar(u,3));}],
     ['Vendaval de Brasas',3,'Cause 2 a cada unidade inimiga.',p=>AR.inimigos(p).forEach(u=>AR.dano(u,2))],
     ['Escudos Gêmeos',2,'Barreira nos dois aliados mais fortes nesta rodada.',p=>amigos(p).slice(0,2).forEach(u=>AR.darKw(u,'barreira'))],
     ['Eclipse Negro',2,'Bana o inimigo mais forte e sofra 3 na Capital.',p=>{const u=forte(p);if(u){AR.retirar(u);AR.danoCapital(p,3);}}],
-    ['Lótus do Retorno',2,'Reviva a última unidade com até 2 de Vida.',p=>voltar(p,null,2)]
+    ['Lótus do Retorno',2,'Escolha uma unidade no seu cemitério. Reviva-a com até 2 de Vida e reative seu Grito de Guerra.',retorno],
+    ['Chama do Tigre',2,'Dê +3/+0 e Golpe Rápido ao aliado mais forte nesta rodada.',p=>{const u=amigos(p)[0];if(u){AR.buff(u,3,0);AR.darKw(u,'rapido');}}],
+    ['Fonte de Jade',2,'Cure 4 da Capital e compre 1 carta.',p=>{AR.curarCapital(p,4);AR.comprar(p,1);}],
+    ['Passo das Nuvens',2,'Dê Elusivo e +1/+0 ao aliado mais forte nesta rodada.',p=>{const u=amigos(p)[0];if(u){AR.darKw(u,'elusivo');AR.buff(u,1,0);}}],
+    ['Fortaleza de Pedra',2,'Dê +0/+2 permanente e Robusto nesta rodada ao aliado mais forte.',p=>{const u=amigos(p)[0];if(u){AR.buff(u,0,2,false);AR.darKw(u,'robusto');}}],
+    ['Selo da Lua Negra',3,'Atordoe o inimigo mais forte e cause 2 de dano a ele.',p=>{const u=forte(p);if(u){AR.atordoar(u);AR.dano(u,2);}}],
+    ['Aurora Celestial',3,'Dê +1/+1 aos aliados nesta rodada e cure 2 da Capital.',p=>{p.campo.forEach(u=>AR.buff(u,1,1));AR.curarCapital(p,2);}]
   ];
   function escrita(p,s) {
     if(!s||p.deckId!=='kr'||jogo().vencedor!==null)return;
@@ -53,10 +55,9 @@ const Horizontes = (() => {
     if(p.tracos.length<3)return;
     const seq=p.tracos; p.tracos='';
     const exata=receitas.indexOf(seq), i=exata<0?'FAVTSL'.indexOf(seq[0]):exata;
-    const id='a_kr_'+(14+i);
-    if(p.mao.length<AR_AJUSTES.maoMax) AR.paraMao(p,id);
-    else AR.log('Mão cheia. A composição se perdeu.');
-    AR.log(seq+' compõe '+efeitos[i][0]+'. '+efeitos[i][2]);
+    const id=cartasReceita[i];
+    AR.prepararEscritura(p,id,seq);
+    AR.log(seq+' compõe '+efeitos[i][0]+'. Pronta para ativação manual nas Escrituras.','saga');
     if(exata>=0)AR.comprar(p,1);
     p.ultimas=[...(p.ultimas||[]),i].slice(-2);
     p.obras=new Set(p.obras).add(i);
@@ -64,7 +65,7 @@ const Horizontes = (() => {
     avancar(p,p.obras.size);
   }
   function imugi(u){
-    const n=dono(u).obras?.size||0;
+    const n=Math.min(6,dono(u).obras?.size||0);
     if(n>(u.obras||0))AR.buff(u,n-(u.obras||0),n-(u.obras||0),false);
     u.obras=n;
     if(n===6){
@@ -81,10 +82,10 @@ const Horizontes = (() => {
     nome:'O Manuscrito Celestial',resumo:'Em Joseon, Seo-yeon recompõe o manuscrito roubado pelo Dragão Negro.',
     marcos:etapas('kr',['Tinta','Traço','Verso','Escriba','Oráculo','Céu'],n=>'Crie '+n+' magias diferentes.'),
     climaxNome:'Decreto Celestial',climaxTexto:'Receba o Decreto que repete as duas últimas composições.',climax:p=>AR.paraMao(p,'a_kr_20')
-  },'Combine três símbolos para criar magias na mão.',['Comece pelo elemento da magia desejada.','Acerte a ordem para comprar mais uma carta.','Desperte Imugi com seis obras diferentes.'],
-    ['F F F · Cometa, A A L · Chuva, V F V · Vendaval, T T L · Escudos, S S S · Eclipse, L F A · Lótus.',
+  },'Combine três símbolos e ative as magias preparadas no painel de Escrituras.',['Comece pelo elemento da magia desejada.','Acerte a ordem para comprar mais uma carta.','Desperte Imugi com seis obras diferentes.'],
+    ['Há 12 receitas de três símbolos. A composição prepara uma magia fora da mão; abra Escrituras no tabuleiro e pague o custo para ativá-la.',
     'Fogo, Água, Vento, Terra, Sombra e Luz. O Pincel muda um traço. Ao ascender, inverta dois gratuitamente.',
-    'Uma sequência inexata ainda cria a magia do primeiro símbolo, sem compra extra.']);
+    'Uma sequência inexata ainda cria a magia básica do primeiro símbolo, sem compra extra. A Saga termina com 6 obras diferentes.']);
   kr(0,'Aprendiz da Tinta',1,3,2,[]);
   kr(1,'Arqueira de Joseon',2,3,3,['rapido']);
   kr(2,'Erudito de Jade',3,3,4,[],'Compre 1.',{grito:u=>AR.comprar(dono(u),1)});
@@ -99,9 +100,13 @@ const Horizontes = (() => {
   magia(kr,10,'Biblioteca das Lanternas',3,'Compre 2.',p=>AR.comprar(p,2));
   magia(kr,11,'Selo de Jade',1,'Dê +1/+2 permanente ao aliado mais forte.',p=>{if(p.campo.length)AR.buff(amigos(p)[0],1,2,false);});
   magia(kr,12,'Talismãs Ardentes',4,'Cause 2 a todos os inimigos em campo.',efeitos[2][3]);
-  magia(kr,13,'Espelho de Prata',2,'Reviva com até 2 de Vida.',efeitos[5][3]);
-  efeitos.forEach(([n,c,t,e],i)=>magia(kr,14+i,n,c,t,e,{ficha:true}));
-  magia(kr,20,'Decreto Celestial',1,'Repita as últimas duas composições.',p=>p.ultimas?.forEach(i=>efeitos[i][3](p)),{ficha:true});
+  magia(kr,13,'Espelho de Prata',2,efeitos[5][2],retorno,{ressurreicao:true});
+  const artesNovas=['a_kr_sup_9','a_kr_sup_10','a_kr_sup_13','a_kr_sup_11','a_kr_sup_15','a_kr_sup_12'];
+  efeitos.forEach(([n,c,t,e],i)=>magia(kr,Number(cartasReceita[i].split('_').at(-1)),n,c,t,e,{ficha:true,escritura:true,...(i===5?{ressurreicao:true}:{}),...(i>=6?{arte:artesNovas[i-6]}:{})}));
+  magia(kr,20,'Decreto Celestial',1,'Repita as últimas duas composições. Escolha os alvos de ressurreição, se houver.',(p,_,ids)=>{
+    const alvos=[...(ids||[])];
+    for(const i of p.ultimas||[]){if(jogo().vencedor!==null)break;if(i===5)retorno(p,null,[alvos.shift()]);else efeitos[i]?.[3](p);}
+  },{ficha:true,repetirObras:true});
   kr(21,'Yong',10,10,12,['esmagar','barreira'],'Dragão celeste.',{ficha:true});
 
   const terra=u=>!u.d.aquatico&&!u.d.anfibio&&!dono(u).flutuante;
@@ -212,5 +217,5 @@ const Horizontes = (() => {
   magia(mx,15,'Trilha Dourada',1,'Invoque a Borboleta.',p=>AR.invocar(p,'a_mx_16'),{ficha:true});
   mx(16,'Borboleta Monarca',1,1,1,['elusivo'],'Último Suspiro · quite 1.',{ficha:true,ultimo:u=>divida(dono(u),-1)});
   magia(mx,17,'Caveira de Jade',2,'Quite 2 e compre 1.',p=>{divida(p,-2);AR.comprar(p,1);},{ficha:true});
-  return {terra,mare,divida,sacrificar,escrita,elementos,receitas};
+  return {terra,mare,divida,sacrificar,escrita,elementos,receitas,cartasReceita};
 })();

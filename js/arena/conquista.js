@@ -11,7 +11,7 @@ function arConquista(origem, ids, armazenamento) {
     {nome:'Cornetas',id:'a_gl_chifre',icone:'📯'}
   ];
   // Comércio, artilharia, proteção ou ofensiva. A afinidade não depende da ordem dos scripts.
-  const afinidade={mx:1,nl:0,kr:2,ma:0,pt:0,cn:0,eg:0,es:0,oe:1,ru:1,dr:1,gr:1,br:2,au:2,jp:2,pe:2,pg:2,ie:3,no:3,mn:3,rm:3,th:3};
+  const afinidade={in:2,ca:0,vn:3,mx:1,nl:0,kr:2,ma:0,pt:0,cn:0,eg:0,es:0,oe:1,ru:1,dr:1,gr:1,br:2,au:2,jp:2,pe:2,pg:2,ie:3,no:3,mn:3,rm:3,th:3};
   const apoio=id=>apoios[afinidade[id]??0];
   let salvo=true, dados;
   try { dados=JSON.parse(armazenamento().getItem(chave)); } catch { salvo=false; }

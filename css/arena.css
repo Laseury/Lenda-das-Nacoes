@@ -1715,10 +1715,33 @@ html { touch-action: manipulation; }
 #ar-nacao::backdrop {background:#020914ad}
 #ar-nacao button {margin:4px;padding:8px}
 #ar-nacao h3 {margin-top:0;color:#ffce78}
+.ar-horizonte.ar-escrituras-prontas {border-color:#f4d493;background:#273e54;box-shadow:0 0 12px #f4d49355}
+#ar-nacao .ar-kr-tracos {display:grid;gap:6px;padding:12px;border:1px solid #426489;border-radius:10px;background:#172b42;margin:12px 0 18px}
+.ar-kr-tracos>div {display:flex;gap:8px}
+.ar-kr-tracos>div>span {display:grid;place-items:center;min-width:38px;height:38px;border:1px solid #a78d63;border-radius:8px;background:#0d1d2e;font-weight:800;font-size:20px;color:#ffe2a0}
+.ar-kr-magias {display:grid;gap:8px;margin-bottom:18px}
+.ar-kr-magia {display:grid;grid-template-columns:53px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border:1px solid #496482;border-radius:10px;background:#182b40}
+.ar-kr-arte {display:block;height:72px;background-size:cover;background-position:center;border-radius:6px;border:1px solid #b29058}
+.ar-kr-magia small {display:block;color:#c7d7e5}
+.ar-kr-magia p {font-size:12px;margin:3px 0 0;overflow-wrap:anywhere}
+#ar-nacao .ar-kr-magia button {margin:0}
+.ar-kr-receitas {margin:14px 0;border-top:1px solid #426489;padding-top:12px}
+.ar-kr-receitas summary {cursor:pointer;color:#ffe0a3;font-weight:700}
+.ar-revive-topo {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ar-revive-escolha {display:flex;flex-direction:column;gap:6px;align-items:center;padding:6px;background:#102234;border:2px solid #6c8ead;border-radius:10px;color:#ffe0a3;font:inherit;cursor:pointer}
+.ar-revive-escolha:hover,.ar-revive-escolha:focus-visible {border-color:#f2d588;background:#243c51}
+.ar-revive-escolha>span {font-weight:700}
+@media(max-width:420px){.ar-kr-magia{grid-template-columns:46px minmax(0,1fr)}.ar-kr-magia button{grid-column:1/-1}.ar-kr-arte{height:62px}}
 .n-MN { --n1:#992e22; --n2:#ffcf73; --n3:#163958; }
 .n-EG { --n1:#103753; --n2:#f4cf68; --n3:#137773; }
 .n-BS { --n1:#14676b; --n2:#e4bf65; --n3:#18272c; }
 .ar-lider-carta.n-BS { border-color:var(--n2); background:#11292c; background:linear-gradient(165deg,#1c4545,#10282b 65%); }
+.n-IN { --n1:#a26030; --n2:#efd18a; --n3:#3a251b; }
+.n-CA { --n1:#24617a; --n2:#9fdfef; --n3:#142d3c; }
+.n-VN { --n1:#2f785b; --n2:#dfc66a; --n3:#17352d; }
+.ar-papel {display:block;align-self:center;max-width:95%;margin:1px auto;padding:1px 5px;border-radius:4px;background:#112b23;color:#e7db9a;font:700 9px/1.35 system-ui;text-transform:uppercase;letter-spacing:.025em;white-space:nowrap}
+.ar-expedicao-item {display:flex;align-items:center;gap:10px;background:#142b3c;border:1px solid #51778c;border-radius:8px;padding:8px;margin:6px 0;color:#ecf7ff}
+.ar-expedicao-item>div {flex:1;min-width:0}.ar-expedicao-item p {margin:4px 0}.ar-expedicao-item button {margin:3px 4px 2px 0}.ar-expedicao-item .ar-kr-arte {width:72px;min-width:72px;height:65px;background-size:cover;background-position:center;border-radius:6px}
 @media (max-height: 520px) {
   .ar-zoom .ar-lider-carta { padding:8px 10px; }
   .ar-zoom .ar-lider-carta-topo { margin-bottom:4px; }

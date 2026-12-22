@@ -177,7 +177,7 @@ Código em `js/arena/`: `motor.js` (`AR`, motor síncrono por ações), `ia.js` 
 - Mão inicial: dá para devolver tudo e comprar 1 a menos, até ficar com 3. Oferenda Tática: a partir da rodada 3, uma vez por rodada, descarte uma carta não lendária, escolha Oferenda Nacional, Ofensiva (+2/+0), Proteção (+0/+2) ou Renovação (compre 1) e passe a vez. Bônus temporários até o fim da rodada; a carta sai do jogo, sem entrar no cemitério. Estilhaços de Gelo não podem ser oferecidos.
 - Heróis: até 2 por deck (`arHeroi({ niveis, assinatura, missao, facil })`, 3 níveis, XP em campo, Assinatura no nível 3; ficam no deck e chegam pela compra normal, com o Chamado desligado em `ajustes.js`).
 - Mercado Mundial, Eventos Mundiais, Pilha, Segredos e Contínuas. A Fusão foi retirada (`fusao: false` em `ajustes.js`).
-- 23 decks: Brasil (Ginga), Japão (Evolução), Espanha (Palos), Grécia (Trabalhos), Nórdicos (Agitar), Portugal (Descobrir), Pangeia (Clima), Irlanda (Campeão), China (Ano do Animal), Rússia (Gelo), Velho Oeste (Recompensa), Incas (Sol regressivo), Tailândia (Muay Thai), Transilvânia (Dia e Noite), Roma (Expansão e Captura), Austrália (Opalas), Marrocos (Caravanas), Mongólia (Cavalaria), Egito (Décima Aurora), Coreia do Sul (Elementos), Países Baixos (Marés), México (Oferendas) e Bahamas (Moedas de Ouro).
+- 26 decks: Brasil (Ginga), Japão (Evolução), Espanha (Palos), Grécia (Trabalhos), Nórdicos (Agitar), Portugal (Descobrir), Pangeia (Clima), Irlanda (Campeão), China (Ano do Animal), Rússia (Gelo), Velho Oeste (Recompensa), Incas (Sol regressivo), Tailândia (Muay Thai), Transilvânia (Dia e Noite), Roma (Expansão e Captura), Austrália (Opalas), Marrocos (Caravanas), Mongólia (Cavalaria), Egito (Décima Aurora), Coreia do Sul (Elementos), Países Baixos (Marés), México (Oferendas) Bahamas (Moedas de Ouro), Índia (Consagração), Canadá (Expedições) e Vietnã (Formações).
 
 ### Online da Arena
 
@@ -190,16 +190,16 @@ Para um deck novo, siga o roteiro em COMO-EDITAR.md: arquivo da nação em `js/a
 
 ## Expansão da Arena — República dos Piratas e Construtor
 
-A Arena inclui Bahamas (Nassau), 23 nações e 20 suportes inéditos por nação (460 cartas).
+A Arena inclui Bahamas (Nassau), 26 nações e 20 suportes inéditos por nação (520 cartas).
 Os decks predefinidos continuam disponíveis.
 
 - Escolha a nação no mapa e clique em **Construir deck**. Monte 40 cartas ou use os modelos Ofensivo, Equilibrado e Controle. Arraste as cartas ou use os botões +/−.
 - O editor valida nação, quantidade, raridade e limite de lendárias/heróis. Salve até dez listas por nação; o código de exportação permite copiar e importar listas.
 - **Salvar e usar** ativa a lista no duelo contra a CPU ou online. **Usar original** restaura o predefinido. A Conquista Mundial continua usando os decks originais.
-- No online, ambos devem estar na mesma versão do jogo (versão de protocolo 10). As listas customizadas são validadas e sincronizadas antes da partida.
+- No online, ambos devem estar na mesma versão do jogo (versão de protocolo 12). As listas customizadas são validadas e sincronizadas antes da partida.
 - Bahamas — Moedas de Ouro: Saquear (dano de combate à Capital, incluindo excedente de Esmagar) e Abordagem (derrubar bloqueador e sobreviver) rendem exatamente uma moeda de ouro, no máximo uma vez por rodada por unidade. As moedas são gastas automaticamente quando a carta especifica um efeito pago e há saldo. A Saga conta saques e abordagens; moedas dadas por outras cartas não contam.
 - A Irlanda continua sendo a nação de campeão único: as cartas de suporte com nomes de figuras lendárias são Táticas de auxílio a Cú Chulainn.
-- Em dificuldades superiores, a CPU pode montar uma das três estratégias. O Centro de Treinamento testa as listas originais e personalizadas em 253 confrontos (25.300 duelos por ciclo).
+- Em dificuldades superiores, a CPU pode montar uma das três estratégias. O Centro de Treinamento testa as listas originais e personalizadas em 325 confrontos (32.500 duelos por ciclo).
 
 Verificação: `node ferramentas/testar-expansao.js 10` (10 duelos por confronto) e `node ferramentas/treinar-ia.js --novo` (ciclo completo).
 
@@ -234,6 +234,9 @@ Resultado da calibragem anterior à Oferenda Tática: ciclo 2 de 25.300 duelos c
 | Países Baixos | Altere a Maré em 1 conforme a direção selecionada. |
 | México | Reduza sua Dívida Espiritual em 1. |
 | Bahamas | Receba uma Moeda de Ouro para gastar em habilidades piratas. |
+| Índia | Barreira no aliado de maior Ataque que ainda não a tenha. |
+| Canadá | Adiante uma expedição de duas rodadas (retorno no mínimo na próxima rodada). |
+| Vietnã | +1/+1 ao primeiro atacante no próximo ataque desta rodada. |
 
 Os efeitos sem alvo válido ficam indisponíveis; a seleção pode ser cancelada sem sacrificar a carta. Os efeitos nacionais são executados deterministicamente. Na Coreia, a tinta escolhida define o símbolo; nos Países Baixos, a direção escolhida define a Maré.
 
@@ -248,3 +251,26 @@ Reteste após Moedas de Ouro: 8.096 duelos entre variantes, sem falhas. Bahamas:
 Saquear + Esmagar: qualquer dano de combate que efetivamente reduza a Capital rival (inclusive o excedente contra um bloqueador) rende 1 moeda, desde que a unidade tenha Saquear. Se Saquear e Abordagem dispararem juntos, o limite compartilhado de uma moeda por unidade por rodada prevalece. Foram adicionadas ao predefinido das Bahamas 2 Capitãs das Ilhas (4 de Influência, 5/4, Saquear e Esmagar, Grito de Guerra: 1 de dano ao inimigo mais forte) e 2 Guardiões do Galeão (5, 6/6, Saquear e Esmagar, Grito de Guerra: compre 1 carta). São cartas de suporte com arte já existente; para manter 40 cartas, saíram 2 Canhoneiros, 1 Capitão Amaldiçoado e 1 Rum dos Marinheiros. Teste: node ferramentas/testar-saque-esmagar.js.
 
 Torneio após Saquear + Esmagar: 8.096 duelos, 0 falhas. Bahamas venceu 56,96% das 704 partidas (antes 51,42%); original 58,52%, Ofensivo 54,55%, Equilibrado 55,11%, Controle 59,66%. Histórico anterior preservado em ferramentas/relatorio-variantes-pre-esmagar.csv.
+
+### Coreia do Sul — Escrituras manuais e ressurreição
+Cada sequência de três símbolos prepara uma magia pública na área **Escrituras**, fora da mão. Clique no painel do tabuleiro e em Ativar na sua vez, com a Pilha vazia. O custo é pago uma vez na ativação (a Reserva também pode ser usada), e a magia segue as regras normais da Pilha. As magias prontas não se perdem com a mão cheia. A receita exata concede a compra extra; a inexata cria a magia básica do primeiro elemento. Imugi transforma com 6 obras distintas mesmo com 12 receitas disponíveis; a Saga também mantém 6 capítulos. As novas magias usam artes já existentes da coleção coreana.
+
+Receitas: FFF Cometa Rubro (2); AAL Chuva de Jade (1); VFV Vendaval de Brasas (3); TTL Escudos Gêmeos (2); SSS Eclipse Negro (2); LFA Lótus do Retorno (2); FAF Chama do Tigre (2); AAA Fonte de Jade (2); VVV Passo das Nuvens (2); TTT Fortaleza de Pedra (2); SLS Selo da Lua Negra (3); LLL Aurora Celestial (3).
+
+Espelho de Prata e Lótus do Retorno: escolha a unidade no cemitério antes de pagar. Ela retorna com até 2 de Vida e reativa Grito de Guerra. O Decreto Celestial também permite escolher os alvos se repetir Lótus. Campo cheio ou cemitério vazio impedem o uso direto. Cancelar não consome a carta ou os recursos. A seleção via ID e as escrituras via UID são sincronizadas no online (protocolo 12). Teste: node ferramentas/testar-escrituras.js.
+
+Torneio: 8.096 duelos sem falhas. Coreia do Sul 58,81% em 704 partidas (antes 48,86%); Original 59,66%, Ofensivo 55,11%, Equilibrado 61,93%, Controle 58,52%. A variante Equilibrada merece acompanhamento; histórico preservado em ferramentas/relatorio-variantes-pre-escrituras.csv.
+
+## Expansão — Novas Rotas
+
+Índia, Canadá e Vietnã possuem listas originais de 40 cartas, líderes e sagas próprias, três construções automáticas válidas e 20 suportes de coleção para cada nação. O pacote contém 120 pinturas novas (114 artes de cartas e seis artes de capital/saga), todas registradas em `js/comum/artes.js`.
+
+- **Índia — Santuário dos Quatro Votos:** a Consagração dispara ao realizar a Oferenda Tática com uma carta que tenha esse efeito. O limite continua sendo uma Oferenda por rodada, desde a rodada 3, consumindo a ação, sem envio ao cemitério e sem cartas lendárias. O painel mostra Votos e o Ritual de Preparação; o Guerreiro recebe seus bônus por cada Oferenda. Asha ascende após quatro; a Saga termina com seis.
+- **Canadá — Exploradores da Aurora:** abra o painel de Expedições, escolha uma unidade e uma rota. Floresta: uma rodada e +1/+1 permanente. Montanhas: duas rodadas, +2/+2 permanente e Esmagar. Tundra: uma rodada, cura total e compra de uma carta. Uma partida por rodada, dois viajantes simultâneos. A unidade fica fora do campo, conserva sua identidade e bônus permanentes e retorna no início da rodada sem ativar Grito de Guerra; se não houver vaga, aguarda. O poder adianta o retorno no mínimo para a próxima rodada. Ethan ascende após quatro retornos; a Saga exige seis retornos e as três rotas.
+- **Vietnã — A Rebelião dos Dragões:** selecione atacantes na ordem desejada. A Vanguarda na primeira posição ganha +0/+2, Flanco depois de Vanguarda ganha Golpe Rápido, Retaguarda após Flanco ganha Esmagar. Uma sequência consecutiva Vanguarda → Flanco → Retaguarda dá +1/+0 para todos os atacantes nesta rodada, uma vez por declaração. Escolha a função no painel antes de usar o poder de Minh ou a tática Reorganizar as Fileiras. Minh ascende com três formações; a Saga exige cinco.
+
+Os novos capítulos contam eventos reais, sem duplicação por Fôlego. Os líderes são recebidos pela ascensão, não aparecem na lista inicial. A versão 12 do protocolo online inclui o estado de Oferendas, viagens pendentes, funções temporárias e formações no resumo sincronizado.
+
+Testes: `node ferramentas/testar-novas-rotas.js`, `node ferramentas/testar-oferenda.js`, `node ferramentas/testar-expansao.js 2`. O torneio de balanceamento compara as quatro construções por nação com a IA de instinto, alternando os lados: `node ferramentas/treinar-decks.js 2` (10.400 duelos, 800 por nação). As taxas por variante constam no CSV; as simulações não substituem partidas humanas ou uma conexão real entre dois computadores.
+
+**Resultado final:** 26 nações dentro do intervalo de 40%–60% de vitórias gerais (México 41,38% a Índia 58,38%). Índia 58,38%, Canadá 54,38%, Vietnã 52,88%. Após o último ajuste exclusivo da Índia, seus 800 jogos foram recalculados com as mesmas sementes antes/depois, atualizando as contagens das 26 nações sem repetir os pares não afetados. O CSV final contém 10.400 duelos equivalentes e zero falhas de execução. Variantes individuais ainda podem ultrapassar os limites gerais: por exemplo, Índia Controle 61,50% e México Controle 30,00%; são alvos para testes futuros de construção de listas.

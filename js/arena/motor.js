@@ -66,6 +66,15 @@ const AR = (() => {
   const carta = (id, dono) => ({ uid: uid++, id, d: AR_CARTAS[id], dono });
   /* carta criada por efeito (não comprada do deck): o rival vê na mão */
   const cartaVista = (id, dono) => ({ ...carta(id, dono), publica: true });
+  /* Escrituras coreanas são conhecidas e ficam fora da mão, até a ativação. */
+  api.prepararEscritura = (p,id,seq) => {
+    if(p.deckId!=='kr'||!AR_CARTAS[id]?.escritura)return null;
+    const c={...cartaVista(id,p.i),seq};
+    (p.escrituras??=[]).push(c);
+    fx('escritura',{p,c});
+    return c;
+  };
+  api.cartasDisponiveis = p => [...p.mao,...(p.escrituras||[])];
 
   api.oponente = p => G.jog[1 - p.i];
   api.dono = u => G.jog[u.dono];
@@ -470,7 +479,7 @@ const AR = (() => {
     const m = S.d.marcos.find(x => x.id === id);
     if (!m || S.feitos.has(id)) return;
     completarMarco(p, m, false);
-    if (S.folego === 'pronto' && G.vencedor === null) {
+    if (!S.d.semFolego && S.folego === 'pronto' && G.vencedor === null) {
       const prox = S.d.marcos.find(x => !S.feitos.has(x.id));
       if (prox) { S.folego = 'usado'; log(`Fôlego! O Marco conta em dobro: ${prox.nome} também se cumpre.`, 'saga'); completarMarco(p, prox, true); }
     }
@@ -634,7 +643,7 @@ const AR = (() => {
     fx('capital', { p, n: -n, fonte });
     if (fonte && fonte.kw && api.temKw(fonte, 'drenar')) api.curarCapital(api.dono(fonte), n);
     if (fonte && G.ciclo && G.noite && api.vampiro(fonte) && fonte.dono !== p.i) api.ganharSangue(G.jog[fonte.dono], n);
-    if (p.saga && !p.saga.folego && p.capital <= FOLEGO && p.capital > 0) {
+    if (p.saga && !p.saga.d.semFolego && !p.saga.folego && p.capital <= FOLEGO && p.capital > 0) {
       p.saga.folego = 'pronto';
       log(`Fôlego de ${p.nome}: o próximo Marco da Saga conta em dobro!`, 'saga');
       fx('folego', { p });
@@ -769,12 +778,30 @@ const AR = (() => {
     return u;
   };
   api.invocar = api.invocarFicha;
-  api.reviver = p => {
-    const id = p.mortos.pop();
-    if (!id) return null;
-    const u = entrar(p, novaUnidade(id, p));
-    if (u) { log(`${u.d.nome} volta ao campo.`, 'invocar'); fx('reviver', { p, u }); evento('reviver', { p, u }); }
+  api.entrarExpedicao = (p,u) => { u.entrou=G.rodada; return entrar(p,u,false); };
+  api.reviver = (p,id=null,op={}) => {
+    if(p.campo.length+(p.vaga||0)>=CAMPO_MAX||!p.mortos.length)return null;
+    const k=id==null?p.mortos.length-1:p.mortos.lastIndexOf(id);
+    if(k<0||AR_CARTAS[p.mortos[k]]?.tipo!=='unidade')return null;
+    const novo=novaUnidade(p.mortos.splice(k,1)[0],p);
+    if(op.vida)novo.dano=Math.max(0,api.vidaMax(novo)-op.vida);
+    const u = entrar(p, novo);
+    if (u) {
+      log(`${u.d.nome} volta ao campo.`, 'invocar'); fx('reviver', { p, u });
+      if(op.grito&&u.d.grito){log(`Grito de Guerra de ${u.d.nome} é reativado.`, 'invocar');gritoCom(p,u,u.d,escolherAlvoGrito(p,u));}
+      if(op.grito)evento('invocar',{p,u});
+      evento('reviver', { p, u });
+    }
     return u;
+  };
+  api.opcoesReviver = p => p.mortos.filter(id=>AR_CARTAS[id]?.tipo==='unidade');
+  api.quantidadeReviver = (p,c) => {
+    const n=c.d.ressurreicao?1:c.d.repetirObras?(p.ultimas||[]).filter(i=>i===5).length:0;
+    return n?Math.min(n,Math.max(0,CAMPO_MAX-p.campo.length-(p.vaga||0)),api.opcoesReviver(p).length):0;
+  };
+  api.escolhaReviverIA = (p,c) => {
+    const valor=id=>{const d=AR_CARTAS[id];return d.atk*1.5+Math.min(2,d.vida)+(d.grito?4:0)+(d.kw||[]).length+d.custo*.3;};
+    return api.opcoesReviver(p).sort((a,b)=>valor(b)-valor(a)||a.localeCompare(b)).slice(0,api.quantidadeReviver(p,c));
   };
   /* Devolve a unidade para a mão do dono (Fichas somem). */
   api.voltarMao = u => {
@@ -950,7 +977,7 @@ const AR = (() => {
   api.minhaVez = p => !!G && G.vencedor === null && !G.pendente && G.vez === p.i;
   api.resposta = d => d.tipo === 'tatica' && ['rapida','instantanea'].includes(d.velocidade);
   api.podeJogar = (p, c) => {
-    if (!api.minhaVez(p) || !p.mao.includes(c)) return false;
+    if (!api.minhaVez(p) || !c || !(p.mao.includes(c)||p.escrituras?.includes(c))) return false;
     const rapida = api.resposta(c.d);
     if (G.pilha.length) { if (!rapida || G.fase === 'bloqueio') return false; }
     else if (G.fase === 'janela') { if (!rapida) return false; }
@@ -966,6 +993,7 @@ const AR = (() => {
     if (c.d.tipo === 'continua') return api.cabeReliquia(p, c) && !p.continuas.some(s => s.id === c.id);
     if (c.d.umaPorRodada && p.limitesTatica?.[c.id] === G.rodada) return false;
     if (c.d.pode && !c.d.pode(p)) return false;
+    if(c.d.ressurreicao&&!api.quantidadeReviver(p,c))return false;
     if (c.d.alvo && !c.d.alvo.opcional && !api.alvos(p, c.d.alvo).length) return false;
     return true;
   };
@@ -993,6 +1021,13 @@ const AR = (() => {
   const gritoCom = (p, u, d, alvo) => { if (alvo && alvo.kw && alvo.dono !== p.i) fx('mira', { p, u: alvo, nome: d.nome }); comOrigem(d.nome, () => d.grito(u, alvo)); };
   api.jogar = (p, c, alvo = null, alvo2 = null, op = {}) => {
     if (!api.podeJogar(p, c)) return false;
+    const nReviver=api.quantidadeReviver(p,c);
+    const reviver=nReviver?(op?.reviver??(p.ia?api.escolhaReviverIA(p,c):null)):[];
+    if(nReviver){
+      if(!Array.isArray(reviver)||reviver.length!==nReviver)return false;
+      const disponiveis=api.opcoesReviver(p);
+      for(const id of reviver){const k=disponiveis.indexOf(id);if(k<0)return false;disponiveis.splice(k,1);}
+    }
     const custo = api.custo(p, c);
     if (c.d.evolui && !alvo) {
       if (!api.podeDireto(p, c)) return false;
@@ -1065,7 +1100,8 @@ const AR = (() => {
     } else {
       if (c.d.alvo && !c.d.alvo.opcional && (!alvo || !api.alvos(p, c.d.alvo).includes(alvo))) return false;
       pagar(p, custo, true);
-      p.mao.splice(p.mao.indexOf(c), 1);
+      const origemCarta=p.mao.includes(c)?p.mao:p.escrituras;
+      origemCarta.splice(origemCarta.indexOf(c),1);
       if(c.d.simbolo)Horizontes.escrita(p,c.d.simbolo);
       if (c.d.umaPorRodada) (p.limitesTatica ??= {})[c.id] = G.rodada;
       p.taticasRodada = (p.taticasRodada || 0) + 1;
@@ -1074,10 +1110,10 @@ const AR = (() => {
         log(p.nome+' usa '+c.d.nome+' instantaneamente. A prioridade continua com '+p.nome+'.','tatica');
         fx('tatica',{p,c,alvo});
         G.passes=0;
-        resolverTatica(p,{tipo:'tatica',p:p.i,c,alvo});
+        resolverTatica(p,{tipo:'tatica',p:p.i,c,alvo,reviver});
         return true;
       }
-      empilhar(p, { tipo: 'tatica', c, alvo });
+      empilhar(p, { tipo: 'tatica', c, alvo, reviver });
       return true;
     }
     if(c.d.simbolo)Horizontes.escrita(p,c.d.simbolo);
@@ -1101,7 +1137,7 @@ const AR = (() => {
     return true;
   };
   function resolverTatica(p,it) {
-    comOrigem(it.c.d.nome, () => { it.c.d.efeito({ dono:p.i,d:it.c.d },it.alvo); limpar(); });
+    comOrigem(it.c.d.nome, () => { it.c.d.efeito({ dono:p.i,d:it.c.d },it.alvo,it.reviver); limpar(); });
     if (G.vencedor !== null) return;
     evento('tatica',{p,c:it.c,alvo:it.alvo});
     dispararSegredos(api.oponente(p),'tatica',{p,c:it.c});
@@ -1173,7 +1209,7 @@ const AR = (() => {
   api.podePoder = p => {
     if (!api.minhaVez(p) || G.fase !== 'acao' || G.pilha.length || api.usosPoder(p)>=api.limitePoder(p)) return false;
     const P = api.poderAtual(p);
-    return p.inf >= api.custoPoder(p) && (!P.alvo || P.alvo.opcional || api.alvos(p, P.alvo).length > 0);
+    return p.inf >= api.custoPoder(p) && (!P.pode || P.pode(p)) && (!P.alvo || P.alvo.opcional || api.alvos(p, P.alvo).length > 0);
   };
   const PESTE_GASTO = A.pesteGasto;
   api.PESTE_GASTO = PESTE_GASTO;
@@ -1252,6 +1288,7 @@ const AR = (() => {
       if (alvo && api.temKw(a, 'desafio') && r.campo.includes(alvo) && !alvo.atordoado && !usados.has(alvo)) { usados.add(alvo); return { a, b: alvo, desafio: true }; }
       return { a, b: null };
     }) };
+    NovasRotas.formacao(p,atacantes);
     log(`${p.nome} ataca com ${atacantes.map(u => u.d.nome).join(', ')}.`, 'ataque');
     if (atacantes.length >= 3) progresso(p, 'ataque3');
     if (atacantes.length >= 3 && api.temLei(p, 'javali')) { log('Lei do Javali: o ataque em bando rende 1 carta.'); api.comprar(p, 1); }
@@ -1335,10 +1372,15 @@ const AR = (() => {
   // Projeta apenas os golpes públicos. Nenhum evento, segredo ou escolha é executado.
   api.preverCombate = (atacante, pares) => {
     const original = G, def = G.jog[1-atacante], vidas = new Map(), resultado = new Map();
+    const pn=G.jog[atacante], alteradas=[];
     const vida = u => vidas.get(u.uid);
     let restante = def.capital, coroa=def.coroa;
     G = {...original,combate:{...original.combate,atacante,pares}};
     try {
+      if(!original.combate&&pn.deckId==='vn'){
+        const xs=pares.map(x=>x.a),{roles,completa}=NovasRotas.analise(xs),dragao=completa&&xs.some(u=>u.d.dragaoFormacao);
+        xs.forEach((u,i)=>{alteradas.push([u,u.tempAtk,u.tempVida,u.kwTemp]);u.kwTemp=new Set(u.kwTemp);if(completa)u.tempAtk+=1+Number(dragao)+Number((pn.formacoes||0)===2);if(i===0&&roles[i]==='vanguarda')u.tempVida+=2;if(i===0&&pn.formacaoPreparada===G.rodada){u.tempAtk++;u.tempVida++;}if(roles[i]==='flanco'&&roles[i-1]==='vanguarda')u.kwTemp.add('rapido');if(roles[i]==='retaguarda'&&roles[i-1]==='flanco')u.kwTemp.add('esmagar');});
+      }
       const ginga = !original.combate && pares.length >= GINGA_MIN;
       for (const {a,b} of pares) {
         vidas.set(a.uid,api.vida(a)+(ginga && api.temKw(a,'ginga') ? 1 : 0));
@@ -1365,7 +1407,7 @@ const AR = (() => {
         resultado.set(a.uid,r);
       }
       return {vidas,resultado,restante:Math.max(0,restante),capital:def.capital-restante,alvo:def};
-    } finally { G=original; }
+    } finally { for(const [u,a,v,k] of alteradas){u.tempAtk=a;u.tempVida=v;u.kwTemp=k;} G=original; }
   };
   function resolverCombate() {
     const C = G.combate;
@@ -1551,6 +1593,7 @@ const AR = (() => {
     if (A.chamado.includes(G.rodada)) for (const p of G.jog) chamarHeroi(p);
     for (const p of G.jog) verGae(p);
     for (const p of G.jog) {
+      NovasRotas.retornar(p);
       if (api.temLei(p, 'correnteza')) api.agitar(p, 1);
       if (api.temLei(p, 'jin')) for (const u of p.campo) if (u.dano && u.d.evolui) api.curar(u, 1);
       for (const u of p.campo.slice()) if (u.d.noInicio) comOrigem(u.d.nome, () => u.d.noInicio(u));
@@ -1775,7 +1818,10 @@ const AR = (() => {
     kr: ['Componha um símbolo da tinta selecionada.',()=>true,p=>Horizontes.escrita(p,p.tinta||'F')],
     nl: ['Altere a Maré em 1 conforme a direção selecionada.',p=>!p.baixar||(G.mare||0)>0,p=>Horizontes.mare(p.baixar?-1:1)],
     mx: ['Reduza sua Dívida Espiritual em 1.',p=>p.divida>0,p=>Horizontes.divida(p,-1)],
-    bs: ['Receba uma Moeda de Ouro para gastar em habilidades piratas.',()=>true,p=>Piratas.ouro(p,1)]
+    bs: ['Receba uma Moeda de Ouro para gastar em habilidades piratas.',()=>true,p=>Piratas.ouro(p,1)],
+    in: ['Dê Barreira ao aliado de maior Ataque que ainda não a tenha.',p=>!!ofertaSemKw(p,'barreira'),p=>api.darKw(ofertaSemKw(p,'barreira'),'barreira')],
+    ca: ['Reduza uma viagem em uma rodada (retorno no mínimo na próxima rodada).',NovasRotas.podeAdiantar,p=>NovasRotas.adiantar(p)],
+    vn: ['Dê +1/+1 ao primeiro atacante no próximo ataque desta rodada.',p=>api.podeAtacar(p),p=>{p.formacaoPreparada=G.rodada;}]
   };
   api.textoOfertaNacional = id => nacionais[id]?.[0] || '';
   api.ofertas = p => {
@@ -1799,6 +1845,7 @@ const AR = (() => {
     log(`${p.nome} oferece ${c.d.nome}: ${o.nome}. ${o.texto}`, 'mercado');
     fx('oferta', {p,c,nome:o.nome,alvo});
     comOrigem(o.nome,()=>o.efeito(p,alvo));
+    if(G.vencedor===null)NovasRotas.oferenda(p,c);
     limpar();
     if(G.vencedor===null)passarVez();
     return true;
@@ -1985,7 +2032,7 @@ const AR = (() => {
     G = { online: opcoes.online || null, roda: [deckA, deckB].some(id => AR_DECKS[id].roda), ano: null, anoN: 0, mercado: [], mundo: null, mundoFila: null, mundoAte: 0, pendente: null, pendFila: [], mundoFixo: false, pilha: [], pilhaDono: null, rodada: 0, estandarte: api.rand() < 0.5 ? 0 : 1, vez: 0, fase: 'acao', passes: 0, atacou: false, combate: null, vencedor: null, motivo: '', log: [], decks: [deckA, deckB] };
     G.jog = [deckA, deckB].map((id, i) => {
       const D = AR_DECKS[id], lista=opcoes.listas?.[i]||D.cartas;
-      const p = { moedas:0,saques:0, i, nome: nomes[i], ia: ia[i], deckId: id, nacao: D.nacao, capital: CAPITAL, maxInf: 0, inf: 0, reserva: 0, mao: [], deck: [], mortos: [], campo: [], segredos: [], continuas: [], peste: null, infTeto: 0,
+      const p = { moedas:0,saques:0, i, nome: nomes[i], ia: ia[i], deckId: id, nacao: D.nacao, capital: CAPITAL, maxInf: 0, inf: 0, reserva: 0, mao: [], escrituras: [], deck: [], mortos: [], campo: [], segredos: [], continuas: [], peste: null, infTeto: 0,
         taticasRodada: 0, zodiaco: new Set(), frio: 0, nascido: 0, bencaoRodada: 0, herois: Object.fromEntries((opcoes.listas?.[i] ? [...new Set([...lista.map(x=>x[0]).filter(h=>AR_HEROIS[h]),...(D.campeao?[D.campeao].filter(h=>AR_HEROIS[h]):[])])] : (D.herois || [])).map(h => [h, { nivel: 1, prog: 0 }])), agitado: 0, saudade: 0, eras: new Set(), erasN: 0, erasClima: { guerra: 0, vida: 0, ruina: 0 }, precipitou: -1, todasEras: false, comprasRodada: 0, oferta: 0, ofertaEvolucao: 0, investidas: 0, cao: null, caoVolta: false, gaeAsc: false, lider: { d: AR_LIDERES[D.lider], nivel: 1, prog: 0, usado: -1 },
         saga: D.saga ? { d: AR_SAGAS[D.saga], feitos: new Set(), leis: new Set(), folego: null } : null };
       for (const [cid, n] of lista) for (let k = 0; k < n; k++) p.deck.push(carta(cid, i));
@@ -2027,7 +2074,10 @@ const AR = (() => {
       if(k==='inverter'&&p.lider.nivel>=2&&p.tracos?.length===2){p.tracos=p.tracos[1]+p.tracos[0];return true;}
     }
     if(p.deckId==='nl'&&k==='sentido'){p.baixar=!p.baixar;return true;}
-    if(k==='drenar'&&api.oponente(p).deckId==='nl'&&G.mare>0&&p.inf>=2&&p.dreno!==G.rodada){
+    if(p.deckId==='vn'&&k.startsWith('papel-')&&NovasRotas.papeis[k.slice(6)]){p.papelEscolhido=k.slice(6);return true;}
+    if(p.deckId==='ca'&&k==='exp-selecionar'&&p.expedicoes?.some(e=>e.u===u)){p.expSelecionada=u.uid;return true;}
+    if(p.deckId==='ca'&&k.startsWith('exp-')&&NovasRotas.partir(p,u,k.slice(4))){/* consome a ação */}
+    else if(k==='drenar'&&api.oponente(p).deckId==='nl'&&G.mare>0&&p.inf>=2&&p.dreno!==G.rodada){
       p.dreno=G.rodada;p.inf-=2;gastou(p,2);Horizontes.mare(-1);
     }else if(p.deckId==='mx'&&p.divida>0&&k==='quitar'&&p.inf>=1){
       p.inf--;gastou(p,1);Horizontes.divida(p,-1);
@@ -2046,7 +2096,7 @@ const AR = (() => {
     if (Array.isArray(v)) return v.map(ser);
     return { O: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ser(x)])) };
   };
-  const acharCarta = id => api.acharUnidade(id) || G.jog.flatMap(p => [...p.mao, ...p.segredos, ...p.continuas]).find(c => c.uid === id) || null;
+  const acharCarta = id => api.acharUnidade(id) || G.jog.flatMap(p => [...p.mao, ...(p.escrituras||[]), ...p.segredos, ...p.continuas,...(p.expedicoes||[]).map(e=>e.u)]).find(c => c.uid === id) || null;
   const des = v => {
     if (v == null || typeof v !== 'object') return v;
     if (Array.isArray(v)) return v.map(des);
@@ -2054,7 +2104,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.moedas,p.saques,p.tracos,p.tinta,p.posicao,p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u)).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;

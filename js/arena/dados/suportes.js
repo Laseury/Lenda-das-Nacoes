@@ -25,7 +25,10 @@
     kr:'Calígrafa do Vento|Guardião de Gyeongbokgung|Fênix de Joseon|Mestra de Talismãs|Tigre da Lua|Arqueira do Pincel|Monge de Jade|Serpente de Nanquim|Selo do Fogo|Pincel das Águas|Pergaminho da Terra|Luz do Manuscrito|Vento Caligráfico|Sombra de Joseon|Talismã da Lua|Círculo de Tinta|Biblioteca Real Celeste|Jardim do Pincel|Rei Sejong|Mandato das Seis Tintas',
     nl:'Marinheira dos Diques|Engenheiro de Delft|Pescadora de Rotterdam|Capitã dos Canais|Sereia de Zeeland|Guardião do Moinho|Navio de Delft|Corsário de Amsterdã|Rede de Canais|Rota das Tulipas|Construir os Diques|Maré de Tempestade|Comporta de Emergência|Nevoeiro do Mar do Norte|Dique Oculto|Vigília do Porto|Moinho de Kinderdijk|Cais de Rotterdam|Michiel de Ruyter|Grande Cheia',
     mx:'Oferente de Copal|Guardiã da Milpa|Guerreiro do Coiote|Curandeira de Xochimilco|Alebrije do Sol|Sacerdote do Centeotl|Cavaleiro da Caveira|Jaguar de Obsidiana|Oferenda de Cempasúchil|Ritual da Milpa|Canto dos Antepassados|Lâmina de Obsidiana|Luz do Altar|Promessa de Mictlán|Véu dos Mortos|Caminho das Velas|Altar de Oferendas|Jardim de Xochimilco|Xólotl|Ponte de Mictlán',
-    bs:'Vigia do Mastro|Mergulhadora de Pérolas|Marujo da Enseada|Navegadora das Estrelas|Corsário do Recife|Mestre dos Canhões|Capitã das Ilhas|Guardião do Galeão|Rota do Contrabando|Leilão de Nassau|Partilha do Saque|Tiro de Proa|Manobra da Vela|Remendo no Casco|Armadilha no Convés|Banco de Areia|Estaleiro dos Piratas|Cofre de Ouro|Benjamin Hornigold|Tesouro da República'
+    bs:'Vigia do Mastro|Mergulhadora de Pérolas|Marujo da Enseada|Navegadora das Estrelas|Corsário do Recife|Mestre dos Canhões|Capitã das Ilhas|Guardião do Galeão|Rota do Contrabando|Leilão de Nassau|Partilha do Saque|Tiro de Proa|Manobra da Vela|Remendo no Casco|Armadilha no Convés|Banco de Areia|Estaleiro dos Piratas|Cofre de Ouro|Benjamin Hornigold|Tesouro da República',
+    in:'Acólito da Aurora|Tecelã da Seda|Guardião dos Mantras|Dançarina das Flores|Peregrina das Águas|Domador de Elefantes|Escudeiro de Jade|Protetor do Lótus|Óleo das Lamparinas|Rota dos Peregrinos|Ritual das Flores|Chama Purificadora|Cântico da Harmonia|Escudo Solar|Incenso Velado|Juramento da Lua|Jardim de Lótus|Templo dos Votos|Maharani da Aurora|Mandala da Harmonia',
+    ca:'Batedora Boreal|Caiaque do Lago|Lince da Geada|Guarda Florestal|Herbalista do Pinhal|Caribu das Estepes|Alpinista das Neves|Gigante da Geleira|Novo Acampamento|Mapa das Trilhas|Provisões do Norte|Rajada do Gelo|Força do Pinhal|Manto Invernal|Sinal na Neve|Refúgio entre Pinheiros|Posto da Fronteira|Observatório da Aurora|Capitã do Ártico|Horizonte Boreal',
+    vn:'Vigia do Arrozal|Arqueira de Bambu|Lanceiro do Planalto|Remador da Névoa|Batedor dos Juncos|Guardião de Jade|Capitã das Lanternas|Tigre do Delta|Bandeira da Aldeia|Rota do Rio|Chamado da Colina|Flecha de Jade|Avanço dos Lanceiros|Escudo de Bambu|Espreita da Selva|Ponte dos Juncos|Torre do Dragão|Pavilhão das Bandeiras|Rainha do Delta|Juramento do Dragão'
   };
   const forte=p=>maisForte(AR.aliados(p)), rival=p=>maisForte(AR.inimigos(p).filter(u=>!u.d.peste)), dono=u=>AR.dono(u);
   const amigos=p=>AR.aliados(p), ferir=(p,n)=>{const a=rival(p);if(a)AR.dano(a,n);}, fortalecer=(p,a,v)=>{const u=forte(p);if(u)AR.buff(u,a,v,false);};
@@ -53,7 +56,10 @@
     kr:['Componha um símbolo do elemento Fogo.',p=>Horizontes.escrita(p,'F'),'vigia'],
     nl:['Aumente a maré compartilhada em 1.',p=>Horizontes.mare(1),'vigia'],
     mx:['Reduza a Dívida em 1.',p=>Horizontes.divida(p,-1),'drenar'],
-    bs:['Receba uma Moeda de Ouro.',p=>Piratas.ouro(p),'saquear']
+    bs:['Receba uma Moeda de Ouro.',p=>Piratas.ouro(p),'saquear'],
+    in:['Cure 2 da Capital.',p=>cura(p,2),'vigia'],
+    ca:['Adiante uma viagem em uma rodada.',p=>NovasRotas.adiantar(p),'vigia'],
+    vn:['Dê +1/+0 aos aliados nesta rodada.',p=>amigos(p).forEach(u=>AR.buff(u,1,0)),'vigia']
   };
   for(const [id,lista] of Object.entries(nomes)){
     const D=AR_DECKS[id], base=lista.split('|'),[txt,especial,kw]=efeito[id], nacao=D.nacao;
@@ -79,6 +85,9 @@
       if(id==='cn')extra.signo=['rato','boi','tigre','coelho','serpente','cavalo','cabra','dragao','macaco'][j];
       if(id==='kr')extra.simbolo='FVATLSFVA'[j];
       if(id==='nl')extra.aquatico=j%2===1;
+      if(id==='in'&&j<8){extra.consagracao=p=>j%2?cura(p,2):ferir(p,1);extra.texto=(texto?texto+' ':'')+'Consagração: '+(j%2?'cure 2 da Capital.':'cause 1 ao inimigo mais forte.');}
+      if(id==='ca'){extra.aoRetornar=u=>AR.buff(u,1,0,false);extra.texto=(texto?texto+' ':'')+'Ao retornar de viagem, +1/+0 permanente.';}
+      if(id==='vn'){extra.papel=['vanguarda','flanco','retaguarda'][j%3];extra.texto=NovasRotas.papeis[extra.papel]+'. '+texto;}
       // Capitã das Ilhas e Guardião do Galeão: saque por dano excedente.
       if(id==='bs'&&j===6)Object.assign(extra,{kw:['saquear','esmagar'],atk:5});
       if(id==='bs'&&j===7)extra.kw=['saquear','esmagar'];

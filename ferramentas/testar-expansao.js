@@ -4,9 +4,9 @@ const raiz=path.join(__dirname,'..'),ler=f=>fs.readFileSync(path.join(raiz,f),'u
 const arquivos=[...ler('index.html').matchAll(/src="(js\/(?:comum\/artes|arena\/(?:dados\/[^"?]+|motor|politica|ia))\.js)(?:\?[^"]*)?"/g)].map(m=>m[1]);
 const load=()=>new Function('avisarErro','console',arquivos.map(ler).join('\n')+'\nreturn {AR,IA:AR_IA,D:AR_DECKS,C:AR_CARTAS,E:AR_EDITOR,P:Piratas,erros:AR_PROBLEMAS};')(msg=>{throw Error(msg)},{...console,warn:()=>{}});
 const {AR,IA,D,C,E,P,erros}=load(),ids=Object.keys(D);
-assert.equal(ids.length,23);
+assert.equal(ids.length,26);
 assert.equal(erros.filter(e=>e.grave).length,0);
-assert.equal(Object.values(C).filter(c=>c.suporte).length,460);
+assert.equal(Object.values(C).filter(c=>c.suporte).length,520);
 const variantes={};
 for(const id of ids){
   assert.equal(Object.values(C).filter(c=>c.suporte&&c.nacao===D[id].nacao).length,20,id);
@@ -60,7 +60,7 @@ assert.ok(!E.validar('bs',[['a_bs_navio',2]]).ok);
   x.AR.manterMao(a.jog[0]);y.AR.manterMao(b.jog[1]);
   assert.equal(x.AR.resumo(),y.AR.resumo());
 }
-console.log('23 decks nacionais, 460 suportes, 69 variantes válidas, importação/exportação, ouro e sincronização de listas: OK.');
+console.log('26 decks nacionais, 520 suportes, 78 variantes válidas, importação/exportação, ouro e sincronização de listas: OK.');
 const N=Number(process.argv[2]||2),v=Object.fromEntries(ids.map(id=>[id,0])),j=Object.fromEntries(ids.map(id=>[id,0]));
 let total=0,vari=0;
 for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){

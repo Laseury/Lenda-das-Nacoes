@@ -68,7 +68,7 @@ const AR_IA = (() => {
   const fortao = p => Math.max(0, ...p.campo.map(u => AR.atk(u)));
   const DANO = { a_bs_canhoes: p=>3+Number(p.moedas>0), a_bs_canhoneiro:3, a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
     a_pt_fado: p => Math.max(1, Math.min(3, p.saudade || 0)),
-    a_no_onda: p => Math.max(2, 1 + AR.crescimento(p)) };
+    a_no_onda: p => Math.max(2, 1 + AR.crescimento(p)), a_in_9:3, a_ca_12:4, a_vn_9:3, a_vn_12:2 };
   const danoDe = (p, id) => typeof DANO[id] === 'function' ? DANO[id](p) : DANO[id] || AR_CARTAS[id]?.danoSuporte;
   const ATORDOA = new Set(['a_br_jeitinho', 'a_no_rede', 'a_cn_fogos']);
   /* Descobrir: a melhor das 3 opções (Unidade que caiba em breve, senão Tática). */
@@ -169,6 +169,10 @@ const AR_IA = (() => {
     const bloq = r.campo.filter(b => !b.atordoado && !AR.congelada(b) && !temKw(b, 'imprudente'));
     const limite = AR.limiteAtaque(p);
     if (cand.length > limite) { cand.sort((a, b) => atk(b) - atk(a)); cand.length = limite; }
+    if(p.deckId==='vn'){
+      const ord=NovasRotas.ordenar(p,cand);
+      if(NovasRotas.analise(ord).completa&&(ord.reduce((s,u)=>s+atk(u),0)+ord.length>=r.campo.reduce((s,u)=>s+atk(u),0)||(p.formacoes||0)<3))return ord;
+    }
     const est = (u, n) => atk(u) + (temKw(u, 'ginga') && n >= AR.GINGA_MIN ? 1 : 0);
     const total = cand.reduce((s, u) => s + est(u, cand.length), 0);
     const passa = danoSemBloqueio(cand, r);
@@ -206,12 +210,23 @@ const AR_IA = (() => {
       case 'a_mx_8': return !(p.divida>1)&&p.mao.length<=5;
       case 'a_mx_10': return p.mortos.length>=2&&p.campo.length<AR.CAMPO_MAX&&AR.ataqueNormal(p);
       case 'a_mx_11': return p.divida>=2||p.capital<=10;
-      case 'a_kr_13': case 'a_kr_19': return p.mortos.length&&p.campo.length<AR.CAMPO_MAX;
+      case 'a_kr_13': case 'a_kr_19': return AR.quantidadeReviver(p,c)>0;
+      case 'a_kr_15': return p.capital<=17||p.campo.some(u=>u.dano>0);
+      case 'a_kr_22': case 'a_kr_24': return p.campo.length>0&&AR.ataqueNormal(p);
+      case 'a_kr_23': return p.capital<=17||p.mao.length<=5;
+      case 'a_kr_25': return p.campo.length>0;
+      case 'a_kr_26': return r.campo.length>0;
+      case 'a_kr_27': return p.campo.length>=2||p.capital<=18;
       case 'a_kr_18': return p.capital>3&&r.campo.some(x=>x.d.custo>=3);
       case 'a_kr_9': case 'a_kr_12': case 'a_kr_14': case 'a_kr_16': case 'a_mx_13': return r.campo.length>0;
       case 'a_kr_11': case 'a_kr_17': case 'a_nl_11': return p.campo.length>0;
       case 'a_nl_12': case 'a_nl_17': return p.campo.length<AR.CAMPO_MAX;
       case 'a_eg_7': return r.campo.length >= 2;
+      case 'a_in_11': case 'a_ca_11': return p.capital<=17||p.campo.some(u=>u.dano>=2);
+      case 'a_in_12': return p.mao.length<=6&&p.deck.length>3;
+      case 'a_ca_10': return NovasRotas.podeAdiantar(p)||p.campo.length>0;
+      case 'a_ca_15': return NovasRotas.podeAdiantar(p)||p.mao.length<=5;
+      case 'a_vn_15': return r.campo.length>=2;
       case 'a_mn_8': case 'a_mn_9': return AR.ataqueNormal(p) && p.campo.length >= (c.id === 'a_mn_9' ? 2 : 1);
       case 'a_ru_lasca': return querEstilhaco(p);
       case 'a_br_feijoada': case 'a_jp_cha': case 'a_es_fiesta': case 'a_gr_oraculo': return p.mao.length <= 6;
@@ -240,6 +255,11 @@ const AR_IA = (() => {
   }
   function escolhaNacional(p){
     const g=AR.estado(),r=AR.oponente(p);
+    if(p.deckId==='ca'&&p.campo.length>=2&&(!AR.ataqueNormal(p)||p.campo.length>=4)&&p.capital>5){
+      const u=p.campo.filter(x=>NovasRotas.podeExpedicao(p,x)).sort((a,b)=>Number(!!b.d.aoRetornar)-Number(!!a.d.aoRetornar)||atk(a)-atk(b))[0];
+      if(u){const visit=p.rotasVisitadas||new Set(), rota=!visit.has('montanha')&&p.campo.length>=3?'montanha':!visit.has('tundra')||u.dano>=2||p.mao.length<=2?'tundra':'floresta';return {k:'expedicao',rota,a:u.uid};}
+    }
+    if(p.deckId==='in'&&AR.podePoder(p)&&p.mao.length>=3&&p.mao.some(c=>c.d.consagracao&&c.d.custo>=3))return {k:'poder'};
     if(p.deckId==='mx'){
       const u=p.campo.find(x=>x.d.ultimo&&x.id!=='a_mx_7'&&x.d.custo<=2);
       if(u&&p.divida>=2&&p.ritual!==g.rodada)return {k:'ritual',a:u.uid};
@@ -249,7 +269,7 @@ const AR_IA = (() => {
     if(r.deckId==='nl'&&g.mare>=3&&p.dreno!==g.rodada&&p.inf>=2&&p.campo.filter(Horizontes.terra).length>=2&&AR.ataqueNormal(p))return {k:'drenar'};
     if(p.deckId==='nl'&&g.mare===4&&AR.podePoder(p)&&r.campo.some(Horizontes.terra)&&!p.campo.some(Horizontes.terra))return {k:'poder'};
     if(p.deckId==='kr'&&AR.podePoder(p)&&!p.tracos&&p.inf>=2){
-      const s=r.campo.length>=2?'V':r.campo.length?'F':p.mortos.length?'L':'A';
+      const s=tintaOferta(p);
       return {k:'pincel',s};
     }
   }
@@ -258,7 +278,7 @@ const AR_IA = (() => {
     const r = AR.oponente(p);
     const especial=escolhaNacional(p);
     if(especial&&executar(p,especial))return true;
-    const jogaveis = p.mao.filter(c => AR.podeJogar(p, c)&&!(c.d.credito&&AR.custo(p,c)>p.inf&&(p.divida||0)+AR.custo(p,c)-p.inf>5));
+    const jogaveis = AR.cartasDisponiveis(p).filter(c => AR.podeJogar(p, c)&&!(c.d.credito&&AR.custo(p,c)>p.inf&&(p.divida||0)+AR.custo(p,c)-p.inf>5));
     if(p.tracos?.length===2){
       const exata=jogaveis.find(c=>c.d.simbolo&&Horizontes.receitas.includes(p.tracos+c.d.simbolo)&&valeLenta(p,c));
       if(exata&&AR.jogar(p,exata))return true;
@@ -347,14 +367,15 @@ const AR_IA = (() => {
         if(AR.usarPoder(p,a))return true;
       }
       const alvo = sel ? sel.filter(u => xs.includes(u)).sort((a, b) => atk(b) - atk(a))[0] || xs[0] : ia.melhorAlvo(p, {}, xs);
-      if (alvo && AR.usarPoder(p, alvo)) return true;
+      if (alvo && p.deckId==='vn') {const xs=sel||p.campo;const falta=Object.keys(NovasRotas.papeis).find(k=>!xs.some(u=>NovasRotas.papel(u)===k||u.d.flexivel));if(falta&&xs.length>=3){const a=xs.find(u=>!NovasRotas.papel(u)||xs.filter(v=>NovasRotas.papel(v)===NovasRotas.papel(u)).length>=2);if(a&&AR.acaoNacao(p,'papel-'+falta)&&AR.usarPoder(p,a))return true;}}
+      else if (alvo && AR.usarPoder(p, alvo)) return true;
     }
     /* 4b. Poder sem alvo (Agitar): usa quando sobra Influência. */
     if (p.deckId!=='kr' && AR.podePoder(p) && !AR.poderAtual(p).alvo && !sel && AR.usarPoder(p, null)) return true;
     if (p.deckId==='bs'&&AR.podePoder(p)&&!sel&&AR.usarPoder(p,null))return true;
     /* 5. Ataque. */
     if(sel && ofertar(p,false,true))return true;
-    if (sel && AR.atacar(p, sel, desafiosPara(p, sel))) return true;
+    if (sel && AR.atacar(p, NovasRotas.ordenar(p,sel), desafiosPara(p, sel))) return true;
     return AR.passar(p);
   }
 
@@ -425,13 +446,14 @@ const AR_IA = (() => {
   const tintaOferta = p => {
     const prefixo=p.tracos||'',r=AR.oponente(p);
     const receitas=Horizontes.receitas.map((s,i)=>({s,i})).filter(x=>x.s.startsWith(prefixo));
-    const ordem=r.campo.length>=2?[2,0,4,1,3,5]:r.campo.length?[0,4,2,1,3,5]:[1,5,3,2,4,0];
+    const ordem=r.campo.length>=2?[2,0,4,10,11,6,9,8,1,7,3,5]:r.campo.length?[0,4,10,2,6,8,9,11,1,7,3,5]:[1,7,5,6,8,9,11,3,2,4,10,0];
     receitas.sort((a,b)=>Number(!!p.obras?.has(a.i))-Number(!!p.obras?.has(b.i))||ordem.indexOf(a.i)-ordem.indexOf(b.i));
     return receitas[0]?.s[prefixo.length]||p.tinta||'F';
   };
   function ofertasIA(p,limite=2) {
     if(!AR.podeOfertar(p))return [];
-    const xs=p.mao.filter(c=>AR.valeOferta(p,c)).sort((a,b)=>notaMao(p,a)-notaMao(p,b)).slice(0,limite);
+    const nota=c=>notaMao(p,c)-(p.deckId==='in'&&c.d.consagracao?6:0)-(p.deckId==='in'&&p.votoPreparado===AR.estado().rodada&&c.d.custo>=3?6:0);
+    const xs=p.mao.filter(c=>AR.valeOferta(p,c)).sort((a,b)=>nota(a)-nota(b)).slice(0,limite);
     const r=[];
     for(const c of xs)for(const o of AR.ofertas(p).filter(x=>x.ok)){
       if(o.alvos.length)for(const u of o.alvos.slice().sort((a,b)=>valorU(b)-valorU(a)).slice(0,2))r.push({k:'ofertar',c,efeito:o.id,a:u.uid});
@@ -460,6 +482,9 @@ const AR_IA = (() => {
       if(j.efeito==='nacional'&&folga&&!antesAtaque){
         s=({br:ataco&&p.campo.length>=2?4:0,jp:p.mao.some(x=>x!==c&&x.d.evolui&&AR.basesEvolucao(p,x).length&&AR.custo(p,x)===p.inf+1)?6:0,es:ataco?3:0,gr:ataco?3:0,no:p.mao.length>=5?3:0,pt:p.capital<=10?5:0,pg:p.capital<=10?5:0,ie:4,cn:semJogada?5:2,ru:p.mao.length>=3?4:0,oe:ataco?3:0,pe:p.sol<=5?5:2,th:4,dr:AR.noite()?3:p.capital<=10?3:0,rm:ataco?3:0,au:semJogada?5:2,ma:4,mn:ataco?3:0,eg:p.capital<=12?5:0,kr:p.tracos?.length===2?6:2,nl:0,mx:p.divida>=4?6:3,bs:p.mao.length>=4?3:0})[p.deckId]||0;
       }
+      if(p.deckId==='in'&&c.d.consagracao&&(folga||p.votoPreparado===G.rodada)){if(j.efeito==='renovacao'&&!antesAtaque)s=Math.max(s,5);if(j.efeito==='nacional')s=Math.max(s,6);}
+      if(p.deckId==='ca'&&j.efeito==='nacional'&&folga&&!antesAtaque)s=Math.max(s,4);
+      if(p.deckId==='vn'&&j.efeito==='nacional'&&folga&&ataco)s=Math.max(s,4);
       if(s>nota){melhor=j;nota=s;}
     }
     return !!melhor&&executar(p,melhor);
@@ -562,7 +587,9 @@ const AR_IA = (() => {
   // Pontos adicionais em posições simuladas. Não consultar a mão real do adversário.
   const contar = (p, pred) => p.campo.filter(pred).length;
   const planos = {
-    kr:p=>(p.obras?.size||0)*1.4+(p.tracos?.length||0)*.5,
+    in:p=>Math.min(6,p.votos||0)*.65+p.mao.filter(c=>c.d.consagracao).length*.4+(p.votoPreparado===AR.estado().rodada?1:0),
+    ca:p=>(p.expedicoes||[]).reduce((s,e)=>s+Math.max(1,(e.u.d.atk+e.u.permAtk+e.u.d.vida+e.u.permVida-e.u.dano)*.65+2-Math.max(0,e.volta-AR.estado().rodada)),0)+(p.rotasVisitadas?.size||0)*.8,
+    vn:p=>new Set(p.campo.map(NovasRotas.papel).filter(Boolean)).size*.9+(NovasRotas.analise(NovasRotas.ordenar(p,p.campo)).completa?2:0),
     nl:p=>contar(p,u=>u.d.aquatico)*Math.min(2,AR.estado().mare||0)*.45+(p.cheias||0)*.65,
     mx:p=>(p.coroa?3:0)+Math.min(12,p.quitados||0)*.2-Math.max(0,(p.divida||0)-2)*1.6,
     br: p => Math.min(4, p.campo.length) * .85 + (p.samba || 0) * .3,
@@ -585,6 +612,7 @@ const AR_IA = (() => {
     au: p => (p.auVeios?.length || 0) * (p.campo.length < AR.CAMPO_MAX ? 1.8 : .9),
     ma: p => p.campo.reduce((v,u) => v + (u.id === 'a_ma_caravana' ? 1 + (u.etapas || 0) * 1.4 : 0),0),
     mn: p => Math.min(9,p.cavaleiros || 0) * .45 + Math.max(0,15 - AR.oponente(p).capital) * .55,
+    kr: p => Math.min(6,p.obras?.size||0)*1.4 + Math.min(5,p.escrituras?.length||0)*.8 + (p.tracos?.length||0)*.5,
     eg: p => Math.min(12,p.capital) * .45 + Math.min(3,p.mao.filter(c => c.id === 'a_eg_10').length)
       * Math.max(0,Math.min(5,AR.estado().rodada - 6))
   };
@@ -670,14 +698,15 @@ const AR_IA = (() => {
   function executar(p, j) {
     switch (j.k) {
       case 'pincel': return AR.acaoNacao(p,j.s)&&AR.usarPoder(p);
-      case 'ritual': case 'quitar': case 'drenar': return AR.acaoNacao(p,j.k,achar(j.a));
+    case 'expedicao': return AR.acaoNacao(p,'exp-'+j.rota,achar(j.a));
+    case 'ritual': case 'quitar': case 'drenar': return AR.acaoNacao(p,j.k,achar(j.a));
       case 'jogar': {
         if (j.precisa && (!achar(j.a) || (j.b != null && !achar(j.b)))) return false;
-        const c = p.mao.find(c => c.uid === j.c.uid);
-        return !!c && AR.jogar(p, c, achar(j.a), achar(j.b), j.s != null ? { sacrificio: achar(j.s) } : {});
+        const c = AR.cartasDisponiveis(p).find(c => c.uid === j.c.uid);
+        return !!c && AR.jogar(p, c, achar(j.a), achar(j.b), {...(j.s!=null?{sacrificio:achar(j.s)}:{}),...(j.reviver?{reviver:j.reviver}:{})});
       }
       case 'anular': return AR.anular(p);
-      case 'poder': return AR.usarPoder(p, achar(j.a));
+      case 'poder': return (!j.papel||AR.acaoNacao(p,'papel-'+j.papel))&&AR.usarPoder(p, achar(j.a));
       case 'fundir': return AR.fundir(p, achar(j.a), achar(j.b));
       case 'renovar': return AR.renovarMercado(p,j.n);
       case 'negro': return AR.comprarNegro(p,j.n);
@@ -692,7 +721,7 @@ const AR_IA = (() => {
       case 'atacar': {
         const des = {};
         for (const [x, y] of Object.entries(j.des || {})) { const e = achar(y); if (e) des[x] = e; }
-        return AR.atacar(p, j.sel.map(achar).filter(Boolean), des);
+        return AR.atacar(p, NovasRotas.ordenar(p,j.sel.map(achar).filter(Boolean)), des);
       }
       case 'bloquear': {
         const m = {};
@@ -717,7 +746,7 @@ const AR_IA = (() => {
     }
     if(modelo.agressao>.55 && AR.podeAtacar(p)){
       const xs=p.campo.filter(AR.podeSerAtacante).sort((a,b)=>atk(b)-atk(a)).slice(0,AR.limiteAtaque(p));
-      if(xs.length>=2)return AR.atacar(p,xs,desafiosPara(p,xs));
+      if(xs.length>=2)return AR.atacar(p,NovasRotas.ordenar(p,xs),desafiosPara(p,xs));
     }
     if(modelo.controle>.4 && AR.oponente(p).campo.length){
       const c=p.mao.find(c=>(DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte) && c.d.alvo?.quem==='inimigo' && AR.podeJogar(p,c));
@@ -746,6 +775,13 @@ const AR_IA = (() => {
   };
   function jogadasDeCarta(p, c) {
     const d = c.d, r = [];
+    const nReviver=AR.quantidadeReviver(p,c);
+    if(nReviver===1){
+      const ids=[...new Set(AR.opcoesReviver(p))];
+      ids.sort((a,b)=>Number(AR_CARTAS[b].grito!=null)-Number(AR_CARTAS[a].grito!=null)||AR_CARTAS[b].atk-AR_CARTAS[a].atk);
+      return ids.slice(0,5).map(id=>({k:'jogar',c,a:null,reviver:[id]}));
+    }
+    if(nReviver>1)return [{k:'jogar',c,a:null,reviver:AR.escolhaReviverIA(p,c)}];
     const gritos = fora => { if (!d.alvo) return [null]; const xs = AR.alvos(p, d.alvo).filter(u => u !== fora); return xs.length ? [...melhores(p, d, xs, 4)] : [null]; };
     const uid = u => (u ? u.uid : null);
     if (d.evolui) {
@@ -835,7 +871,7 @@ const AR_IA = (() => {
     if (G.fase === 'bloqueio') return bloqueios(p);
     const r = [];
     const vistas = new Set();
-    for (const c of p.mao) {
+    for (const c of AR.cartasDisponiveis(p)) {
       if ((c.id==='a_mx_8'&&p.divida>=6)||vistas.has(c.id) || !AR.podeJogar(p, c)) continue;
       vistas.add(c.id);
       r.push(...jogadasDeCarta(p, c));
@@ -847,7 +883,10 @@ const AR_IA = (() => {
       if(nacional)r.push(nacional);
       if (AR.podePoder(p)) {
         const P = AR.poderAtual(p);
-        if (P.alvo) for (const x of melhores(p, { id: '' }, AR.alvos(p, P.alvo), 4)) r.push({ k: 'poder', a: x.uid });
+        if (P.alvo) for (const x of melhores(p, { id: '' }, AR.alvos(p, P.alvo), 4)) {
+          if(p.deckId==='vn')for(const papel of Object.keys(NovasRotas.papeis))r.push({k:'poder',a:x.uid,papel});
+          else r.push({ k: 'poder', a: x.uid });
+        }
         if(!P.alvo || P.alvo.opcional)r.push({k:'poder',a:null});
       }
       if (AR.podeAtacar(p)) r.push(...ataques(p));

@@ -4,6 +4,19 @@
  */
 (() => {
   const ajustes={
+    // Ciclo das novas rotas (5.200 duelos iniciais): Índia 74,50%, Vietnã 17,00%, Espanha 37,25%.
+    a_in_1:{atk:2,vida:2},a_in_2:{atk:2,vida:2},a_in_3:{atk:3,vida:3},a_in_4:{vida:3},a_in_7:{atk:4,vida:3},
+    a_in_8:{custo:2},a_in_9:{custo:3},a_in_10:{custo:3},a_in_11:{custo:4},a_in_12:{custo:4},a_in_13:{custo:4},a_in_14:{custo:3},a_in_15:{custo:4},
+    a_in_sup_1:{vida:1},a_in_sup_2:{vida:1},a_in_sup_3:{atk:2},a_in_sup_4:{vida:2},a_in_sup_5:{atk:3},a_in_sup_6:{vida:3},a_in_sup_7:{atk:5},a_in_sup_8:{vida:4},a_in_sup_9:{custo:3},a_in_sup_11:{custo:4},a_in_sup_18:{custo:5},
+    a_vn_0:{atk:2,vida:3},a_vn_1:{atk:4,vida:3},a_vn_2:{atk:5,vida:4},a_vn_3:{atk:3,vida:4},a_vn_4:{atk:4,vida:4},a_vn_5:{atk:6,vida:5},a_vn_6:{atk:6,vida:7},a_vn_7:{atk:6,vida:5},
+    a_vn_11:{custo:2},a_vn_12:{custo:2},a_vn_14:{custo:1},a_vn_15:{custo:3},a_vn_16:{custo:6},
+    a_vn_sup_1:{atk:3,vida:2},a_vn_sup_2:{atk:3,vida:3},a_vn_sup_3:{atk:4,vida:3},a_vn_sup_4:{atk:4,vida:4},a_vn_sup_5:{atk:5,vida:4},a_vn_sup_6:{atk:6,vida:5},a_vn_sup_7:{atk:7,vida:5},a_vn_sup_8:{atk:7,vida:7},a_vn_sup_19:{atk:8,vida:8},
+    a_ca_2:{atk:4},a_ca_3:{atk:3},a_ca_sup_1:{vida:2},a_ca_sup_3:{vida:3},
+    // Margem de segurança para as nações próximas do limite e variantes de controle.
+    a_ru_campones:{atk:2},a_ru_strelets:{vida:4},a_ru_sup_1:{vida:2},a_ru_sup_3:{vida:3},
+    a_rm_frumentario:{vida:4},a_rm_aquilifero:{atk:4},a_rm_sup_1:{vida:2},a_rm_sup_4:{vida:4},
+    a_nl_sup_1:{vida:2},a_nl_sup_3:{vida:3},a_mx_sup_1:{vida:2},a_mx_sup_3:{vida:3},
+    a_es_sancho:{atk:3,vida:4},a_es_cantaor:{vida:4},a_es_touro:{vida:5},a_es_fandango:{custo:3},a_es_sup_1:{vida:2},a_es_sup_3:{vida:3},a_es_sup_4:{vida:4},
     // Bahamas 66,00%: reduzir a eficiência inicial sem mudar o valor do saque.
     a_bs_recruta:{vida:3},a_bs_contrabandista:{atk:2},a_bs_canhoneiro:{atk:5},a_bs_mapa:{custo:2},
     a_bs_sup_3:{atk:4},a_bs_sup_6:{atk:5},a_bs_sup_8:{atk:6},

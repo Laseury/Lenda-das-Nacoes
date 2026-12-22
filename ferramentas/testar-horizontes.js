@@ -13,7 +13,7 @@ for(const id of ['kr','nl','mx']){
   for(const d of Object.values(C).filter(x=>!x.suporte&&x.id.startsWith('a_'+id+'_')))artes.add(d.arte);
   artes.add('ce_'+id);artes.add('sg_'+id);
 }
-assert.equal(artes.size,64);
+assert.equal(artes.size,70);
 for(const id of artes){
   const bytes=fs.readFileSync(path.join(__dirname,'../arte/'+id+'.jpg'));
   assert.equal(bytes.readUInt16BE(0),0xffd8,id);
@@ -25,9 +25,9 @@ const iniciar=(a,b)=>AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:101}
   p.mao=[];
   const u=AR.invocar(p,'a_kr_5');
   for(const [i,seq] of H.receitas.entries()){
-    p.mao=[];
+    if(i<6)p.mao=[];
     for(const s of seq)H.escrita(p,s);
-    assert.ok(p.mao.some(c=>c.id==='a_kr_'+(14+i)));
+    assert.ok(p.escrituras.some(c=>c.id===H.cartasReceita[i]));
   }
   assert.equal(u.id,'a_kr_21');
   assert.equal(AR.atk(u),10);
@@ -84,4 +84,4 @@ const iniciar=(a,b)=>AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:101}
   assert.equal(b.estado().jog[0].tinta,'V');
   assert.equal(a.resumo(),b.resumo());
 }
-console.log('64 artes, mapa, receitas, transformação, maré, crédito, sacrifício, ascensões e Coroa OK.');
+console.log('70 artes, mapa, 12 receitas, transformação, maré, crédito, sacrifício, ascensões e Coroa OK.');
