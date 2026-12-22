@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/estilo.css">
-<link rel="stylesheet" href="css/arena.css?v=21">
+<link rel="stylesheet" href="css/arena.css?v=22">
 <link rel="stylesheet" href="css/tabuleiro.css?v=3">
 <link rel="stylesheet" href="css/ambiente.css?v=18">
 <link rel="stylesheet" href="css/conquista.css">
@@ -415,9 +415,11 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
           <div id="ar-atmosfera" aria-hidden="true"></div>
           <div class="ar-roda-z" id="ar-roda" hidden></div>
           <div class="ar-reliq cpu" id="ar-reliq-1" aria-label="Relíquias da CPU"></div>
+          <div class="ar-nucleo-zona cpu" id="ar-nucleo-1" aria-label="Mecânica nacional rival"></div>
           <div class="ar-fila cpu" id="ar-fila-cpu" aria-label="Banco da CPU"></div>
           <div class="ar-luta" id="ar-luta"></div>
           <div class="ar-fila eu" id="ar-fila-eu" aria-label="Seu banco"></div>
+          <div class="ar-nucleo-zona eu" id="ar-nucleo-0" aria-label="Sua mecânica nacional"></div>
           <div class="ar-reliq eu" id="ar-reliq-0" aria-label="Suas Relíquias"></div>
         </div>
         <div class="ar-dir">
@@ -535,6 +537,7 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/arena/dados/horizontes.js?v=18"></script>
 <script src="js/arena/dados/bahamas.js?v=23"></script>
 <script src="js/arena/dados/novas-rotas.js?v=1"></script>
+<script src="js/arena/dados/nucleos.js?v=1"></script>
 <script src="js/arena/dados/suportes.js?v=22"></script>
 <script src="js/arena/dados/editor.js?v=20"></script>
 <script src="js/arena/perfis-decks.js?v=27"></script>
@@ -552,6 +555,6 @@ window.addEventListener('error', e => { if (e.filename && !window.jogoCarregou) 
 <script src="js/arena/ambiente.js?v=20"></script>
 <script src="js/arena/conquista.js?v=18"></script>
 <dialog id="ar-cemiterio" aria-labelledby="ar-cem-titulo"></dialog>
-<dialog id="ar-nacao"></dialog>
+<dialog id="ar-nacao" aria-labelledby="ar-nuc-titulo"></dialog>
 <script src="js/arena/editor-ui.js?v=20"></script>
-<script src="js/arena/mesa.js?v=25"></script>
+<script src="js/arena/mesa.js?v=26"></script>

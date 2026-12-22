@@ -574,74 +574,96 @@ const AR_MESA = (() => {
     if (AR.podeAtacar(p)) return { txt: `Sua vez. <b>${esc(AR.campeao(p).d.nome)} pode investir sozinho</b>${AR.custoInvestida(p) ? ` (💎${AR.custoInvestida(p)})` : ' de graça'}: toque nele.`, extra: fus };
     return { txt: g.estandarte === EU ? 'Sua vez. Você já atacou nesta rodada.' : 'Sua vez. A CPU tem o Estandarte 🚩: prepare a defesa.', extra: fus };
   }
-  function painelNacao(){
-    const p=eu(),g=G(),rotulos=[];
-    if(g.jog.some(q=>q.deckId==='nl'))rotulos.push('⚓ Maré '+(g.mare||0)+'/5');
-    for(const q of g.jog){
-      const lado=q===p?'':'Rival ';
-      if(q.deckId==='kr'){const n=q.escrituras?.length||0;rotulos.push(lado+'🖌 Escrituras '+(q.tracos||'').padEnd(3,'·')+' · '+n+(n===1?' pronta':' prontas')+' · '+Math.min(6,q.obras?.size||0)+'/6');}
-      if(q.deckId==='mx')rotulos.push(lado+'💀 Dívida '+(q.divida||0)+'/9'+(q.coroa?' 👑':''));
-      if(q.deckId==='in')rotulos.push(lado+'🪷 Votos '+Math.min(6,q.votos||0)+'/6'+(q.votoPreparado===g.rodada?' · ritual pronto':''));
-      if(q.deckId==='ca')rotulos.push(lado+'🌌 Expedições '+(q.expedicoes?.length||0)+'/2 · '+(q.viagens||0)+' retornos');
-      if(q.deckId==='vn')rotulos.push(lado+'🐉 Formações '+Math.min(5,q.formacoes||0)+'/5');
-    }
-    return rotulos.length?'<button class="ar-horizonte '+(p.escrituras?.length?'ar-escrituras-prontas':'')+'" data-ar="nacao">'+rotulos.join(' · ')+' ▾</button>':'';
+
+  function nucleoProgresso(m){
+    return Number.isFinite(m.atual)&&Number.isFinite(m.teto)&&m.teto>0
+      ? '<span class="ar-nuc-bar" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,m.atual/m.teto*100))+'%"></i></span>':'';
   }
-  function abrirNacao(){
-    const dlg=$('#ar-nacao'),p=eu(),g=G(),r=AR.oponente(p);
+  function nucleoEstilo(n){
+    return '--nuc-cor:'+n.cor+';--nuc-arte:'+(temFoto(n.arte)?"url('arte/"+n.arte+".jpg')":'none');
+  }
+  function painelNacao(q=eu(),compacto=false){
+    const g=G();if(!g||!q)return '';
+    const n=AR_NUCLEOS.dados(q,g),a=n.metricas[0],b=n.metricas[1];
+    return `<button type="button" class="ar-nucleo-card n-${q.nacao} ${compacto?'compacto':''} ${q.escrituras?.length?'prontas':''}" data-ar="nacao" data-nucleo="${q.i}" aria-haspopup="dialog" style="${nucleoEstilo(n)}" title="${esc(n.titulo)} — ${esc(q.nome)}">${compacto?'<span class="ar-nuc-lado">'+esc(E.assistindo?q.nome:q.i===EU?'Seu':'Rival')+'</span>':''}<span class="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</span><span class="ar-nuc-valor">${esc(String(a.valor))}</span><span class="ar-nuc-rotulo">${esc(a.rotulo)}</span>${nucleoProgresso(a)}${b?'<small>'+esc(b.rotulo)+': '+esc(String(b.valor))+'</small>':''}<span class="ar-nuc-abrir" aria-hidden="true">↗</span></button>`;
+  }
+  function painelNacaoCompacto(){return '<div class="ar-nucleo-dock">'+painelNacao(cpu(),true)+painelNacao(eu(),true)+'</div>';}
+  function nucleoEspecial(q,g){
+    if(q.deckId==='mx'){
+      const divida=q.divida||0;
+      return '<section class="ar-nuc-danger" aria-label="Dívida '+divida+' de 9"><div class="ar-nuc-degraus">'+Array.from({length:9},(_,i)=>`<span class="${i<divida?'cheio':''} ${i===8?'fatal':i>=6?'risco':i>=2?'atencao':'seguro'}">${i+1}</span>`).join('')+'</div><p>'+ (divida>=9?'Limite fatal atingido.':divida>=7?'Risco crítico: -3 de Capital por rodada e -1 Influência.':divida>=5?'Risco alto: -2 de Capital por rodada.':divida>=3?'Atenção: -1 de Capital por rodada.':'A dívida ainda não causa dano por rodada.')+'</p></section>';
+    }
+    if(q.deckId==='nl')return '<div class="ar-nuc-mare" aria-label="Nível da maré '+(g.mare||0)+' de 5">'+Array.from({length:6},(_,i)=>`<span class="${i===(g.mare||0)?'atual':''}" style="--nivel:${i}"><i></i><b>${i===5?'Cheia':i}</b></span>`).join('')+'</div>';
+    if(q.deckId==='bs')return '<div class="ar-nuc-moedas" aria-label="'+(q.moedas||0)+' moedas de ouro">'+Array.from({length:Math.min(12,q.moedas||0)},()=>'<i aria-hidden="true">◆</i>').join('')+((q.moedas||0)>12?'<b>+'+(q.moedas-12)+'</b>':'')+((q.moedas||0)===0?'<span>Cofre vazio — saqueie a Capital rival para obter moedas.</span>':'')+'</div>';
+    return '';
+  }
+  function abrirNacao(i=EU,atualizar=false){
+    const dlg=$('#ar-nacao'),p=eu(),g=G(),q=g?.jog[i];if(!dlg||!q)return;
+    const id=q.deckId,meu=q===p,d=AR_DECKS[id],n=AR_NUCLEOS.dados(q,g),S=q.saga;
     const vez=podeAgir()&&AR.minhaVez(p)&&g.fase==='acao'&&!g.pilha.length;
-    const botao=(k,n,u=null,ok=true)=>'<button class="btn pequeno" value="'+k+'" data-alvo="'+(u?.uid??'')+'" '+(vez&&ok?'':'disabled')+'>'+esc(n)+'</button>';
-    let html='';
-    for(const id of new Set([p.deckId,r.deckId])){
-      if(!['mx','kr','nl','in','ca','vn'].includes(id))continue;
-      const d=AR_DECKS[id];
-      html+='<h3>'+esc(d.nome)+'</h3>';
-      if(id!=='kr'||p.deckId!==id)html+='<p>'+esc(AR_SAGAS[id].resumo)+'</p>'+d.regras.map(t=>'<p>'+esc(t)+'</p>').join('');
-      if(id==='kr'){
-        if(p.deckId===id){
-          html+='<div class="ar-kr-tracos"><b>Escritura atual</b><div>'+Array.from({length:3},(_,i)=>`<span>${esc((p.tracos||'')[i]||'·')}</span>`).join('')+'</div><small>Obras diferentes: '+(p.obras?.size||0)+'/'+Horizontes.receitas.length+' · Saga: '+Math.min(6,p.obras?.size||0)+'/6</small></div>';
-          html+='<h3>Magias prontas ('+(p.escrituras?.length||0)+')</h3><p>Escolha quando ativar cada composição. O custo é pago apenas ao ativar.</p><div class="ar-kr-magias">';
-          html+=(p.escrituras||[]).map(c=>{
-            const ok=vez&&AR.podeJogar(p,c),motivo=ok?'':!vez?'Aguarde sua vez e a Pilha vazia.':c.d.ressurreicao&&!AR.quantidadeReviver(p,c)?(p.campo.length>=AR.CAMPO_MAX?'Campo cheio.':'Cemitério vazio.'):'Influência insuficiente.';
-            return `<article class="ar-kr-magia"><span class="ar-kr-arte" ${bg(c.d.arte)}></span><div><b>${esc(c.d.nome)}</b><small>${esc(c.seq||'')} · 💎${AR.custo(p,c)}</small><p>${esc(c.d.texto)}</p>${motivo?`<small>${esc(motivo)}</small>`:''}</div><button class="btn pequeno primario" value="escritura-${c.uid}" ${ok?'':'disabled'}>Ativar</button></article>`;
-          }).join('')||'<p>Nenhuma magia preparada. Complete três símbolos.</p>';
-          html+='</div>';
-          html+='<b>Escolha a tinta e depois use o Poder do Líder.</b><br>';
-          for(const [k,n] of Object.entries(Horizontes.elementos))html+=botao(k,((p.tinta||'F')===k?'✓ ':'')+n);
-          html+=botao('pos','Traço '+((p.posicao||0)+1)+' ⇄',null,p.tracos?.length===2);
-          if(p.lider.nivel>=2)html+=botao('inverter','Inverter',null,p.tracos?.length===2);
-          html+='<details class="ar-kr-receitas"><summary>Regras da escrita</summary>'+d.regras.map(t=>'<p>'+esc(t)+'</p>').join('')+'</details>';
-        }
-        html+='<details class="ar-kr-receitas"><summary>Consultar as '+Horizontes.receitas.length+' receitas</summary>'+Horizontes.receitas.map((seq,i)=>{const d=AR_CARTAS[Horizontes.cartasReceita[i]];return `<p><b>${esc(seq)} · ${esc(d.nome)} · 💎${d.custo}</b><br>${esc(d.texto)}</p>`;}).join('')+'</details>';
+    const botao=(k,n,u=null,ok=true)=>'<button type="button" class="btn pequeno" value="'+k+'" data-alvo="'+(u?.uid??'')+'" '+(vez&&ok?'':'disabled')+'>'+esc(n)+'</button>';
+    const regra=t=>esc(t.replace(/<\/?b>/g,''));
+    let a='';
+    if(id==='kr'){
+      a+='<section class="ar-nuc-section"><h3>Escritura atual</h3><div class="ar-kr-tracos"><div>'+Array.from({length:3},(_,j)=>'<span>'+esc((q.tracos||'')[j]||'·')+'</span>').join('')+'</div><small>Complete três símbolos para preparar uma magia.</small></div>';
+      a+='<h3>Magias prontas ('+(q.escrituras?.length||0)+')</h3><p>O custo é pago apenas ao ativar a composição.</p><div class="ar-kr-magias">';
+      a+=(q.escrituras||[]).map(c=>{
+        const ok=meu&&vez&&AR.podeJogar(p,c),motivo=!meu||ok?'':!vez?'Aguarde sua vez e a Pilha vazia.':c.d.ressurreicao&&!AR.quantidadeReviver(p,c)?(p.campo.length>=AR.CAMPO_MAX?'Campo cheio.':'Cemitério vazio.'):'Influência insuficiente.';
+        return `<article class="ar-kr-magia"><span class="ar-kr-arte" ${bg(c.d.arte)}></span><div><b>${esc(c.d.nome)}</b><small>${esc(c.seq||'')} · ◆${AR.custo(q,c)}</small><p>${esc(c.d.texto)}</p>${motivo?'<small>'+esc(motivo)+'</small>':''}</div>${meu?'<button type="button" class="btn pequeno primario" value="escritura-'+c.uid+'" '+(ok?'':'disabled')+'>Ativar</button>':''}</article>`;
+      }).join('')||'<p>Nenhuma magia preparada.</p>';
+      a+='</div>';
+      if(meu){
+        a+='<h3>Escolher tinta</h3><p>Selecione a tinta e depois use o Poder do Líder.</p><div class="ar-nuc-acoes">';
+        for(const [k,nome] of Object.entries(Horizontes.elementos))a+=botao(k,((p.tinta||'F')===k?'✓ ':'')+nome);
+        a+=botao('pos','Traço '+((p.posicao||0)+1)+' ↔',null,p.tracos?.length===2);
+        if(p.lider.nivel>=2)a+=botao('inverter','Inverter',null,p.tracos?.length===2);
+        a+='</div>';
       }
-      if(id==='nl'){
-        if(p.deckId===id)html+=botao('sentido','Direção do poder e engenheiro · '+(p.baixar?'↓ baixar':'↑ subir')+' ⇄');
-        if(r.deckId===id)html+=botao('drenar','Drenar 1 · 💎2',null,g.mare>0&&p.inf>=2&&p.dreno!==g.rodada);
-      }
-      if(id==='mx'&&p.deckId===id){
-        html+=botao('quitar','Quitar 1 · 💎1',null,p.inf>=1&&p.divida>0);
-        for(const u of p.campo)html+=botao('ritual','Sacrificar '+u.d.nome+' · '+AR.atk(u)+'/'+AR.vida(u),u,p.ritual!==g.rodada);
-      }
-      if(id==='in'&&p.deckId===id){html+='<p><b>Oferendas realizadas: '+(p.votos||0)+'/6</b></p><p>Selecione a carta no botão Oferenda Tática. Cartas com Consagração ativam o efeito impresso, além da escolha normal.</p>';}
-      if(id==='ca'){
-        const q=p.deckId===id?p:r;
-        html+='<p><b>Retornos: '+(q.viagens||0)+' · Rotas visitadas: '+(q.rotasVisitadas?.size||0)+'/3</b></p>';
-        html+='<h4>Em viagem</h4>'+(q.expedicoes||[]).map(e=>'<article class="ar-expedicao-item"><span class="ar-kr-arte" '+bg(e.u.d.arte)+'></span><div><b>'+esc(e.u.d.nome)+'</b><p>'+esc(NovasRotas.rotas[e.rota].nome)+' · retorno '+(e.volta<=g.rodada?'aguardando vaga':'rodada '+e.volta)+'</p>'+(q===p?botao('exp-selecionar',(p.expSelecionada===e.u.uid?'✓ ':'')+'Selecionar para o poder',e.u):'')+'</div></article>').join('');
-        if(q===p){html+='<h4>Enviar em expedição</h4>';for(const u of p.campo)if(!u.d.climax){html+='<article class="ar-expedicao-item"><span class="ar-kr-arte" '+bg(u.d.arte)+'></span><div><b>'+esc(u.d.nome)+'</b><p>'+AR.atk(u)+'/'+AR.vida(u)+'</p>'+Object.entries(NovasRotas.rotas).map(([k,r])=>botao('exp-'+k,r.nome+' ('+r.tempo+'r): '+r.texto,u,NovasRotas.podeExpedicao(p,u))).join('')+'</div></article>';}}
-      }
-      if(id==='vn'&&p.deckId===id){html+='<p><b>Escolha a função para o poder ou Reorganizar as Fileiras:</b></p>'+Object.entries(NovasRotas.papeis).map(([k,n])=>botao('papel-'+k,((p.papelEscolhido||'vanguarda')===k?'✓ ':'')+n)).join('');html+='<p>Formações: '+(p.formacoes||0)+'/5. Selecione atacantes na ordem Vanguarda, Flanco, Retaguarda.</p>';}
+      a+='<details class="ar-kr-receitas"><summary>Consultar as '+Horizontes.receitas.length+' receitas</summary><div class="ar-nuc-lista">'+Horizontes.receitas.map((seq,j)=>{const c=AR_CARTAS[Horizontes.cartasReceita[j]];return `<article class="ar-nuc-item"><span class="ar-kr-arte" ${bg(c.arte)}></span><div><b>${esc(seq)} · ${esc(c.nome)} · ◆${c.custo}</b><p>${esc(c.texto)}</p></div></article>`;}).join('')+'</div></details></section>';
     }
-    dlg.innerHTML=html+'<p><button class="btn pequeno" value="fechar">Voltar ao duelo</button></p>';
+    if(id==='mx'&&meu){
+      a+='<section class="ar-nuc-section"><h3>Administre a dívida</h3><div class="ar-nuc-acoes">'+botao('quitar','Quitar 1 · ◆1',null,p.inf>=1&&p.divida>0)+'</div><h4>Ritual de sacrifício</h4><div class="ar-nuc-acoes">';
+      for(const u of p.campo)a+=botao('ritual','Sacrificar '+u.d.nome+' · '+AR.atk(u)+'/'+AR.vida(u),u,p.ritual!==g.rodada);
+      a+=(p.campo.length?'':'<p>Nenhum aliado em campo.</p>')+'</div></section>';
+    }
+    if(id==='nl'){
+      a+='<section class="ar-nuc-section"><h3>Controle das comportas</h3><div class="ar-nuc-acoes">';
+      if(meu)a+=botao('sentido','Direção: '+(p.baixar?'↓ Baixar':'↑ Subir')+' ↔');
+      if(q!==p||AR.oponente(p).deckId==='nl')a+=botao('drenar','Drenar 1 · ◆2',null,g.mare>0&&p.inf>=2&&p.dreno!==g.rodada);
+      a+='</div></section>';
+    }
+    if(id==='in'&&meu)a+='<section class="ar-nuc-section"><h3>Consagração e oferendas</h3><p>Cartas com Consagração ativam o efeito impresso, além da escolha normal da Oferenda Tática.</p>'+botao('abrir-oferenda','Realizar Oferenda Tática',null,AR.podeOfertar(p))+'</section>';
+    if(id==='ca'){
+      a+='<section class="ar-nuc-section"><h3>Em viagem</h3><div class="ar-nuc-lista">'+((q.expedicoes||[]).map(e=>'<article class="ar-expedicao-item"><span class="ar-kr-arte" '+bg(e.u.d.arte)+'></span><div><b>'+esc(e.u.d.nome)+'</b><p>'+esc(NovasRotas.rotas[e.rota].nome)+' · retorno '+(e.volta<=g.rodada?'aguardando vaga':'rodada '+e.volta)+'</p>'+(meu?botao('exp-selecionar',(p.expSelecionada===e.u.uid?'✓ ':'')+'Selecionar para o poder',e.u):'')+'</div></article>').join('')||'<p>Nenhuma expedição ativa.</p>')+'</div>';
+      if(meu){a+='<h3>Enviar em expedição</h3><div class="ar-nuc-lista">';for(const u of p.campo)if(!u.d.climax)a+='<article class="ar-expedicao-item"><span class="ar-kr-arte" '+bg(u.d.arte)+'></span><div><b>'+esc(u.d.nome)+'</b><p>'+AR.atk(u)+'/'+AR.vida(u)+'</p><div class="ar-nuc-acoes">'+Object.entries(NovasRotas.rotas).map(([k,r])=>botao('exp-'+k,r.nome+' ('+r.tempo+'r): '+r.texto,u,NovasRotas.podeExpedicao(p,u))).join('')+'</div></div></article>';a+='</div>';}
+      a+='</section>';
+    }
+    if(id==='vn'&&meu)a+='<section class="ar-nuc-section"><h3>Escolher função</h3><p>Para o Poder do Líder ou Reorganizar as Fileiras. Ataque na ordem Vanguarda, Flanco e Retaguarda.</p><div class="ar-nuc-acoes">'+Object.entries(NovasRotas.papeis).map(([k,nome])=>botao('papel-'+k,((p.papelEscolhido||'vanguarda')===k?'✓ ':'')+nome)).join('')+'</div></section>';
+    const metricas=n.metricas.map((m,j)=>`<article class="ar-nuc-metrica ${j===0?'principal':''}"><span>${esc(m.rotulo)}</span><strong>${esc(String(m.valor))}</strong>${nucleoProgresso(m)}</article>`).join('');
+    const lista=n.itens.length?'<section class="ar-nuc-section"><h3>'+(({mx:'Limites da Dívida',nl:'Níveis da Maré',cn:'Os doze signos',au:'Veios em ordem',ma:'Caravanas em rota',vn:'Funções em campo'})[id]||'Estado atual')+'</h3><div class="ar-nuc-lista">'+n.itens.map(x=>`<article class="ar-nuc-item">${x.arte?'<span class="ar-kr-arte" '+bg(x.arte)+'></span>':''}<div><b>${esc(x.titulo)}</b><p>${esc(x.detalhe)}</p>${nucleoProgresso(x)}</div></article>`).join('')+'</div></section>':'';
+    const saga=S?'<section class="ar-nuc-section"><h3>Progresso da saga</h3><p>'+regra(S.d.resumo||'')+'</p><div class="ar-nuc-marcos">'+S.d.marcos.map((m,j)=>`<article class="${S.feitos.has(m.id)?'feito':''}"><span>${S.feitos.has(m.id)?'✓':'◇'}</span><div><b>${esc(m.nome||'Capítulo '+(j+1))}</b><p>${regra([m.texto,m.leiTexto].filter(Boolean).join(' — '))}</p></div></article>`).join('')+'</div></section>':'';
+    dlg.innerHTML=`<div class="ar-nucleo-popup n-${q.nacao}" style="${nucleoEstilo(n)}"><header class="ar-nuc-cab"><div><span class="ar-nuc-sub">${bandeira(q.nacao)} ${esc(d.pais.nome)} · ${esc(meu?'Seu núcleo':q.nome)}</span><h2 id="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</h2><p>${esc(d.nome)}</p></div><button class="ar-nuc-fechar" type="button" value="fechar" aria-label="Voltar ao duelo">×</button></header><div class="ar-nuc-corpo"><div class="ar-nuc-metricas">${metricas}</div>${nucleoEspecial(q,g)}${a}${meu?'<div class="ar-nuc-acoes ar-nuc-poder">'+botao('abrir-poder','Poder: '+AR.poderAtual(p).nome,null,AR.podePoder(p))+'</div>':''}${lista}${saga}<details class="ar-nuc-section ar-nuc-regras"><summary>Como funciona a mecânica</summary>${d.regras.map(t=>'<p>'+regra(t)+'</p>').join('')}</details><button type="button" class="btn pequeno ar-nuc-voltar" value="fechar">Voltar ao duelo</button></div></div>`;
+    dlg._nucleo={i,g,assinatura:JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),g.log?.length])};
     dlg.onclick=e=>{
-      const b=e.target.closest('button');if(!b)return;
+      const b=e.target.closest('button');if(!b||b.disabled)return;
+      if(b.value==='fechar'){dlg.close();return;}
+      if(g!==G()||!vez||(!meu&&b.value!=='drenar'))return;
       dlg.close();
-      if(b.value==='fechar'||g!==G())return;
       if(b.value.startsWith('escritura-')){const c=(p.escrituras||[]).find(x=>String(x.uid)===b.value.slice(10));if(c){limparModo();clicarMao(c);}return;}
-      acao(()=>AR.acaoNacao(p,b.value,[...p.campo,...(p.expedicoes||[]).map(e=>e.u)].find(u=>String(u.uid)===b.dataset.alvo)));
-      if(['sentido','pos','inverter','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||b.value.startsWith('papel-'))abrirNacao();
+      if(b.value==='abrir-oferenda'||b.value==='abrir-poder'){clicarBotao(b.value==='abrir-oferenda'?'oferenda':'poder');return;}
+      acao(()=>AR.acaoNacao(p,b.value,[...p.campo,...(p.expedicoes||[]).map(e=>e.u)].find(u=>String(u.uid)===b.dataset?.alvo)));
+      if(['sentido','pos','inverter','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||b.value.startsWith('papel-'))abrirNacao(i);
     };
-    dlg.showModal();
+    if(!dlg.open)dlg.showModal();
   }
+  function atualizarNacao(){
+    const dlg=$('#ar-nacao'),a=dlg?._nucleo,g=G();if(!dlg?.open||!a)return;
+    if(!g||g!==a.g){dlg.close();return;}
+    const q=g.jog[a.i],p=eu(),n=AR_NUCLEOS.dados(q,g);
+    const assinatura=JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),g.log?.length]);
+    if(a.assinatura!==assinatura)abrirNacao(a.i,true);
+  }
+
   function clicarBotao(k) {
     const p = eu();
     if (k === 'pausa') { E.pausa = !E.pausa; parar(); render(); proximo(); return; }
@@ -720,19 +742,7 @@ const AR_MESA = (() => {
       </div>
       <button class="ar-poder ${podePoder ? 'pode' : ''} ${AR.usosPoder(p)>=AR.limitePoder(p) ? 'usado' : ''}" ${meu ? 'data-ar="poder"' : `data-lider="${p.i}"`}>
         <span class="ar-gema">${AR.custoPoder(p)}</span><span class="ar-poder-txt"><b>${esc(P.nome)}${AR.limitePoder(p)>1?` · ${AR.usosPoder(p)}/2`:''}</b><small>${AR.usosPoder(p)>=AR.limitePoder(p) ? 'usado nesta rodada' : esc(P.texto)}</small></span></button>`
-      + '<div class="ar-contadores">' + chipsHeroi(p) + (p.deckId==='bs' ? `<span class="ar-contador ouro" title="Moedas disponíveis · Saques e abordagens realizados">🪙 ${p.moedas||0} · ⚓ ${p.saques||0}</span>` : '') + (AR_DECKS[p.deckId].saga === 'kraken' ? `<span class="ar-contador agitar" title="Agitado: o Tentáculo tem +${AR.crescimento(p)}/+${AR.crescimento(p)}">🐙 ${p.agitado}</span>` : '')
-      + (AR_DECKS[p.deckId].saga === 'carnaval' ? `<span class="ar-contador batucada" title="Batucada: aliados que já atacaram">🥁 ${p.samba || 0}</span>` : '')
-      + (AR_DECKS[p.deckId].saga === 'zodiaco' ? `<span class="ar-contador zodiaco" title="Anos celebrados: ${esc(Object.values(AR_SIGNOS).map(x => x.nome + (p.zodiaco.has(x.id) ? ' ✔' : '')).join(', '))}">🐉 ${p.zodiaco.size}/12</span>` : '')
-      + (p.deckId === 'au' ? `<span class="ar-contador" title="Veios em ordem: ${esc((p.auVeios || []).map(id => AR_CARTAS[id].nome).join(', ') || 'nenhum')}">💎 ${(p.auVeios || []).length}/5 · 🐾 ${(p.auEspecies || []).length}/7</span>` : '')
-      + (AR_DECKS[p.deckId].captura ? `<span class="ar-contador provincia" title="Províncias: tudo que Roma já capturou. A Saga fecha capítulos com 2, 3, 5 e 7.">🏛️ ${AR.provincias(p)}</span>` + (AR.vagasEspolio(p) || AR.espolios(p) ? `<span class="ar-contador espolio" title="Espólios: Relíquias capturadas em jogo / Vagas de Espólio abertas">🏺 ${AR.espolios(p)}/${AR.vagasEspolio(p)}</span>` : '') : '')
-      + (AR_DECKS[p.deckId].ciclo ? `<span class="ar-contador sangue" title="Sangue: dano de Vampiros à Capital rival à Noite (+1 por Mordida). Faz a Saga avançar.">🩸 ${p.sangue || 0}</span>` : '')
-      + (AR.temSol(p) ? (p.deuses ? '<span class="ar-contador sol deuses" title="Era dos Deuses: o deck virou o Panteão (só deuses) até o fim da partida.">🌀 Deuses</span>' : `<span class="ar-contador sol ${p.sol <= 5 ? 'baixo' : ''}" title="Sol de Inti: começa em ${AR_AJUSTES.solInicial} e cai 1 por rodada (e mais quando acelerado). Em 0 vem o Pachakuti: o deck vira o Panteão, só deuses.">☀️ ${p.sol}</span>`) : '')
-      + (AR_DECKS[p.deckId].saga === 'oeste' ? `<span class="ar-contador ouro" title="Recompensas cobradas: Procurados que caíram">💰 ${p.ouro || 0}</span>` : '')
-      + (AR_DECKS[p.deckId].saga === 'inverno' ? `<span class="ar-contador frio" title="Gelo que você já pôs nos inimigos">❄️ ${p.frio || 0}</span>` : '')
-      + (AR_DECKS[p.deckId].saga === 'eras' ? `<span class="ar-contador eras" title="Eras vividas: Guerra, Vida e Ruína (a primeira rodada de cada clima vale duas Eras)">🔥${p.erasClima.guerra} 🌿${p.erasClima.vida} 🌑${p.erasClima.ruina}</span>` : '')
-      + (AR_DECKS[p.deckId].campeao ? `<span class="ar-contador gae ${p.gaeAsc ? 'asc' : ''}" title="${p.gaeAsc ? 'Gáe Bulg ascendeu' : 'Da rodada 10 em diante, comece a rodada com 13 de mana (10 de Influência + 3 de Reserva, sem bônus de Evento) e a Gáe Bulg ascende'}">🔱 ${p.gaeAsc ? 'Ascendida' : `R${g.rodada}/10 · ${AR.manaGae(p)}/13`}</span>` : '')
-      + (AR_DECKS[p.deckId].campeao && !AR.campeao(p) ? `<span class="ar-contador caido" title="O Campeão caiu e guarda estes bônus. Chame-o com o Poder, Sono de Lugh ou Lugh.">🪨 caído +${p.cao.permAtk}/+${p.cao.permVida}</span>` : '')
-      + (AR_DECKS[p.deckId].saudade ? `<span class="ar-contador saudade" title="Saudade: aliados seus que caíram">💧 ${p.saudade}</span>` : '') + '</div>';
+      + '<div class="ar-contadores">' + chipsHeroi(p) + '</div>';
   }
   function chipsHeroi(p) {
     return Object.entries(p.herois).map(([b, h]) => {
@@ -837,7 +847,7 @@ const AR_MESA = (() => {
         </div>${meu?ataque:defesa}</div>`;
     }).join('') : '<span class="ar-luta-vazia">⚔ Zona de combate</span>';
     const resumo = pv && pares.length ? `<span class="ar-projecao" title="Somente golpes visíveis. Segredos, táticas e outros efeitos podem mudar o resultado.">Previsão · ${pv.alvo.i===EU?'Sua Capital':'Capital rival'} <b>${pv.alvo.capital} → ${pv.restante}</b></span>` : '';
-    const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${painelNacao()}${resumo}${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
+    const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${painelNacaoCompacto()}${resumo}${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
     const pilha = g.pilha.length ? `<div class="ar-pilha-zona"><span class="ar-pilha-rot">Resolve do 1º em diante</span>${g.pilha.map((it, k) => {
       const d = it.gae ? {nome:it.P.nome,icone:'🔱',arte:'a_ie_gaebulg_asc'} : it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
       return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}</small></span></div>`;
@@ -1011,6 +1021,9 @@ const AR_MESA = (() => {
     palco(cpu()); palco(eu());
     $('#ar-reliq-1').innerHTML = reliquias(cpu());
     $('#ar-reliq-0').innerHTML = reliquias(eu());
+    $('#ar-nucleo-1').innerHTML = painelNacao(cpu());
+    $('#ar-nucleo-0').innerHTML = painelNacao(eu());
+    atualizarNacao();
     const est = $('#ar-est');
     est.className = `ar-est ${g.estandarte === EU ? 'eu' : 'cpu'} ${g.atacou ? 'usado' : ''}`;
     est.innerHTML = `<span class="ar-est-flag">🚩</span><small>${E.assistindo ? `${g.jog[g.estandarte].nome} ${g.atacou ? 'já atacou' : 'ataca'}` : g.estandarte === EU ? (g.atacou ? 'Você já atacou' : 'Você ataca') : (g.atacou ? 'CPU já atacou' : 'CPU ataca')}</small>`;
@@ -2257,7 +2270,7 @@ const AR_MESA = (() => {
       const b = e.target.closest('[data-ar]');
       if (b) {
         const k = b.dataset.ar;
-        if(k==='nacao'){abrirNacao();return;}
+        if(k==='nacao'){abrirNacao(b.dataset.nucleo==null?EU:Number(b.dataset.nucleo));return;}
         if (k === 'anular') { if(podeAgir()) acao(()=>AR.anular(eu())); return; }
         if (k === 'memoria') { abrirMemoria(); return; }
         if (k === 'fechar-memoria') { $('#ar-memoria').close(); return; }
