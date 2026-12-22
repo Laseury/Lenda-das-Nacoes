@@ -12,7 +12,12 @@ function salvar(f,txt){
 }
 let e=fs.existsSync(arquivo)?JSON.parse(ler(arquivo).slice(prefixo.length)):T.iniciar();
 if(process.argv.includes('--novo') && e.fim)e=T.iniciar(e.ciclo+1,e.ativa);
-if(e.ids.join()!==T.ids.join())throw Error('Lista de decks mudou');
+if(e.ids.join()!==T.ids.join()){
+  const historico=arquivo.replace('.js','-'+e.ids.length+'-nacoes.js');
+  if(!fs.existsSync(historico))fs.copyFileSync(arquivo,historico);
+  e=T.iniciar(e.ciclo+1,e.ativa||e.melhor||e.base);
+  console.log('Novo ciclo com '+T.ids.length+' nações; histórico preservado.');
+}
 function gravar(){
   e.atualizado=Date.now();
   salvar(arquivo,prefixo+JSON.stringify(e));

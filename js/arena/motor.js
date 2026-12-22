@@ -20,7 +20,7 @@
  *
  * Troca: com o banco cheio (6), jogar uma unidade exige sacrificar um aliado (ele cai de verdade).
  * Mercado Mundial: a cada rodada, 3 cartas neutras à venda (cada um compra 1 por rodada, com Influência).
- * Oferenda (1 por rodada): descarta 1 carta da mão e recupera Influência igual ao custo dela, até o teto da rodada.
+ * Oferenda Tática (1 por rodada, a partir da 3): descarte uma carta e escolha um efeito; passa a vez.
  * Troca de mão: no começo, devolve a mão e compra 1 a menos, até ficar com 3 cartas.
  * Fusão: une 2 aliados numa unidade com Ataque e Vida somados e todas as palavras-chave.
  * Campeão (Irlanda): herói que começa em campo, investe sem o Estandarte e guarda os bônus quando cai (chamarCampeao).
@@ -921,7 +921,7 @@ const AR = (() => {
   api.custoDireto = c => Math.max(0,c.d.custoDireto-descontoLenda(c));
   api.custo = (p, c) => {
     let n = c.d.custo-descontoLenda(c);
-    if (c.d.evolui) n -= p.campo.filter(u => u.d.descontoEvolucao).reduce((s, u) => s + u.d.descontoEvolucao, 0) + (api.temLei(p, 'gi') ? 1 : 0);
+      if (c.d.evolui) n -= p.campo.filter(u => u.d.descontoEvolucao).reduce((s, u) => s + u.d.descontoEvolucao, 0) + (api.temLei(p, 'gi') ? 1 : 0) + (p.ofertaEvolucao > 0 && p.ofertaEvolucao === G.rodada ? 1 : 0);
     if (c.d.tipo === 'tatica' && (api.temLei(p, 'solea') || api.temLei(p, 'armas')) && !p.taticasRodada) n -= 1;
     if (c.descoberta && api.temLei(p, 'bojador')) n -= 1;
     if (c.romanizada && c.d.tipo !== 'unidade') n -= 1;
@@ -1007,6 +1007,7 @@ const AR = (() => {
     } else if (c.d.evolui) {
       if (!api.podeEvoluir(p, c) || !api.basesEvolucao(p, c).includes(alvo)) return false;
       pagar(p, custo, false);
+      p.ofertaEvolucao = 0;
       p.mao.splice(p.mao.indexOf(c), 1);
       const antes = alvo.d.nome, ataqueAntes = api.atk(alvo);
       // Os modificadores permanecem na unidade. Transfira só o ataque impresso.
@@ -1737,19 +1738,65 @@ const AR = (() => {
     return true;
   };
 
-  /* ───── Oferenda: uma carta da mão vira Influência (1 por rodada, sem passar do teto) ───── */
+  /* Oferenda Tática: a carta sai do jogo; nunca é morte, tesouro ou cemitério. */
   api.tetoInf = p => Math.max(p.maxInf, p.infTeto || 0);
-  api.valeOferta = (p, c) => (c.d.lendaria ? 0 : Math.max(0, Math.min(c.d.custo, api.tetoInf(p) - p.inf)));
-  api.podeOfertar = p => api.minhaVez(p) && G.fase === 'acao' && !G.pilha.length && p.oferta !== G.rodada && p.mao.some(c => api.valeOferta(p, c) > 0);
-  api.ofertar = (p, c) => {
-    if (!api.podeOfertar(p) || !p.mao.includes(c)) return false;
-    const n = api.valeOferta(p, c);
-    if (n <= 0) return false;
+  const ofertaForte = xs => xs.slice().sort((a,b)=>api.atk(b)-api.atk(a)||api.vida(b)-api.vida(a)||a.uid-b.uid)[0];
+  const ofertaFerido = u => !!u && (u.dano>0 || u.infectado);
+  const ofertaSemKw = (p,k) => ofertaForte(p.campo.filter(u=>!api.temKw(u,k)));
+  const ofertaProcurado = p => ofertaForte(api.inimigos(p).filter(u=>!api.temKw(u,'procurado')));
+  const ofertaCaravana = p => maComboios(p).filter(u=>(u.etapas||0)<3).sort((a,b)=>(b.etapas||0)-(a.etapas||0)||a.uid-b.uid)[0];
+  const ofertaGuardiao = (p,d) => d.guardiaoOpala && !(p.auEspecies||[]).includes(d.id);
+  const ofertaSigno = d => !!G.ano && (d.signo===G.ano || d.todosSignos);
+  const ofertaRomanizado = p => ofertaForte(p.campo.filter(u=>u.romanizada));
+  const nacionais = {
+    br: ['Dê +1/+0 aos dois aliados de maior Ataque nesta rodada.',p=>p.campo.length>0,p=>p.campo.slice().sort((a,b)=>api.atk(b)-api.atk(a)||api.vida(b)-api.vida(a)||a.uid-b.uid).slice(0,2).forEach(u=>api.buff(u,1,0))],
+    jp: ['Sua próxima evolução nesta rodada custa 1 a menos (não vale para jogar direto).',p=>p.mao.some(c=>c.d.evolui)||p.deck.some(c=>c.d.evolui),p=>{p.ofertaEvolucao=G.rodada;}],
+    es: ['Dê Golpe Rápido ao aliado de maior Ataque que ainda não o tenha, nesta rodada.',p=>!!ofertaSemKw(p,'rapido'),p=>api.darKw(ofertaSemKw(p,'rapido'),'rapido')],
+    gr: ['Dê Desafio ao aliado de maior Ataque que ainda não o tenha, nesta rodada.',p=>!!ofertaSemKw(p,'desafio'),p=>api.darKw(ofertaSemKw(p,'desafio'),'desafio')],
+    no: ['Agite 1.',()=>true,p=>api.agitar(p,1)],
+    pt: ['Cure até 3 da Capital: 1 + sua Saudade.',p=>p.capital<CAPITAL,p=>api.curarCapital(p,Math.min(3,1+(p.saudade||0)))],
+    pg: ['Cure 1 da Capital por Era vivida, até 3.',p=>p.erasN>0&&p.capital<CAPITAL,p=>api.curarCapital(p,Math.min(3,p.erasN))],
+    ie: ['Cure 2 de Cú Chulainn.',p=>ofertaFerido(api.campeao(p)),p=>api.curar(api.campeao(p),2)],
+    cn: ['Busque uma carta do signo do ano atual no deck.',p=>p.deck.some(c=>ofertaSigno(c.d)),p=>api.buscar(p,ofertaSigno)],
+    ru: ['Crie um Estilhaço de Gelo de valor 1 na mão rival (ou some a um desta rodada).',p=>{const r=api.oponente(p);return r.mao.length<MAO_MAX||r.mao.some(c=>c.d.estilhaco&&c.rodadaEstilhaco===G.rodada);},p=>darEstilhaco(api.oponente(p))],
+    oe: ['Marque como Procurado o inimigo de maior Ataque ainda não procurado.',p=>!!ofertaProcurado(p),p=>api.darKw(ofertaProcurado(p),'procurado',false)],
+    pe: ['Acelere o Sol em 1.',p=>!p.deuses&&p.sol>0,p=>api.acelerarSol(p,1)],
+    th: ['Cure 2 de Arun.',p=>ofertaFerido(thCampeao(p)),p=>api.curar(thCampeao(p),2)],
+    dr: ['À noite, ganhe 1 Sangue. De dia, cure 1 da Capital.',p=>api.noite()||p.capital<CAPITAL,p=>api.noite()?api.ganharSangue(p,1):api.curarCapital(p,1)],
+    rm: ['Dê +1/+1 ao aliado romanizado de maior Ataque nesta rodada.',p=>!!ofertaRomanizado(p),p=>api.buff(ofertaRomanizado(p),1,1)],
+    au: ['Busque um guardião de Opala de espécie ainda não registrada.',p=>p.deck.some(c=>ofertaGuardiao(p,c.d)),p=>api.buscar(p,d=>ofertaGuardiao(p,d))],
+    ma: ['Avance uma etapa da sua caravana mais adiantada.',p=>!!ofertaCaravana(p),p=>maAvancar(ofertaCaravana(p))],
+    mn: ['Dê Esmagar ao aliado de maior Ataque que ainda não o tenha, nesta rodada.',p=>!!ofertaSemKw(p,'esmagar'),p=>api.darKw(ofertaSemKw(p,'esmagar'),'esmagar')],
+    eg: ['Cure 2 da Capital.',p=>p.capital<CAPITAL,p=>api.curarCapital(p,2)],
+    kr: ['Componha um símbolo da tinta selecionada.',()=>true,p=>Horizontes.escrita(p,p.tinta||'F')],
+    nl: ['Altere a Maré em 1 conforme a direção selecionada.',p=>!p.baixar||(G.mare||0)>0,p=>Horizontes.mare(p.baixar?-1:1)],
+    mx: ['Reduza sua Dívida Espiritual em 1.',p=>p.divida>0,p=>Horizontes.divida(p,-1)],
+    bs: ['Receba uma Moeda de Ouro para gastar em habilidades piratas.',()=>true,p=>Piratas.ouro(p,1)]
+  };
+  api.textoOfertaNacional = id => nacionais[id]?.[0] || '';
+  api.ofertas = p => {
+    const N=nacionais[p.deckId];
+    const alvos=p.campo.slice();
+    return [
+      {id:'nacional',nome:'Oferenda Nacional',texto:N?.[0]||'',ok:!!N&&N[1](p),alvos:[],efeito:N?.[2]},
+      {id:'ofensiva',nome:'Ofensiva',texto:'Conceda +2/+0 a um personagem aliado nesta rodada.',ok:alvos.length>0,alvos,efeito:(p,u)=>api.buff(u,2,0)},
+      {id:'protecao',nome:'Proteção',texto:'Conceda +0/+2 a um personagem aliado nesta rodada.',ok:alvos.length>0,alvos,efeito:(p,u)=>api.buff(u,0,2)},
+      {id:'renovacao',nome:'Renovação',texto:'Compre uma carta.',ok:p.deck.length>0,alvos:[],efeito:p=>api.comprar(p,1,'Oferenda Tática')}
+    ];
+  };
+  api.valeOferta = (p,c) => !!c && p.mao.includes(c) && !c.d.lendaria && c.d.raridade!=='lendaria' && !(c.d.kw||[]).includes('lenda') && !c.d.estilhaco;
+  api.podeOfertar = p => api.minhaVez(p) && G.rodada>=3 && G.fase==='acao' && !G.pilha.length && p.oferta!==G.rodada && p.mao.some(c=>api.valeOferta(p,c)) && api.ofertas(p).some(o=>o.ok);
+  api.ofertar = (p,c,id,alvo=null) => {
+    if (!api.podeOfertar(p) || !api.valeOferta(p,c)) return false;
+    const o=api.ofertas(p).find(x=>x.id===id);
+    if(!o?.ok || (o.alvos.length ? !o.alvos.includes(alvo) : alvo!=null)) return false;
     p.mao.splice(p.mao.indexOf(c), 1);
-    p.inf += n;
     p.oferta = G.rodada;
-    log(`${p.nome} oferece ${c.d.nome} e recupera ${n} de Influência.`, 'mercado');
-    fx('oferta', { p, c, n });
+    log(`${p.nome} oferece ${c.d.nome}: ${o.nome}. ${o.texto}`, 'mercado');
+    fx('oferta', {p,c,nome:o.nome,alvo});
+    comOrigem(o.nome,()=>o.efeito(p,alvo));
+    limpar();
+    if(G.vencedor===null)passarVez();
     return true;
   };
 
@@ -1935,7 +1982,7 @@ const AR = (() => {
     G.jog = [deckA, deckB].map((id, i) => {
       const D = AR_DECKS[id], lista=opcoes.listas?.[i]||D.cartas;
       const p = { moedas:0,saques:0, i, nome: nomes[i], ia: ia[i], deckId: id, nacao: D.nacao, capital: CAPITAL, maxInf: 0, inf: 0, reserva: 0, mao: [], deck: [], mortos: [], campo: [], segredos: [], continuas: [], peste: null, infTeto: 0,
-        taticasRodada: 0, zodiaco: new Set(), frio: 0, nascido: 0, bencaoRodada: 0, herois: Object.fromEntries((opcoes.listas?.[i] ? [...new Set([...lista.map(x=>x[0]).filter(h=>AR_HEROIS[h]),...(D.campeao?[D.campeao].filter(h=>AR_HEROIS[h]):[])])] : (D.herois || [])).map(h => [h, { nivel: 1, prog: 0 }])), agitado: 0, saudade: 0, eras: new Set(), erasN: 0, erasClima: { guerra: 0, vida: 0, ruina: 0 }, precipitou: -1, todasEras: false, comprasRodada: 0, oferta: 0, investidas: 0, cao: null, caoVolta: false, gaeAsc: false, lider: { d: AR_LIDERES[D.lider], nivel: 1, prog: 0, usado: -1 },
+        taticasRodada: 0, zodiaco: new Set(), frio: 0, nascido: 0, bencaoRodada: 0, herois: Object.fromEntries((opcoes.listas?.[i] ? [...new Set([...lista.map(x=>x[0]).filter(h=>AR_HEROIS[h]),...(D.campeao?[D.campeao].filter(h=>AR_HEROIS[h]):[])])] : (D.herois || [])).map(h => [h, { nivel: 1, prog: 0 }])), agitado: 0, saudade: 0, eras: new Set(), erasN: 0, erasClima: { guerra: 0, vida: 0, ruina: 0 }, precipitou: -1, todasEras: false, comprasRodada: 0, oferta: 0, ofertaEvolucao: 0, investidas: 0, cao: null, caoVolta: false, gaeAsc: false, lider: { d: AR_LIDERES[D.lider], nivel: 1, prog: 0, usado: -1 },
         saga: D.saga ? { d: AR_SAGAS[D.saga], feitos: new Set(), leis: new Set(), folego: null } : null };
       for (const [cid, n] of lista) for (let k = 0; k < n; k++) p.deck.push(carta(cid, i));
       if (D.sol) p.sol = A.solInicial;
@@ -2003,7 +2050,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p).join(','), ...G.jog.map(p => [p.moedas,p.saques,p.tracos,p.tinta,p.posicao,p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u)).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.moedas,p.saques,p.tracos,p.tinta,p.posicao,p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u)).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;

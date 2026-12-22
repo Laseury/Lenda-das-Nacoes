@@ -5,6 +5,8 @@ function motor(){
   const ctx=vm.createContext({console,setTimeout,avisarErro:m=>{throw Error(m)}});
   for(const [,f] of ler('index.html').matchAll(/src="(js\/(?:comum\/artes|arena\/(?:dados\/[^"?]+|motor|politica|ia))\.js)(?:\?[^"]*)?"/g))
     vm.runInContext(ler(f),ctx,{filename:f});
+  // A tropa de referência de 1/2 torna as expectativas dos eventos independentes do balanceamento.
+  vm.runInContext('Object.assign(AR_CARTAS.a_jp_lavrador,{atk:1,vida:2})',ctx);
   return vm.runInContext('({AR,AR_MUNDO,AR_CARTAS})',ctx);
 }
 const {AR,AR_MUNDO,AR_CARTAS}=motor();

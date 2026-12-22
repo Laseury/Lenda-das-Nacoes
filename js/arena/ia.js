@@ -273,7 +273,7 @@ const AR_IA = (() => {
     if (lasca && querEstilhaco(p) && AR.jogar(p, lasca, null)) return true;
     const roda = jogaveis.find(c => c.id === 'a_cn_roda');
     if (roda && G.anoRoda !== G.rodada) { const s = ia.melhorAno(p, AR.signosDe(p)); if (s && s !== G.ano && p.campo.some(u => u.d.signo === s) && !p.campo.some(u => AR.doAno(u))) { if (AR.jogar(p, roda)) return true; } }
-    if (!jogaveis.some(c => c.d.tipo === 'unidade') && ofertar(p)) return true;
+    if (!jogaveis.some(c => c.d.tipo === 'unidade') && ofertar(p,jogaveis.length===0)) return true;
     if (fusao(p)) return true;
     /* 1. Evoluções: curam e crescem. */
     const evo = jogaveis.filter(c => AR.podeEvoluir(p, c)).sort((a, b) => b.d.custo - a.d.custo)[0];
@@ -348,6 +348,7 @@ const AR_IA = (() => {
     /* 4b. Poder sem alvo (Agitar): usa quando sobra Influência. */
     if (p.deckId!=='kr' && AR.podePoder(p) && !AR.poderAtual(p).alvo && !sel && AR.usarPoder(p, null)) return true;
     /* 5. Ataque. */
+    if(sel && ofertar(p,false,true))return true;
     if (sel && AR.atacar(p, sel, desafiosPara(p, sel))) return true;
     return AR.passar(p);
   }
@@ -412,19 +413,51 @@ const AR_IA = (() => {
         !xs.some(c => c.d.tipo === 'unidade' && (c.d.custoDireto || c.d.custo) <= perfil(p).abertura)) return true;
     return xs.length >= 5 && !xs.some(c => c.d.custo <= 2) && xs.filter(c => c.d.custo <= 3).length < 2;
   };
-  /* Oferenda: descarta a carta que menos vale se isso deixa jogar uma melhor agora. */
+  /* Oferenda Tática: escolhe uma carta fraca e um efeito compatível com o estado da partida. */
   const notaMao = (p, c) => (c.d.tipo === 'unidade' ? c.d.custo * 1.5 + c.d.atk + c.d.vida : c.d.custo * 2 + ((DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte) ? 2 : 0)) - (c.d.custo > p.maxInf + 3 ? 10 : 0) + (c.d.palo ? 6 : 0) + (c.d.doLider ? 10 : 0) + ((c.d.kw || []).includes('lenda') ? 3 : 0)
     + (AR_DECKS[p.deckId].estrategia?.chave?.includes(c.id) ? 4 : 0)
     + (c.d.evolui && p.campo.some(u => c.d.evolui.includes(u.id)) ? 5 : 0);
-  function ofertar(p) {
-    if (!AR.podeOfertar(p) || p.mao.length < 4) return false;
-    const xs = p.mao.filter(c => AR.valeOferta(p, c) > 0).sort((a, b) => notaMao(p, a) - notaMao(p, b)).slice(0, 2);
-    for (const c of xs) {
-      const n = AR.valeOferta(p, c);
-      const ganha = p.mao.filter(y => y !== c && AR.custo(p, y) > p.inf && AR.custo(p, y) <= p.inf + n && notaMao(p, y) > notaMao(p, c) + 2).length;
-      if (ganha && (p.mao.length >= 6 || c.d.custo > p.maxInf + 2) && AR.ofertar(p, c)) return true;
+  const tintaOferta = p => {
+    const prefixo=p.tracos||'',r=AR.oponente(p);
+    const receitas=Horizontes.receitas.map((s,i)=>({s,i})).filter(x=>x.s.startsWith(prefixo));
+    const ordem=r.campo.length>=2?[2,0,4,1,3,5]:r.campo.length?[0,4,2,1,3,5]:[1,5,3,2,4,0];
+    receitas.sort((a,b)=>Number(!!p.obras?.has(a.i))-Number(!!p.obras?.has(b.i))||ordem.indexOf(a.i)-ordem.indexOf(b.i));
+    return receitas[0]?.s[prefixo.length]||p.tinta||'F';
+  };
+  function ofertasIA(p,limite=2) {
+    if(!AR.podeOfertar(p))return [];
+    const xs=p.mao.filter(c=>AR.valeOferta(p,c)).sort((a,b)=>notaMao(p,a)-notaMao(p,b)).slice(0,limite);
+    const r=[];
+    for(const c of xs)for(const o of AR.ofertas(p).filter(x=>x.ok)){
+      if(o.alvos.length)for(const u of o.alvos.slice().sort((a,b)=>valorU(b)-valorU(a)).slice(0,2))r.push({k:'ofertar',c,efeito:o.id,a:u.uid});
+      else r.push({k:'ofertar',c,efeito:o.id,a:null,...(p.deckId==='kr'&&o.id==='nacional'?{s:tintaOferta(p)}:{})});
     }
-    return false;
+    return r;
+  }
+  function ofertar(p,semJogada=false,antesAtaque=false) {
+    if(p.mao.length<2)return false;
+    const op=ofertasIA(p,1);if(!op.length)return false;
+    const G=AR.estado(),r=AR.oponente(p),ataco=AR.podeAtacar(p),c=op[0].c;
+    const fraca=notaMao(p,c)<8||c.d.custo>p.maxInf+2;
+    const folga=p.mao.length>=4||fraca;
+    let melhor=null,nota=0;
+    for(const j of op){
+      const u=j.a==null?null:AR.acharUnidade(j.a);
+      let s=0;
+      if(j.efeito==='renovacao'&&!antesAtaque&&p.deck.length>2&&semJogada)s=fraca?4:1;
+      if(j.efeito==='ofensiva'&&ataco&&u&&AR.podeSerAtacante(u)&&folga){
+        const troca=r.campo.some(v=>AR.podeBloquear(v,u)&&vida(v)>atk(u)&&vida(v)<=atk(u)+2);
+        s=troca?5:r.campo.length===0&&atk(u)+2>=r.capital?10:0;
+      }
+      if(j.efeito==='protecao'&&u&&folga&&(ataco||G.estandarte===r.i&&!G.atacou)){
+        if(r.campo.some(v=>atk(v)>=vida(u)&&atk(v)<vida(u)+2&&atk(u)>=vida(v)))s=5;
+      }
+      if(j.efeito==='nacional'&&folga&&!antesAtaque){
+        s=({br:ataco&&p.campo.length>=2?4:0,jp:p.mao.some(x=>x!==c&&x.d.evolui&&AR.basesEvolucao(p,x).length&&AR.custo(p,x)===p.inf+1)?6:0,es:ataco?3:0,gr:ataco?3:0,no:p.mao.length>=5?3:0,pt:p.capital<=10?5:0,pg:p.capital<=10?5:0,ie:4,cn:semJogada?5:2,ru:p.mao.length>=3?4:0,oe:ataco?3:0,pe:p.sol<=5?5:2,th:4,dr:AR.noite()?3:p.capital<=10?3:0,rm:ataco?3:0,au:semJogada?5:2,ma:4,mn:ataco?3:0,eg:p.capital<=12?5:0,kr:p.tracos?.length===2?6:2,nl:0,mx:p.divida>=4?6:3,bs:p.mao.length>=4?3:0})[p.deckId]||0;
+      }
+      if(s>nota){melhor=j;nota=s;}
+    }
+    return !!melhor&&executar(p,melhor);
   }
   /* Mercado: compra 1 por rodada quando sobra Influência e há espaço na mão. */
   function ofertaNegra(p){
@@ -644,7 +677,12 @@ const AR_IA = (() => {
       case 'renovar': return AR.renovarMercado(p,j.n);
       case 'negro': return AR.comprarNegro(p,j.n);
       case 'mercado': return AR.comprarMercado(p, j.n);
-      case 'ofertar': return AR.ofertar(p, p.mao.find(c => c.uid === j.c.uid));
+      case 'ofertar': {
+        const c=p.mao.find(c=>c.uid===j.c.uid);
+        if(!AR.podeOfertar(p)||!AR.valeOferta(p,c))return false;
+        if(j.s&&p.deckId==='kr'&&j.efeito==='nacional'&&!AR.acaoNacao(p,j.s))return false;
+        return AR.ofertar(p,c,j.efeito,achar(j.a));
+      }
       case 'bencao': { const u = achar(j.a); return !!u && AR.usarBencao(p, u, achar(j.b)); }
       case 'atacar': {
         const des = {};
@@ -817,7 +855,7 @@ const AR_IA = (() => {
       const negro=ofertaNegra(p);
       if(negro>=0)r.push({k:'negro',n:negro});
       for (let n = 0; n < G.mercado.length; n++) if (AR.podeMercado(p, n)) r.push({ k: 'mercado', n });
-      if (AR.podeOfertar(p) && p.mao.length >= 3) for (const c of p.mao.filter(c => AR.valeOferta(p, c) > 1).sort((a, b) => notaMao(p, a) - notaMao(p, b)).slice(0, 3)) r.push({ k: 'ofertar', c });
+      if(p.mao.length>=2)r.push(...ofertasIA(p,2));
     }
     r.push({ k: 'passar' });
     return r;

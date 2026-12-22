@@ -86,7 +86,7 @@ const AR_MAPA = (() => {
 
   /* áreas em pixels do mapa e onde fica o medalhão (deslocado do centro da área) */
   const PAISES = {
-    bs: { areas: [[[-79,27],[-77,27],[-75,24],[-74,22],[-76,23],[-78,25]].map(proj)], med: [-40,20] },
+    bs: { areas: [[[-79,27],[-77,27],[-75,24],[-74,22],[-76,23],[-78,25]].map(proj)], med: [79,-35] },
     br: { areas: [BRASIL.map(proj)], med: [4, -2] },
     pt: { areas: [PORTUGAL.map(proj)], med: [-74, 8] },
     es: { areas: [ESPANHA.map(proj)], med: [6, 66] },

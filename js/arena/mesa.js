@@ -332,7 +332,12 @@ const AR_MESA = (() => {
     const elc = document.querySelector(`#ar-mao-eu [data-uid="${c.uid}"]`);
     if (elc) E.vooCarta = { uid: c.uid, de: elc.getBoundingClientRect(), html: elc.outerHTML, tipo: c.d.tipo };
     if (!podeAgir()) { render(); return; }
-    if (E.modo && E.modo.tipo === 'oferenda') { E.vooCarta = null; if (AR.valeOferta(p, c) > 0) acao(() => AR.ofertar(p, c)); else toast(c.d.lendaria ? 'A Gáe Bulg não pode ser oferecida.' : 'Essa carta não renderia Influência.'); return; }
+    if (E.modo && E.modo.tipo === 'oferenda') {
+      E.vooCarta=null;
+      if(!AR.valeOferta(p,c)){toast(c.d.estilhaco?'O Estilhaço de Gelo deve ser resolvido por suas próprias regras.':'Cartas lendárias não podem ser oferecidas.');return;}
+      E.modo={tipo:'oferenda',c,alvos:[],dica:`Oferecer ${c.d.nome}: escolha um efeito.`};
+      render();return;
+    }
     if (!AR.podeJogar(p, c)) {
       const g = G();
       const n = AR.custo(p, c);
@@ -423,6 +428,7 @@ const AR_MESA = (() => {
       if (m.tipo === 'grito2') return acao(() => AR.jogar(p, m.c, m.base, u, opSac()));
       if (m.tipo === 'poder') return acao(() => AR.usarPoder(p, u));
       if (m.tipo === 'bencao') return acao(() => AR.usarBencao(p, m.u, u));
+      if (m.tipo === 'oferenda') return acao(() => AR.ofertar(p,m.c,m.efeito,u));
       return acao(() => AR.jogar(p, m.c, u, null, opSac()));
     }
     if (m) { toast('Esse não é um alvo válido: os alvos brilham em vermelho.'); render(); return; }
@@ -502,6 +508,11 @@ const AR_MESA = (() => {
     }
     const m = E.modo;
     if (m) {
+      if(m.tipo==='oferenda') {
+        let extra='<button class="btn pequeno" data-ar="cancelar">Cancelar</button>';
+        if(m.c&&!m.efeito)extra='<span class="ar-ofertas">'+AR.ofertas(p).map(o=>`<button class="btn pequeno ar-escolha-oferta" data-ar="oferta-${o.id}" ${o.ok?'':'disabled'}><b>${esc(o.nome)}</b><small>${esc(o.texto)}</small></button>`).join('')+'</span>'+extra;
+        return {txt:esc(m.dica),extra};
+      }
       const extra = (m.tipo === 'evolucao' && m.direto ? `<button class="btn primario pequeno" data-ar="direto">Jogar direto (💎${AR.custoDireto(m.c)})</button>` : '')
         + (m.opcional ? '<button class="btn pequeno" data-ar="semalvo">Jogar sem alvo</button>' : '');
       return { txt: `🎯 ${esc(m.dica)}`, extra };
@@ -519,7 +530,7 @@ const AR_MESA = (() => {
     if (g.fase === 'janela') {
       return {txt:p.mao.some(c=>AR.podeJogar(p,c)) ? 'Use uma <b>Rápida ou Instantânea</b> ou passe.' : 'Passe para resolver os golpes.'};
     }
-    const fus = (AR.podeFundir(p) ? `<button class="btn pequeno ar-btn-fusao" data-ar="fundir">⚗️ Fundir (💎${AR.FUSAO_CUSTO})</button>` : '') + (AR.podeOfertar(p) ? '<button class="btn pequeno ar-btn-oferta" data-ar="oferenda" title="Descarte 1 carta da mão e recupere Influência igual ao custo dela, até o teto da rodada. 1 por rodada.">🔥 Oferenda</button>' : '');
+    const fus = (AR.podeFundir(p) ? `<button class="btn pequeno ar-btn-fusao" data-ar="fundir">⚗️ Fundir (💎${AR.FUSAO_CUSTO})</button>` : '') + (AR.podeOfertar(p) ? '<button class="btn pequeno ar-btn-oferta" data-ar="oferenda" title="A partir da rodada 3: descarte uma carta não lendária, escolha um efeito e passe a vez. Uma por rodada.">⚖️ Oferenda Tática</button>' : '');
     if (g.passes) return { txt: 'A CPU passou. Se você passar também, a rodada acaba.', extra: fus };
     if (g.estandarte === EU && !g.atacou) return { txt: 'Sua vez. Arraste uma carta ao campo ou uma unidade ao centro para atacar.', extra: fus };
     if (AR.podeAtacar(p)) return { txt: `Sua vez. <b>${esc(AR.campeao(p).d.nome)} pode investir sozinho</b>${AR.custoInvestida(p) ? ` (💎${AR.custoInvestida(p)})` : ' de graça'}: toque nele.`, extra: fus };
@@ -601,9 +612,15 @@ const AR_MESA = (() => {
     if (k === 'oferenda') {
       if (!AR.podeOfertar(p)) return;
       E.ataque = null;
-      E.modo = { tipo: 'oferenda', alvos: [], dica: `🔥 Oferenda: toque numa carta da mão para descartar. Ela vira Influência (até ${AR.tetoInf(p)} nesta rodada).` };
+      E.modo = { tipo: 'oferenda', alvos: [], dica: 'Oferenda Tática: escolha uma carta da mão. Ela só será descartada ao confirmar o efeito.' };
       render();
       return;
+    }
+    if(k.startsWith('oferta-')){
+      const m=E.modo,o=AR.ofertas(p).find(x=>x.id===k.slice(7));
+      if(m?.tipo!=='oferenda'||!m.c||!AR.podeOfertar(p)||!AR.valeOferta(p,m.c)||!o?.ok)return;
+      if(o.alvos.length){E.modo={...m,efeito:o.id,alvos:o.alvos,dica:`${o.nome}: escolha um personagem aliado. A carta será oferecida e a vez passará ao rival.`};render();return;}
+      return acao(()=>AR.ofertar(p,m.c,o.id));
     }
     if (k === 'fundir') {
       if (!AR.podeFundir(p)) return;
@@ -964,7 +981,7 @@ const AR_MESA = (() => {
     $('#ar-mao-eu').style.setProperty('--n', n);
     $('#ar-mao-eu').innerHTML = eu().mao.map(c => {
       const pode = podeAgir() && AR.podeJogar(eu(), c) && !E.bloqueio;
-      if (E.modo && E.modo.tipo === 'oferenda') { const v = AR.valeOferta(eu(), c); return htmlCarta(c, { tam: 'mao', classes: v ? 'pode ofertavel' : 'nao' }).replace('data-uid=', `data-of="+${v} 💎" data-uid=`); }
+      if (E.modo && E.modo.tipo === 'oferenda') { const v=AR.valeOferta(eu(),c),sel=E.modo.c===c; return htmlCarta(c,{tam:'mao',classes:v?'pode ofertavel'+(sel?' escolhida':''):'nao'}).replace('data-uid=',`data-of="${sel?'Selecionada':v?'Oferecer':'Protegida'}" data-uid=`); }
       return htmlCarta(c, { tam: 'mao', classes: [pode ? 'pode' : 'nao', E.modo && E.modo.c === c ? 'escolhida' : ''].join(' ') });
     }).join('');
     Array.from($('#ar-mao-eu').children).forEach((el,i)=>{
@@ -1120,7 +1137,7 @@ const AR_MESA = (() => {
       case 'continua': carta(d.p, '🏛', 'ergueu', d.c.d); break;
       case 'equipar': carta(d.p, '🔱', 'equipou', d.c.d, { alvo: d.u.d.nome }); break;
       case 'fusao': carta(d.p, '⚗️', 'fundiu', d.u.d.arte2 ? { ...d.u.d, arte: d.u.d.arte } : d.u.d); break;
-      case 'oferta': carta(d.p, '🔥', `ofereceu (+${d.n} 💎)`, d.c.d); break;
+      case 'oferta': carta(d.p, '⚖️', `ofereceu — ${d.nome}`, d.c.d, {alvo:d.alvo?.d.nome}); break;
       case 'compra': if (E.assistindo || d.p.i === EU) carta(d.p, '🛒', 'comprou no Mercado', d.c.d); else hNovo({ p: d.p.i, ic: '🛒', verbo: 'comprou no Mercado', nome: 'uma carta', icone: '🛒' }); break;
       case 'ataque': { const C = g.combate; hNovo({ p: d.p.i, ic: '⚔', verbo: 'atacou com', nome: C ? C.pares.map(x => x.a.d.nome).join(', ') : '', icone: '⚔', id: C && C.pares.length === 1 ? C.pares[0].a.d.id : null, arte: C && C.pares[0] ? C.pares[0].a.d.arte : null, ataque: true }); break; }
       case 'golpes': {
@@ -1331,7 +1348,7 @@ const AR_MESA = (() => {
     else if (tipo === 'peste') E.banner = { txt: '☠️ A Peste', sub: E.assistindo ? `nasceu no campo de ${d.p.nome}` : d.p.i === EU ? 'nasceu no seu campo' : 'nasceu no campo da CPU', cls: 'perigo' };
     else if (tipo === 'pesteFim') E.banner = { txt: '☠️ A Peste se foi', sub: '', cls: 'pequeno' };
     else if (tipo === 'fusao') { E.marcas.push({ uid: d.u.uid, cls: 'ar-evolui' }); E.tremor = 'leve'; E.banner = { txt: `⚗️ ${d.u.d.nome}`, sub: `${d.u.d.atk}/${d.u.d.vida}${d.r ? ' · Fusão especial!' : ''}`, cls: 'ouro fusao' }; if (d.p.i !== EU) mostrarJogada({ uid: -1, d: d.u.d }, 'Fundiu', false, true); }
-    else if (tipo === 'oferta') { E.marcas.push({ lider: d.p.i, cls: 'ar-poder-usa' }); E.banner = { txt: `🔥 Oferenda: +${d.n} 💎`, sub: E.assistindo ? `${d.p.nome} ofereceu ${d.c.d.nome}` : d.p.i === EU ? `${d.c.d.nome} virou Influência` : `A CPU ofereceu ${d.c.d.nome}`, cls: 'pequeno' }; }
+    else if (tipo === 'oferta') { E.marcas.push({ lider: d.p.i, cls: 'ar-poder-usa' }); E.banner = { txt: `⚖️ ${d.nome}`, sub: `${d.p.nome} ofereceu ${d.c.d.nome}${d.alvo?' · '+d.alvo.d.nome:''}`, cls: 'pequeno' }; }
     else if (tipo === 'compra') { if (E.assistindo || d.p.i !== EU) toast(`${nomeDe(d.p)} comprou uma carta no Mercado Mundial.`); }
     else if (tipo === 'mao') { if ((E.assistindo || d.p.i !== EU) && d.n) toast(d.tipo === 'descartar' ? `${nomeDe(d.p)} descartou cartas.` : `${nomeDe(d.p)} devolveu 1 carta ao deck.`); }
     else if (tipo === 'mundo') { if (E.assistindo) E.jogada = { html: htmlMundo(d.d, d.antes), rotulo: '🌍 Evento Mundial', meu: true, longa: true }; else E.lerNovas.push({ html: htmlMundo(d.d, d.antes), rotulo: 'Evento Mundial', nome: d.d.nome, global: true }); E.tremor = 'leve'; }
@@ -1567,7 +1584,8 @@ const AR_MESA = (() => {
   /* Com o oponente secreto, nada no mapa nem no painel diz qual deck vem. */
   function painelDeck(id) {
     const D = AR_DECKS[id], L = AR_LIDERES[D.lider], carta = AR_CARTAS[L.carta], S = AR_SAGAS[D.saga];
-    const mostra = D.cartas.filter(x => !AR_CARTAS[x[0]].heroi).sort((a, b) => AR_CARTAS[b[0]].custo - AR_CARTAS[a[0]].custo).slice(0, 8)
+    const selecionada = !campanha && id===E.minha && AR_EDITOR_UI.listas(id);
+    const mostra = (selecionada || D.cartas).filter(x => !AR_CARTAS[x[0]].heroi).sort((a, b) => AR_CARTAS[b[0]].custo - AR_CARTAS[a[0]].custo).slice(0, 8)
       .map(([cid]) => { const c = AR_CARTAS[cid]; return `<span class="ar-mini" data-id="${cid}" ${bg(c.arte)}><b class="ar-gema">${c.custo}</b><small>${esc(c.nome)}</small></span>`; }).join('');
     return `<div class="ar-painel-in n-${D.nacao}" style="--cor:${AR_MAPA.PAISES[id].cor}">
       <div class="ar-painel-topo" style="background-image:url('${cena(id)}')">${retrato(L, 'grande')}<div><em>${bandeira(D.nacao)} ${esc(nomePais(id))}</em><strong>${esc(D.nome)}</strong><small>Líder: ${esc(L.nome)}</small></div></div>
@@ -1695,7 +1713,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 7;
+  const VERSAO = 8;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;
@@ -1916,7 +1934,7 @@ const AR_MESA = (() => {
     const secreto = E.rival === 'auto', rival = secreto ? sortear() : E.rival;
     E.assistindo = E.assistir; E.pausa = false;
     $('#ar-fim').hidden = true;
-    abrirVs(E.minha, rival, E.assistindo ? 'CPU 1' : 'Você', E.assistindo ? 'CPU 2' : 'Oponente', secreto, () => iniciarPartida([E.minha, rival], E.assistindo ? { nomes: ['CPU 1', 'CPU 2'], ia: [true, true], listas:[AR_EDITOR_UI.listas(E.minha),AR_EDITOR.construir(rival,'equilibrado')] } : { nomes: ['Você', 'CPU'], ia: [false, true], expedicao:campanha?.etapa(), listas:campanha?undefined:[AR_EDITOR_UI.listas(E.minha),E.nivel==='normal'?null:AR_EDITOR.construir(rival,['ofensivo','equilibrado','controle'][Math.floor(Math.random()*3)])] }));
+    abrirVs(E.minha, rival, E.assistindo ? 'CPU 1' : 'Você', E.assistindo ? 'CPU 2' : 'Oponente', secreto, () => iniciarPartida([E.minha, rival], E.assistindo ? { nomes: ['CPU 1', 'CPU 2'], ia: [true, true], listas:[AR_EDITOR_UI.listas(E.minha),AR_EDITOR.construir(rival,'equilibrado')] } : { nomes: ['Você', 'CPU'], ia: [false, true], expedicao:campanha?.etapa(), listas:campanha?undefined:[AR_EDITOR_UI.listas(E.minha),E.nivel==='normal'?null:AR_EDITOR.escolherIA(rival)] }));
   }
   /* Abertura: os dois lados se encontram; o oponente secreto só vira a carta aqui. */
   function abrirVs(meu, rival, rotMeu, rotRival, secreto, depois) {
@@ -1942,6 +1960,7 @@ const AR_MESA = (() => {
     for (const id of ids) {
       const D = AR_DECKS[id];
       for (const [c] of D.cartas) artes.add(AR_CARTAS[c].arte);
+        for (const d of AR_EDITOR.colecao(id)) if(d.suporte) artes.add(d.arte);
       for (const b of D.herois || []) { for (const x of AR_HEROIS[b].niveis) artes.add(AR_CARTAS[x].arte); artes.add(AR_CARTAS[AR_HEROIS[b].assinatura].arte); }
       for (const d of Object.values(AR_CARTAS)) if (d.nacao === D.nacao && (d.ficha || d.climax || d.doLider || d.artes)) { artes.add(d.arte); for (const [, a] of d.artes || []) artes.add(a); }
     }
@@ -2037,6 +2056,7 @@ const AR_MESA = (() => {
       <div class="ar-regra-cab com-foto" style="background-image:url('${cena(id)}')">${bandeira(D.nacao)}<div><small>${esc(D.pais ? D.pais.nome : id)}</small><strong>${esc(D.nome)}</strong></div></div>
       <p class="ar-regra-resumo">${esc(D.resumo || '')}</p>
       ${(D.regras || []).length ? `<h3>Regras especiais</h3><ul>${D.regras.map(r => `<li>${r}</li>`).join('')}</ul>` : ''}
+      <h3>Oferenda Nacional</h3><p>${esc(AR.textoOfertaNacional(id))}</p>
       <h3>Líder: ${esc(L.nome)}</h3><ul>
         <li><b>Poder · ${esc(L.poder.nome)}</b> (💎${L.poder.custo}): ${esc(L.poder.texto)}</li>
         <li><b>Ascendido · ${esc(L.poder2.nome)}</b> (💎${L.poder2.custo}): ${esc(L.poder2.texto)}</li>
@@ -2198,8 +2218,8 @@ const AR_MESA = (() => {
           }else campanha.escolher(k.slice(3));
           renderInicio(); $('#ar-decks').scrollTop=0; return;
         }
-        if (k === 'editor-arena') { AR_EDITOR_UI.abrir(E.minha,()=>{renderInicio();if(ON.sala)publicarSala();}); return; }
-        if (k === 'deck-original') { AR_EDITOR_UI.selecionar(E.minha,'');renderInicio();if(ON.sala)publicarSala();return; }
+        if (k === 'editor-arena') { AR_EDITOR_UI.abrir(E.minha,()=>{ultimoPainel='';renderInicio();if(ON.sala)publicarSala();}); return; }
+        if (k === 'deck-original') { AR_EDITOR_UI.selecionar(E.minha,'');ultimoPainel='';renderInicio();if(ON.sala)publicarSala();return; }
         if (k === 'modo') { if(ON.ocupado)return; modoCampanha(b.dataset.v==='conquista'); E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
         if (k === 'lado') { E.lado = b.dataset.v; renderInicio(); return; }
         if (k === 'nivel') { E.nivel = b.dataset.v; lembrar(); renderInicio(); return; }

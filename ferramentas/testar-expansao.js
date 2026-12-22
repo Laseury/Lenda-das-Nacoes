@@ -27,6 +27,31 @@ assert.ok(!E.validar('bs',[['a_bs_navio',2]]).ok);
   g.rodada++;assert.ok(P.saquear(u,'saquear'));
 }
 {
+  const g=AR.iniciar('bs','br',{ia:[true,true],semente:75}),[p,q]=g.jog;
+  g.vez=g.estandarte=0;g.fase='acao';g.mundo=null;g.atacou=false;g.rodada=5;
+  p.campo=[];q.campo=[];p.inf=10;q.inf=10;
+  const u=AR.invocar(p,'a_bs_recruta');
+  assert.ok(AR.atacar(p,[u]));
+  if(g.fase==='bloqueio')assert.ok(AR.bloquear(q,{}));
+  for(let k=0;k<10&&g.combate;k++)assert.ok(AR.passar(g.jog[g.vez]));
+  assert.equal(p.moedas,1,'Saquear deve render uma moeda por dano direto.');
+  assert.equal(p.saques,1);
+  assert.ok(q.capital<20);
+}
+{
+  const g=AR.iniciar('bs','br',{ia:[true,true],semente:75}),[p,q]=g.jog;
+  g.vez=g.estandarte=0;g.fase='acao';g.mundo=null;g.atacou=false;g.rodada=5;
+  p.campo=[];q.campo=[];p.inf=10;q.inf=10;
+  const u=AR.invocar(p,'a_bs_bucaneiro'),b=AR.invocar(q,'a_br_sambista');
+  assert.ok(AR.atacar(p,[u]));
+  assert.ok(AR.bloquear(q,{[u.uid]:b}));
+  for(let k=0;k<10&&g.combate;k++)assert.ok(AR.passar(g.jog[g.vez]));
+  assert.ok(!AR.noCampo(b),'Bloqueador destruído');
+  assert.ok(AR.noCampo(u),'Bucaneiro sobreviveu');
+  assert.equal(p.moedas,1,'Abordagem deve render uma moeda.');
+  assert.equal(p.saques,1);
+}
+{
   const x=load(),y=load(),listas=[variantes.bs[1],variantes.jp[2]],opt={ia:[false,false],semente:739,nomes:['A','B'],listas};
   const a=x.AR.iniciar('bs','jp',{...opt,online:{eu:0}}),b=y.AR.iniciar('bs','jp',{...opt,online:{eu:1}});
   assert.equal(x.AR.resumo(),y.AR.resumo());

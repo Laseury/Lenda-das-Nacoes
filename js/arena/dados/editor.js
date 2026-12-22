@@ -30,29 +30,53 @@ const AR_EDITOR = (() => {
   }
   function construir(id,estilo='equilibrado'){
     const D=AR_DECKS[id];if(!D)return [];
-    const col=colecao(id), original=new Map(D.cartas), lista=new Map();
-    const target=D.soCampeao?0:estilo==='ofensivo'?28:estilo==='controle'?18:24;
+    const col=colecao(id),original=new Map(D.cartas),lista=new Map();
+    const essenciais=new Set(D.estrategia?.chave||[]);
+    if(id==='ie')for(const x of ['carro','treino','furia','sono','cathbad','geis','corvo','nevoa','dubhan','fogueira','vau'])essenciais.add('a_ie_'+x);
+    if(id==='jp')for(const d of col)if(d.evolui||col.some(e=>e.evolui?.includes(d.id)))essenciais.add(d.id);
     const score=d=>{
-      const uni=d.tipo==='unidade', atk=d.atk||0,vida=d.vida||0,c=d.custo;
-      const n=(original.has(d.id)?1.2:0)+(d.suporte?.9:0)+(D.estrategia?.chave?.includes(d.id)?3:0);
-      return n+(uni?(estilo==='ofensivo'?atk*1.3+vida*.35-c*1.6:estilo==='controle'?vida*1.2+atk*.35-c*.8:(atk+vida)*.7-c): (d.tipo==='tatica'?2:0)+(d.velocidade==='rapida'?1:0)-(estilo==='ofensivo'?c*.85:c*.4))+((d.kw||[]).length*.9)+(d.grito||d.efeito?1:0);
+      const u=d.tipo==='unidade',a=d.atk||0,v=d.vida||0,c=d.custo,t=(d.texto||'').toLowerCase();
+      const ataques=(/ataque|dano|esmagar|desafio|golpe rápido/.test(t)?2:0)+(d.kw||[]).filter(k=>['rapido','esmagar','elusivo','desafio','saquear','abordagem'].includes(k)).length;
+      const defesa=(/cure|barreira|atordoe|robusto|vida/.test(t)?2:0)+(d.kw||[]).filter(k=>['vigia','robusto','barreira','regenera'].includes(k)).length;
+      return (u?(estilo==='ofensivo'?a*1.3+v*.35-c*1.4:estilo==='controle'?v*1.2+a*.35-c*.8:(a+v)*.7-c): (d.tipo==='tatica'?2:0)+(d.velocidade==='rapida'?1:0)-c*.55)
+        +(estilo==='ofensivo'?ataques*1.5:estilo==='controle'?defesa*1.5:(ataques+defesa)*.75)+(d.grito||d.efeito?1:0);
     };
-    const ordenado=col.slice().sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id));
-    let total=0,lendas=0,herois=0,unis=0,reliquias=0;
-    function add(d){
-      if(total>=40||(lista.get(d.id)||0)>=limite(d)||(lenda(d)&&lendas>=A.maxLendas)||(d.heroi&&herois>=A.maxHerois))return false;
-      lista.set(d.id,(lista.get(d.id)||0)+1);total++;if(lenda(d))lendas++;if(d.heroi)herois++;if(d.tipo==='unidade')unis++;if(['segredo','continua','equipamento'].includes(d.tipo))reliquias++;return true;
+    const ord=col.slice().sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id));
+    const qtd=()=>[...lista.values()].reduce((a,b)=>a+b,0);
+    const cont=(f)=>[...lista].reduce((n,[cid,k])=>n+(f(AR_CARTAS[cid])?k:0),0);
+    const add=d=>{
+      if(!d||qtd()>=40||(lista.get(d.id)||0)>=limite(d)||(lenda(d)&&cont(lenda)>=A.maxLendas)||(d.heroi&&cont(x=>x.heroi)>=A.maxHerois))return false;
+      lista.set(d.id,(lista.get(d.id)||0)+1);return true;
+    };
+    // Partir da lista nacional preserva sinergias testadas. Normalizar apenas as
+    // cartas vedadas e limites de raridade/heróis antes de propor substituições.
+    for(const [cid,n] of D.cartas){const d=AR_CARTAS[cid];if(disponivel(id,d))for(let i=0;i<n;i++)add(d);}
+    const suportes=ord.filter(d=>d.suporte);
+    let adicionadas=0;
+    for(let i=0;i<3&&qtd()<40;i++)for(const d of [...suportes,...ord])if(add(d)&&d.suporte)adicionadas++;
+    const maxTrocas=id==='ie'?5:id==='jp'?5:estilo==='equilibrado'?6:8;
+    // Trocas controladas, com preservação de todas as cartas-chave e da curva.
+    // As três estratégias escolhem suportes distintos e mantêm ao menos uma
+    // cópia das demais cartas do deck original.
+    while(adicionadas<maxTrocas){
+      let melhor=null;
+      for(const d of suportes){
+        if((lista.get(d.id)||0)>=limite(d))continue;
+        if(id==='jp'&&d.evolui&&!d.evolui.some(c=>lista.has(c)))continue;
+        for(const [cid,n] of lista){
+          const antiga=AR_CARTAS[cid];
+          if(!original.has(cid)||antiga.heroi||essenciais.has(cid)&&n<=Math.min(2,original.get(cid))||n<=1)continue;
+          if(lenda(d)&&!lenda(antiga)&&cont(lenda)>=A.maxLendas)continue;
+          if(antiga.tipo!==d.tipo)continue;
+          const nota=score(d)-score(antiga)-Math.abs(d.custo-antiga.custo)*1.4-(lista.get(d.id)||0)*1.8;
+          if(!melhor||nota>melhor.nota)melhor={d,cid,n,nota};
+        }
+      }
+      if(!melhor)break;
+      lista.set(melhor.cid,melhor.n-1);
+      if(!add(melhor.d)){lista.set(melhor.cid,melhor.n);break;}
+      adicionadas++;
     }
-    // Preserve componentes essenciais e uma base barata para a curva.
-    for(const cid of D.estrategia?.chave||[]){const d=AR_CARTAS[cid];if(disponivel(id,d))add(d);}
-    for(const [cid,n] of D.cartas){const d=AR_CARTAS[cid];if(disponivel(id,d)&&!lista.has(cid)&&d.custo<=3&&(d.tipo==='unidade'||D.soCampeao)) add(d);}
-    for(let rodada=0;rodada<3;rodada++)for(const d of ordenado){
-      if(d.tipo==='unidade'&&unis>=target)continue;
-      if(d.tipo!=='unidade'&&total-unis>=40-target)continue;
-      if(['segredo','continua','equipamento'].includes(d.tipo)&&reliquias>=7)continue;
-      add(d);
-    }
-    for(let rodada=0;rodada<3&&total<40;rodada++)for(const d of ordenado)add(d);
     const resultado=[...lista];return validar(id,resultado).ok?resultado:[];
   }
   function carregar(){try{const a=JSON.parse(localStorage.getItem(chave)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.nome==='string'&&typeof x.uid==='string'&&validar(x.nacao,x.cartas).ok):[];}catch{return [];}}
@@ -60,5 +84,6 @@ const AR_EDITOR = (() => {
   function excluir(uid){localStorage.setItem(chave,JSON.stringify(carregar().filter(x=>x.uid!==uid)));}
   const exportar=d=>JSON.stringify({versao:1,nacao:d.nacao,nome:d.nome,cartas:d.cartas});
   function importar(s){if(s.length>20000)throw Error('Código muito longo.');const d=JSON.parse(s);if(d.versao!==1||typeof d.nome!=='string'||!validar(d.nacao,d.cartas).ok)throw Error('Código de deck inválido.');return{nacao:d.nacao,nome:d.nome.slice(0,60),cartas:d.cartas};}
-  return{colecao,raridade,limite,validar,construir,estilos,carregar,salvar,excluir,exportar,importar};
+  function escolherIA(id){const preferido=globalThis.AR_PERFIS_DECKS?.[id]?.preferido;return construir(id,estilos.includes(preferido)&&Math.random()<.7?preferido:estilos[Math.floor(Math.random()*estilos.length)]);}
+  return{colecao,raridade,limite,validar,construir,estilos,carregar,salvar,excluir,exportar,importar,escolherIA};
 })();

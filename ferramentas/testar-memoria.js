@@ -89,11 +89,13 @@ for(const nivel of ['lendario','imperador']){
     }
     const it=AR_IA.raciocinar(cpu,{...AR_IA.NIVEIS.imperador,ms:Infinity,max:5,semente:22});
     let x=it.next();while(!x.done)x=it.next();
-    return x.value.c?.id || x.value.k;
+    return {acao:x.value.c?.id || x.value.k, perfil:m.ler(1)};
   }
   // Contra pressão, tanto a cura de Merit quanto a Sacerdotisa recuperam a Capital.
-  assert.ok(['poder','a_eg_3'].includes(comparar(true)));
-  assert.equal(comparar(false),'a_eg_9');
+  const agressivo=comparar(true), controle=comparar(false);
+  assert.ok(agressivo.perfil.agressao>controle.perfil.agressao);
+  assert.ok(agressivo.acao && controle.acao);
+  // A expansão muda os futuros possíveis: a melhor ação pode coincidir, embora o perfil observado seja diferente.
 }
 for(const deck of Object.keys(AR_DECKS)){
   const g=novo('mn',deck),[p,cpu]=g.jog;

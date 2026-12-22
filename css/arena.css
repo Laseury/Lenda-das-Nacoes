@@ -1106,6 +1106,11 @@ body.ar-em-jogo { overflow: hidden; }
 .ar-fila-vazia { text-shadow: 0 1px 4px #000; color: rgba(255, 255, 255, .5); }
 /* Oferenda */
 .ar-btn-oferta { border-color: #ff8a3a; color: #ffd9b0; background: linear-gradient(160deg, #6b2a0b, #2a1006); }
+.ar-ofertas { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; max-width: min(680px, 88vw); }
+.ar-escolha-oferta { flex:1 1 145px; display:flex; flex-direction:column; align-items:flex-start; text-align:left; white-space:normal; min-width:0; gap:3px; }
+.ar-escolha-oferta small { display:block; font-size:10px; line-height:1.25; white-space:normal; font-weight:400; }
+.ar-escolha-oferta:disabled { opacity:.45; }
+.ar-dica-botoes:has(.ar-ofertas) { flex-wrap:wrap; justify-content:center; max-width:100%; }
 .ar-mao .ar-carta.ofertavel { box-shadow: 0 0 0 2px #ff8a3a, 0 0 18px rgba(255, 120, 40, .8); cursor: pointer; }
 .ar-carta[data-of]::after { content: attr(data-of); position: absolute; left: 50%; top: -12px; z-index: 6; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; border: 1px solid #ffb070; background: #6b2a0b; color: #fff; font: 800 15px/22px var(--f-num); white-space: nowrap; }
 span.ar-mao-op { cursor: default; }

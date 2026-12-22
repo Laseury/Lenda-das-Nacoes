@@ -174,10 +174,10 @@ Código em `js/arena/`: `motor.js` (`AR`, motor síncrono por ações), `ia.js` 
 - Capital de 20; Influência sobe 1 por rodada até 10; o que sobra vai para a Reserva (até 3, só para Táticas).
 - Rodadas com ações alternadas; o Estandarte (direito de atacar) troca de lado a cada rodada; dois passes seguidos encerram a rodada. O dano nas unidades fica.
 - Saga da Nação: 5 Marcos, cada um com uma Lei; no 3º o Líder ascende, no 5º vem o Clímax.
-- Mão inicial: dá para devolver tudo e comprar 1 a menos, até ficar com 3. Oferenda: 1 vez por rodada, 1 carta da mão vira Influência (até o teto).
+- Mão inicial: dá para devolver tudo e comprar 1 a menos, até ficar com 3. Oferenda Tática: a partir da rodada 3, uma vez por rodada, descarte uma carta não lendária, escolha Oferenda Nacional, Ofensiva (+2/+0), Proteção (+0/+2) ou Renovação (compre 1) e passe a vez. Bônus temporários até o fim da rodada; a carta sai do jogo, sem entrar no cemitério. Estilhaços de Gelo não podem ser oferecidos.
 - Heróis: até 2 por deck (`arHeroi({ niveis, assinatura, missao, facil })`, 3 níveis, XP em campo, Assinatura no nível 3; ficam no deck e chegam pela compra normal, com o Chamado desligado em `ajustes.js`).
 - Mercado Mundial, Eventos Mundiais, Pilha, Segredos e Contínuas. A Fusão foi retirada (`fusao: false` em `ajustes.js`).
-- Catorze decks: Brasil (Ginga), Japão (Evolução), Espanha (Palos), Grécia (Trabalhos), Nórdicos (Agitar), Portugal (Descobrir), Pangeia (Clima), Irlanda (Campeão), China (Ano do Animal), Rússia (Gelo), Velho Oeste (Recompensa), Incas (Sol regressivo), Transilvânia (Dia e Noite) e Roma (Expansão e Captura).
+- 23 decks: Brasil (Ginga), Japão (Evolução), Espanha (Palos), Grécia (Trabalhos), Nórdicos (Agitar), Portugal (Descobrir), Pangeia (Clima), Irlanda (Campeão), China (Ano do Animal), Rússia (Gelo), Velho Oeste (Recompensa), Incas (Sol regressivo), Tailândia (Muay Thai), Transilvânia (Dia e Noite), Roma (Expansão e Captura), Austrália (Opalas), Marrocos (Caravanas), Mongólia (Cavalaria), Egito (Décima Aurora), Coreia do Sul (Elementos), Países Baixos (Marés), México (Oferendas) e Bahamas (Moedas de Ouro).
 
 ### Online da Arena
 
@@ -187,3 +187,56 @@ A Arena e o Clássico usam `AR_REDE` com MQTT por WebSocket. Os servidores são 
 Execute `node ferramentas/testar-rede.js` para testar os dois modos com transporte simulado. Com Node 24, use `node ferramentas/testar-rede.js --online` para também criar, localizar e fechar uma sala temporária pela internet.
 
 Para um deck novo, siga o roteiro em COMO-EDITAR.md: arquivo da nação em `js/arena/dados/` e a linha no `index.html`; regras próprias em `motor.js`; dicas em `ia.js`; bandeira (`BAND`) e contador em `mesa.js`; contorno em `PAISES` de `mapa.js`; artes `a_xx_*`, `sg_*` e o cenário `ce_xx` em `arte/` (e `Atualizar artes.bat`). Eventos têm a arte da carta (`ev_*`) e o panorama do tabuleiro (`ew_*`).
+
+## Expansão da Arena — República dos Piratas e Construtor
+
+A Arena inclui Bahamas (Nassau), 23 nações e 20 suportes inéditos por nação (460 cartas).
+Os decks predefinidos continuam disponíveis.
+
+- Escolha a nação no mapa e clique em **Construir deck**. Monte 40 cartas ou use os modelos Ofensivo, Equilibrado e Controle. Arraste as cartas ou use os botões +/−.
+- O editor valida nação, quantidade, raridade e limite de lendárias/heróis. Salve até dez listas por nação; o código de exportação permite copiar e importar listas.
+- **Salvar e usar** ativa a lista no duelo contra a CPU ou online. **Usar original** restaura o predefinido. A Conquista Mundial continua usando os decks originais.
+- No online, ambos devem estar na mesma versão do jogo (versão de protocolo 8). As listas customizadas são validadas e sincronizadas antes da partida.
+- Bahamas — Moedas de Ouro: Saquear (dano direto à Capital) e Abordagem (derrubar bloqueador e sobreviver) rendem exatamente uma moeda de ouro, no máximo uma vez por rodada por unidade. As moedas são gastas automaticamente quando a carta especifica um efeito pago e há saldo. A Saga conta saques e abordagens; moedas dadas por outras cartas não contam.
+- A Irlanda continua sendo a nação de campeão único: as cartas de suporte com nomes de figuras lendárias são Táticas de auxílio a Cú Chulainn.
+- Em dificuldades superiores, a CPU pode montar uma das três estratégias. O Centro de Treinamento testa as listas originais e personalizadas em 253 confrontos (25.300 duelos por ciclo).
+
+Verificação: `node ferramentas/testar-expansao.js 10` (10 duelos por confronto) e `node ferramentas/treinar-ia.js --novo` (ciclo completo).
+
+O relatório de desempenho por nação e construção é `ferramentas/relatorio-variantes.csv`. Para repetir a comparação com duas amostras por combinação, execute `node ferramentas/treinar-decks.js 2`.
+
+Resultado da calibragem anterior à Oferenda Tática: ciclo 2 de 25.300 duelos concluído antes da revisão final de atributos e modelos; o perfil tático anterior foi mantido (2.530 vitórias e 2.530 derrotas na validação). Naquela revisão, o torneio de 8.096 duelos (704 partidas por nação) registrou taxas gerais entre 43,75% e 58,95%, sem erros. As taxas individuais de cada variante podem ficar fora dessa faixa; consulte o CSV.
+
+### Oferenda Tática — efeitos nacionais
+
+| Nação | Efeito |
+|---|---|
+| Brasil | Dê +1/+0 aos dois aliados de maior Ataque nesta rodada. |
+| Japão | Sua próxima evolução nesta rodada custa 1 a menos (não vale para jogar direto). |
+| Espanha | Dê Golpe Rápido ao aliado de maior Ataque que ainda não o tenha, nesta rodada. |
+| Grécia | Dê Desafio ao aliado de maior Ataque que ainda não o tenha, nesta rodada. |
+| Nórdicos | Agite 1. |
+| Portugal | Cure até 3 da Capital: 1 + sua Saudade. |
+| Pangeia | Cure 1 da Capital por Era vivida, até 3. |
+| Irlanda | Cure 2 de Cú Chulainn. |
+| China | Busque uma carta do signo do ano atual no deck. |
+| Rússia | Crie um Estilhaço de Gelo de valor 1 na mão rival (ou some a um desta rodada). |
+| Velho Oeste | Marque como Procurado o inimigo de maior Ataque ainda não procurado. |
+| Incas | Acelere o Sol em 1. |
+| Tailândia | Cure 2 de Arun. |
+| Transilvânia | À noite, ganhe 1 Sangue. De dia, cure 1 da Capital. |
+| Roma | Dê +1/+1 ao aliado romanizado de maior Ataque nesta rodada. |
+| Austrália | Busque um guardião de Opala de espécie ainda não registrada. |
+| Marrocos | Avance uma etapa da sua caravana mais adiantada. |
+| Mongólia | Dê Esmagar ao aliado de maior Ataque que ainda não o tenha, nesta rodada. |
+| Egito | Cure 2 da Capital. |
+| Coreia do Sul | Componha um símbolo da tinta selecionada. |
+| Países Baixos | Altere a Maré em 1 conforme a direção selecionada. |
+| México | Reduza sua Dívida Espiritual em 1. |
+| Bahamas | Receba uma Moeda de Ouro para gastar em habilidades piratas. |
+
+Os efeitos sem alvo válido ficam indisponíveis; a seleção pode ser cancelada sem sacrificar a carta. Os efeitos nacionais são executados deterministicamente. Na Coreia, a tinta escolhida define o símbolo; nos Países Baixos, a direção escolhida define a Maré.
+
+Teste específico: `node ferramentas/testar-oferenda.js` (23 efeitos, limites, alvos, cemitério e sincronização).
+
+Após implementar a Oferenda Tática: primeiro torneio de 8.096 duelos (Tailândia 64,91%; Coreia do Sul 32,67%). Após revisar o suporte tailandês, reforçar as unidades coreanas e melhorar a escolha da tinta pela IA, o segundo torneio de 8.096 duelos terminou sem falhas, com Tailândia em 54,83% e Coreia do Sul em 49,15%. Taxas gerais das 23 nações entre 40,91% e 58,95%. Relatório atual em ferramentas/relatorio-variantes.csv; histórico anterior à Oferenda e antes do ajuste preservado em CSVs separados.

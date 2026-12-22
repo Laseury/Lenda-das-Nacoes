@@ -5,10 +5,10 @@
   const nome=id=>AR_DECKS[id].pais.nome;
   const carta=id=>AR_CARTAS[id]?.nome || id;
   const nomes={defesa:'Defesa',troca:'Trocas',pressao:'Pressão',ataque:'Ataque',vida:'Vida',chave:'Cartas-chave',abertura:'Abertura'};
-  let e=globalThis.AR_PROGRESSO?.ids?.join()===Treino.ids.join()?globalThis.AR_PROGRESSO:Treino.iniciar(), rodando=false, relogio, anterior=0;
+  let e=globalThis.AR_PROGRESSO?.ids?.join()===Treino.ids.join()?globalThis.AR_PROGRESSO:Treino.iniciar((globalThis.AR_PROGRESSO?.ciclo||0)+1,globalThis.AR_PROGRESSO?.ativa||AR_IA.base), rodando=false, relogio, anterior=0;
   try {
     const salvo=JSON.parse(localStorage.getItem(chave));
-    if(salvo && salvo.ids.join()===Treino.ids.join() && salvo.ciclo>e.ciclo)e=salvo;
+    if(salvo && salvo.ids.join()===Treino.ids.join() && (salvo.ciclo>e.ciclo || salvo.ciclo===e.ciclo && salvo.jogos>=e.jogos))e=salvo;
   } catch { el('aviso').textContent='Armazenamento indisponível. Exporte os resultados antes de sair.'; }
   const ids=Treino.ids.slice().sort((a,b)=>nome(a).localeCompare(nome(b),'pt-BR'));
   el('pais').replaceChildren(...ids.map(id=>new Option(nome(id),id)));
