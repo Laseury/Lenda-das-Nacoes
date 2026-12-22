@@ -11,6 +11,23 @@ function auRetornar(p) {
 function auGastar(p) {
   return auVeios(p).shift();
 }
+/* Cada fonte prepara uma reanimação independente ao começar a rodada.
+ * O jogador escolhe se e quando consome o Veio; a oportunidade expira na troca de rodada. */
+function auPodeReanimar(p, fonte) {
+  const r=AR.estado()?.rodada;
+  const leito=fonte==='leito', galeria=fonte==='galeria';
+  return !!r && (leito||galeria) && p[leito?'auLeitoPronto':'auGaleriaPronta']===r &&
+    (leito ? AR.temLei(p,'au_leito') : p.continuas.some(c=>c.id==='a_au_galeria')) &&
+    (p.auVeios?.length||0)>=(leito?1:2) && p.campo.length<AR_AJUSTES.campoMax;
+}
+function auAtivarReanimacao(p,fonte) {
+  if(!auPodeReanimar(p,fonte))return false;
+  const chave=fonte==='leito'?'auLeitoPronto':'auGaleriaPronta';
+  const u=auRetornar(p);if(!u)return false;
+  p[chave]=0;
+  AR.log((fonte==='leito'?'Leito do Rio':'Galeria da Opala Viva')+' · '+u.d.nome+' foi reanimado por escolha do jogador.','saga');
+  return true;
+}
 
 AR_DECKS.au = {
   id: 'au', nacao: 'AU', nome: 'O Vale das Opalas', lider: 'au', saga: 'vale_opalas',
@@ -24,7 +41,7 @@ AR_DECKS.au = {
   estrategia: {
     plano: 'Alterne espécies para avançar a Saga. O primeiro Veio da fila pode virar um bônus imediato ou devolver ao campo exatamente o guardião que caiu.',
     passos: [['Exploração', 'Comece com o Cucaburra ou o Diabo-espinhoso. Use o Mapa dos Veios para procurar uma espécie inédita.'],
-      ['Travessia', 'Registre duas espécies para ativar o Leito do Rio e reanimar no começo da rodada. Bloqueie com o Vombate. Deixe uma vaga no campo se pretende reanimar o guardião mais antigo.'],
+      ['Travessia', 'Registre duas espécies para ativar o Leito do Rio. A cada nova rodada, escolha no núcleo quando reanimar. Bloqueie com o Vombate e deixe uma vaga livre.'],
       ['Aurora', 'A sexta espécie registrada desperta a Sentinela. Abra caminho para o ataque dela com o Clarão de Opala.']],
     chave: ['a_au_vombate','a_au_mapa','a_au_espiral','a_au_aurora'],
     cuidado: ['Com cinco Veios guardados, a próxima queda ainda registra a espécie, mas não cria outro Veio.'],
@@ -47,7 +64,7 @@ AR_LIDERES.au = {
 };
 const auMarcos = [
   [1,'rastro','Primeiro Rastro','Compre 1 carta.',p=>AR.comprar(p,1)],
-  [2,'leito','Leito do Rio','No início da rodada, reanime o guardião do Veio mais antigo se houver espaço.'],
+  [2,'leito','Leito do Rio','A cada nova rodada, prepare uma reanimação gratuita e manual do Veio mais antigo. Use no núcleo na sua vez, com a Pilha vazia e espaço no campo.'],
   [4,'galeria','Galeria Profunda','Compre 1 carta.',p=>AR.comprar(p,1)],
   [6,'aurora','Abertura do Vale','Desperte a Sentinela da Aurora.'],
 ];
@@ -56,7 +73,7 @@ AR_SAGAS.vale_opalas = {
   resumo:'Registre seis das sete espécies de guardiões para despertar a Sentinela.',
   marcos:auMarcos.map(([limiar,id,nome,leiTexto,virada])=>({id,nome,icone:'💎',lei:id === 'leito' ? 'au_leito' : null,texto:'Registre '+limiar+' espécie(s) de guardião.',leiTexto,virada})),
   ouvir(p,tipo,d){
-    if (tipo === 'rodada' && AR.temLei(p,'au_leito')) auRetornar(p);
+    if (tipo === 'rodada' && AR.temLei(p,'au_leito')) p.auLeitoPronto=AR.estado().rodada;
     if (tipo !== 'morte' || d.p !== p || !d.u.d.guardiaoOpala) return;
     const id=d.u.d.id, veios=auVeios(p);
     if (veios.length<5) { veios.push(id); AR.log(d.u.d.nome+' deixou um Veio de Opala.','saga'); }
@@ -100,5 +117,5 @@ auTatica('a_au_espiral','Espiral de Fragmentos',3,'lenta','🌀','Reanime o guar
 auTatica('a_au_raizes','Raízes na Pedra',2,'rapida','🌿','Dê +1/+2 a um aliado nesta rodada. Se for um guardião, ele ganha Barreira também.',
   (u,a)=>{AR.buff(a,1,2);if(a.d.guardiaoOpala) AR.darKw(a,'barreira');},{quem:'aliado'});
 arContinua({id:'a_au_galeria',arte:'sg_vale_opalas',nacao:'AU',nome:'Galeria da Opala Viva',custo:3,icone:'💎',
-  texto:'No início da rodada, se houver ao menos dois Veios, reanime o guardião do mais antigo.',
-  ouvir:(k,p,tipo)=>{if(tipo==='rodada' && auVeios(p).length>=2) auRetornar(p);}});
+  texto:'A cada nova rodada, prepare uma reanimação gratuita no núcleo. Com pelo menos dois Veios, escolha reanimar o mais antigo na sua vez, com Pilha vazia e espaço no campo.',
+  ouvir:(k,p,tipo)=>{if(tipo==='rodada') p.auGaleriaPronta=AR.estado().rodada;}});

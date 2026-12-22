@@ -60,4 +60,17 @@ for(const id of Object.keys(D)){
   M.abrirNacao(0);assert.match(nac.innerHTML,/value="escritura-/);
   M.abrirNacao(1);assert.ok(!nac.innerHTML.includes('value="escritura-'));assert.match(nac.innerHTML,/Lótus do Retorno/);
 }
+for(const id of ['ng','id']){
+  const g=inicio(id,'br'),[p]=g.jog,u=AR.invocar(p,'a_'+id+'_0');
+  const k=id==='ng'?'solar':'comercio';
+  M.abrirNacao(0);
+  assert.ok(nac.innerHTML.includes('ar-dominio-grid'));
+  assert.ok(nac.innerHTML.includes('value="dom-escolher-'+k+'"'));
+  nac.onclick({target:{closest:()=>({value:'dom-escolher-'+k,dataset:{}})}});
+  assert.equal(p.dominioEscolhido,k);
+  assert.ok(nac.innerHTML.includes('value="dom-atribuir-'+k+'"'));
+  nac.onclick({target:{closest:()=>({value:'dom-atribuir-'+k,dataset:{alvo:String(u.uid)}})}});
+  assert.equal(p.vinculos[k].uid,u.uid);assert.equal(g.vez,1);
+  M.abrirNacao(1);assert.ok(!nac.innerHTML.includes('value="dom-atribuir-'));
+}
 console.log(Object.keys(D).length+' núcleos: métricas, artes, privacidade, espelhos, atualização e ações OK.');

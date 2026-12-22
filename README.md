@@ -177,7 +177,7 @@ Código em `js/arena/`: `motor.js` (`AR`, motor síncrono por ações), `ia.js` 
 - Mão inicial: dá para devolver tudo e comprar 1 a menos, até ficar com 3. Oferenda Tática: a partir da rodada 3, uma vez por rodada, descarte uma carta não lendária, escolha Oferenda Nacional, Ofensiva (+2/+0), Proteção (+0/+2) ou Renovação (compre 1) e passe a vez. Bônus temporários até o fim da rodada; a carta sai do jogo, sem entrar no cemitério. Estilhaços de Gelo não podem ser oferecidos.
 - Heróis: até 2 por deck (`arHeroi({ niveis, assinatura, missao, facil })`, 3 níveis, XP em campo, Assinatura no nível 3; ficam no deck e chegam pela compra normal, com o Chamado desligado em `ajustes.js`).
 - Mercado Mundial, Eventos Mundiais, Pilha, Segredos e Contínuas. A Fusão foi retirada (`fusao: false` em `ajustes.js`).
-- 26 decks: Brasil (Ginga), Japão (Evolução), Espanha (Palos), Grécia (Trabalhos), Nórdicos (Agitar), Portugal (Descobrir), Pangeia (Clima), Irlanda (Campeão), China (Ano do Animal), Rússia (Gelo), Velho Oeste (Recompensa), Incas (Sol regressivo), Tailândia (Muay Thai), Transilvânia (Dia e Noite), Roma (Expansão e Captura), Austrália (Opalas), Marrocos (Caravanas), Mongólia (Cavalaria), Egito (Décima Aurora), Coreia do Sul (Elementos), Países Baixos (Marés), México (Oferendas) Bahamas (Moedas de Ouro), Índia (Consagração), Canadá (Expedições) e Vietnã (Formações).
+- 28 decks: Brasil (Ginga), Japão (Evolução), Espanha (Palos), Grécia (Trabalhos), Nórdicos (Agitar), Portugal (Descobrir), Pangeia (Clima), Irlanda (Campeão), China (Ano do Animal), Rússia (Gelo), Velho Oeste (Recompensa), Incas (Sol regressivo), Tailândia (Muay Thai), Transilvânia (Dia e Noite), Roma (Expansão e Captura), Austrália (Opalas), Marrocos (Caravanas), Mongólia (Cavalaria), Egito (Décima Aurora), Coreia do Sul (Elementos), Países Baixos (Marés), México (Oferendas) Bahamas (Moedas de Ouro), Índia (Consagração), Canadá (Expedições), Vietnã (Formações), Nigéria (Máscaras Ancestrais) e Indonésia (Ilhas Espirituais).
 
 ### Online da Arena
 
@@ -190,7 +190,7 @@ Para um deck novo, siga o roteiro em COMO-EDITAR.md: arquivo da nação em `js/a
 
 ## Expansão da Arena — República dos Piratas e Construtor
 
-A Arena inclui Bahamas (Nassau), 26 nações e 20 suportes inéditos por nação (520 cartas).
+A Arena inclui Bahamas (Nassau), 28 nações e 20 suportes inéditos por nação (560 cartas).
 Os decks predefinidos continuam disponíveis.
 
 - Escolha a nação no mapa e clique em **Construir deck**. Monte 40 cartas ou use os modelos Ofensivo, Equilibrado e Controle. Arraste as cartas ou use os botões +/−.
@@ -199,7 +199,7 @@ Os decks predefinidos continuam disponíveis.
 - No online, ambos devem estar na mesma versão do jogo (versão de protocolo 12). As listas customizadas são validadas e sincronizadas antes da partida.
 - Bahamas — Moedas de Ouro: Saquear (dano de combate à Capital, incluindo excedente de Esmagar) e Abordagem (derrubar bloqueador e sobreviver) rendem exatamente uma moeda de ouro, no máximo uma vez por rodada por unidade. As moedas são gastas automaticamente quando a carta especifica um efeito pago e há saldo. A Saga conta saques e abordagens; moedas dadas por outras cartas não contam.
 - A Irlanda continua sendo a nação de campeão único: as cartas de suporte com nomes de figuras lendárias são Táticas de auxílio a Cú Chulainn.
-- Em dificuldades superiores, a CPU pode montar uma das três estratégias. O Centro de Treinamento testa as listas originais e personalizadas em 325 confrontos (32.500 duelos por ciclo).
+- Em dificuldades superiores, a CPU pode montar uma das três estratégias. O Centro de Treinamento testa as listas originais e personalizadas em 378 confrontos (37.800 duelos por ciclo).
 
 Verificação: `node ferramentas/testar-expansao.js 10` (10 duelos por confronto) e `node ferramentas/treinar-ia.js --novo` (ciclo completo).
 
@@ -277,6 +277,14 @@ Testes: `node ferramentas/testar-novas-rotas.js`, `node ferramentas/testar-ofere
 
 ## Núcleos Nacionais no tabuleiro
 
-Cada uma das 26 nações tem um espaço temático independente, tanto para o jogador quanto para o rival. Clique no núcleo para consultar os recursos, progresso, capítulos da Saga e regras. As artes das capitais existentes compõem os fundos dos painéis, com cores e indicadores específicos: escritura e receitas da Coreia, escala da Dívida do México, níveis da Maré, moedas piratas, filas e expedições, entre outros. As ações existentes continuam sujeitas às regras do motor: em geral, apenas o dono pode operá-las; drenar a Maré adversária permanece disponível conforme a regra original. Em tela horizontal baixa, os dois atalhos aparecem junto à zona de combate.
+Cada uma das 28 nações tem um espaço temático independente, tanto para o jogador quanto para o rival. Clique no núcleo para consultar os recursos, progresso, capítulos da Saga e regras. As artes das capitais existentes compõem os fundos dos painéis, com cores e indicadores específicos: escritura e receitas da Coreia, escala da Dívida do México, níveis da Maré, moedas piratas, filas e expedições, entre outros. As ações existentes continuam sujeitas às regras do motor: em geral, apenas o dono pode operá-las; drenar a Maré adversária permanece disponível conforme a regra original. Em tela horizontal baixa, os dois atalhos aparecem junto à zona de combate.
 
 Alteração visual e de acesso às ações; não modifica cartas, custos, equilíbrio ou protocolo online. Regressão: `node ferramentas/testar-nucleos.js` e `node ferramentas/testar-escrituras.js`.
+
+### Expansão: Domínios Espirituais
+
+- Nigéria: Altar das Máscaras (Solar, Guardiã e Mensageira), poder Ritual Ancestral, saga O Despertar dos Ancestrais e Rei das Máscaras.
+- Indonésia: Mapa das Ilhas (Comércio, Sagrada e Fortaleza), ocupação por 1 Influência, saga A Unificação das Ilhas e Espírito do Arquipélago.
+- As duas nações têm lista original de 40 cartas, 20 suportes cada, três variantes personalizáveis, artes para cartas, capital e saga, núcleo interativo, Oferendas Nacionais e lógica específica de IA.
+- Simulação focada em todos os pares que envolvem as duas novas nações, com as quatro listas (original, ofensiva, equilibrada e controle), quatro sementes por combinação: 3.392 duelos sem falhas. Nigéria 53,30% e Indonésia 47,69% de vitórias gerais. Consulte `ferramentas/relatorio-dominios.csv` e `ferramentas/relatorio-dominios-detalhes.json`. São resultados da IA de simulação, não estatísticas humanas ou uma promessa de equilíbrio perfeito.
+- Para repetir: `node ferramentas/treinar-dominios.js 4`. Regressão: `node ferramentas/testar-dominios.js --artes`.

@@ -1,0 +1,277 @@
+{
+  "feitos": 3392,
+  "perfis": {
+    "ng": {
+      "preferido": "ofensivo",
+      "resultados": {
+        "original": {
+          "jogos": 432,
+          "vitorias": 235,
+          "taxa": 54.4
+        },
+        "ofensivo": {
+          "jogos": 432,
+          "vitorias": 234,
+          "taxa": 54.17
+        },
+        "equilibrado": {
+          "jogos": 432,
+          "vitorias": 222,
+          "taxa": 51.39
+        },
+        "controle": {
+          "jogos": 432,
+          "vitorias": 230,
+          "taxa": 53.24
+        }
+      }
+    },
+    "id": {
+      "preferido": "controle",
+      "resultados": {
+        "original": {
+          "jogos": 432,
+          "vitorias": 211,
+          "taxa": 48.84
+        },
+        "ofensivo": {
+          "jogos": 432,
+          "vitorias": 195,
+          "taxa": 45.14
+        },
+        "equilibrado": {
+          "jogos": 432,
+          "vitorias": 202,
+          "taxa": 46.76
+        },
+        "controle": {
+          "jogos": 432,
+          "vitorias": 216,
+          "taxa": 50
+        }
+      }
+    }
+  },
+  "por": {
+    "ng": {
+      "br": {
+        "jogos": 64,
+        "vitorias": 44
+      },
+      "jp": {
+        "jogos": 64,
+        "vitorias": 28
+      },
+      "es": {
+        "jogos": 64,
+        "vitorias": 48
+      },
+      "gr": {
+        "jogos": 64,
+        "vitorias": 40
+      },
+      "no": {
+        "jogos": 64,
+        "vitorias": 37
+      },
+      "pt": {
+        "jogos": 64,
+        "vitorias": 26
+      },
+      "pg": {
+        "jogos": 64,
+        "vitorias": 33
+      },
+      "ie": {
+        "jogos": 64,
+        "vitorias": 34
+      },
+      "cn": {
+        "jogos": 64,
+        "vitorias": 25
+      },
+      "ru": {
+        "jogos": 64,
+        "vitorias": 32
+      },
+      "oe": {
+        "jogos": 64,
+        "vitorias": 41
+      },
+      "pe": {
+        "jogos": 64,
+        "vitorias": 33
+      },
+      "th": {
+        "jogos": 64,
+        "vitorias": 28
+      },
+      "dr": {
+        "jogos": 64,
+        "vitorias": 28
+      },
+      "rm": {
+        "jogos": 64,
+        "vitorias": 37
+      },
+      "au": {
+        "jogos": 64,
+        "vitorias": 28
+      },
+      "ma": {
+        "jogos": 64,
+        "vitorias": 44
+      },
+      "mn": {
+        "jogos": 64,
+        "vitorias": 52
+      },
+      "eg": {
+        "jogos": 64,
+        "vitorias": 18
+      },
+      "kr": {
+        "jogos": 64,
+        "vitorias": 25
+      },
+      "nl": {
+        "jogos": 64,
+        "vitorias": 41
+      },
+      "mx": {
+        "jogos": 64,
+        "vitorias": 39
+      },
+      "bs": {
+        "jogos": 64,
+        "vitorias": 40
+      },
+      "in": {
+        "jogos": 64,
+        "vitorias": 17
+      },
+      "ca": {
+        "jogos": 64,
+        "vitorias": 30
+      },
+      "vn": {
+        "jogos": 64,
+        "vitorias": 46
+      },
+      "id": {
+        "jogos": 64,
+        "vitorias": 27
+      }
+    },
+    "id": {
+      "br": {
+        "jogos": 64,
+        "vitorias": 31
+      },
+      "jp": {
+        "jogos": 64,
+        "vitorias": 23
+      },
+      "es": {
+        "jogos": 64,
+        "vitorias": 36
+      },
+      "gr": {
+        "jogos": 64,
+        "vitorias": 32
+      },
+      "no": {
+        "jogos": 64,
+        "vitorias": 29
+      },
+      "pt": {
+        "jogos": 64,
+        "vitorias": 20
+      },
+      "pg": {
+        "jogos": 64,
+        "vitorias": 29
+      },
+      "ie": {
+        "jogos": 64,
+        "vitorias": 37
+      },
+      "cn": {
+        "jogos": 64,
+        "vitorias": 30
+      },
+      "ru": {
+        "jogos": 64,
+        "vitorias": 30
+      },
+      "oe": {
+        "jogos": 64,
+        "vitorias": 37
+      },
+      "pe": {
+        "jogos": 64,
+        "vitorias": 18
+      },
+      "th": {
+        "jogos": 64,
+        "vitorias": 29
+      },
+      "dr": {
+        "jogos": 64,
+        "vitorias": 29
+      },
+      "rm": {
+        "jogos": 64,
+        "vitorias": 48
+      },
+      "au": {
+        "jogos": 64,
+        "vitorias": 31
+      },
+      "ma": {
+        "jogos": 64,
+        "vitorias": 25
+      },
+      "mn": {
+        "jogos": 64,
+        "vitorias": 26
+      },
+      "eg": {
+        "jogos": 64,
+        "vitorias": 32
+      },
+      "kr": {
+        "jogos": 64,
+        "vitorias": 19
+      },
+      "nl": {
+        "jogos": 64,
+        "vitorias": 39
+      },
+      "mx": {
+        "jogos": 64,
+        "vitorias": 39
+      },
+      "bs": {
+        "jogos": 64,
+        "vitorias": 34
+      },
+      "in": {
+        "jogos": 64,
+        "vitorias": 29
+      },
+      "ca": {
+        "jogos": 64,
+        "vitorias": 28
+      },
+      "vn": {
+        "jogos": 64,
+        "vitorias": 27
+      },
+      "ng": {
+        "jogos": 64,
+        "vitorias": 37
+      }
+    }
+  }
+}

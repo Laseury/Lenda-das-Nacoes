@@ -97,6 +97,7 @@ const AR = (() => {
     if (G && k === 'elusivo' && api.sofre(G.jog[u.dono], 'tempestade')) return false;
     if (G && k === 'furia' && (api.mundo() === 'lua' || api.bencao(G.jog[u.dono], 'lua'))) return true;
     if (u.kw.has(k) || u.kwTemp.has(k)) return true;
+    if(k==='esmagar'&&u.d.mascaraEsmagar&&Dominios.solar(u))return true;
     if (k === 'furia' && G && u.romanizada && G.jog[u.dono].continuas.some(x => x.d.coliseu)) return true;
     if (k === 'drenar' && G && G.noite && (u.kw.has('vampiro') || u.kwTemp.has('vampiro'))) return true;
     if (G && G.ano && api.chines(u) && ((G.ano === 'cabra' && k === 'regenera') || (G.ano === 'boi' && k === 'robusto' && api.bloqueando(u)) || (G.ano === 'cavalo' && k === 'rapido' && api.emAtaque(u)))) return true;
@@ -131,6 +132,7 @@ const AR = (() => {
   }
   api.atk = u => {
     let v = u.d.atk + u.permAtk + u.tempAtk;
+    if(Dominios.solar(u)&&api.emAtaque(u))v+=2;
     if(G.mare>=2&&u.d.aquatico)v++;
     if(G.mare>=3&&Horizontes.terra(u))v--;
     if (u.d.bonusAurora && G.rodada >= u.d.ataqueAPartir) v += u.d.bonusAurora;
@@ -610,6 +612,7 @@ const AR = (() => {
     if ((u.gelo || 0) > 0 && api.temLei(api.oponente(G.jog[u.dono]), 'geada')) n += 1;
     if (api.temKw(u, 'procurado') && G.jog.some(q => q.i !== u.dono && api.temLei(q, 'diligencia'))) n += 1;
     if (api.temKw(u, 'robusto')) n = Math.max(0, n - 1);
+    if(Dominios.guardia(u))n=Math.max(0,n-1);
     return n;
   }
   function golpeCapital(p,n,fonte) {
@@ -621,6 +624,7 @@ const AR = (() => {
     if (!u || !api.noCampo(u) || n <= 0) return 0;
     if (api.temKw(u, 'barreira')) { u.barreiraGasta = true; log(`A Barreira de ${u.d.nome} anula o dano.`); fx('barreira', { u }); evento('barreira', { u, p: G.jog[u.dono] }); return 0; }
     n = danoAjustado(u,n,fonte);
+    Dominios.guardar(u);
     if (!n) return 0;
     const absorvido=Math.min(n,vigor(u));
     if(absorvido){const gasto=G.combate.gasto ||= {}; gasto[u.uid]=(gasto[u.uid]||0)+absorvido;}
@@ -1289,6 +1293,7 @@ const AR = (() => {
       return { a, b: null };
     }) };
     NovasRotas.formacao(p,atacantes);
+    Dominios.ataque(p,atacantes);
     log(`${p.nome} ataca com ${atacantes.map(u => u.d.nome).join(', ')}.`, 'ataque');
     if (atacantes.length >= 3) progresso(p, 'ataque3');
     if (atacantes.length >= 3 && api.temLei(p, 'javali')) { log('Lei do Javali: o ataque em bando rende 1 carta.'); api.comprar(p, 1); }
@@ -1419,7 +1424,7 @@ const AR = (() => {
     for (const x of C.pares) trocarGolpes(x,def,api.dano,(p,n,fonte)=>{
       const antes=p.capital;api.danoCapital(p,n,fonte);
       // trocarGolpes só chama capital no ataque livre ou no excedente de Esmagar.
-      if(antes>p.capital && api.temKw(fonte,'saquear'))saques.push([fonte,'saquear']);
+      if(antes>p.capital){if(api.temKw(fonte,'saquear'))saques.push([fonte,'saquear']);Dominios.atingir(fonte);}
     },api.vida);
     /* Resumo do combate para Sagas e Feitos (antes de tirar os mortos). */
     const resumo = { atacante: atac, defensor: def, danoCapital: Math.max(0, capAntes - def.capital),
@@ -1594,6 +1599,7 @@ const AR = (() => {
     for (const p of G.jog) verGae(p);
     for (const p of G.jog) {
       NovasRotas.retornar(p);
+      Dominios.inicio(p);
       if (api.temLei(p, 'correnteza')) api.agitar(p, 1);
       if (api.temLei(p, 'jin')) for (const u of p.campo) if (u.dano && u.d.evolui) api.curar(u, 1);
       for (const u of p.campo.slice()) if (u.d.noInicio) comOrigem(u.d.nome, () => u.d.noInicio(u));
@@ -1821,7 +1827,9 @@ const AR = (() => {
     bs: ['Receba uma Moeda de Ouro para gastar em habilidades piratas.',()=>true,p=>Piratas.ouro(p,1)],
     in: ['Dê Barreira ao aliado de maior Ataque que ainda não a tenha.',p=>!!ofertaSemKw(p,'barreira'),p=>api.darKw(ofertaSemKw(p,'barreira'),'barreira')],
     ca: ['Reduza uma viagem em uma rodada (retorno no mínimo na próxima rodada).',NovasRotas.podeAdiantar,p=>NovasRotas.adiantar(p)],
-    vn: ['Dê +1/+1 ao primeiro atacante no próximo ataque desta rodada.',p=>api.podeAtacar(p),p=>{p.formacaoPreparada=G.rodada;}]
+    vn: ['Dê +1/+1 ao primeiro atacante no próximo ataque desta rodada.',p=>api.podeAtacar(p),p=>{p.formacaoPreparada=G.rodada;}],
+    ng:['Recolha a máscara selecionada ou outra ocupada e cure 2 da Capital.',p=>!!Dominios.ativo(p),Dominios.recolher],
+    id:['Dê +1/+1 nesta rodada ao ocupante da ilha selecionada ou de outra ilha.',p=>!!Dominios.ativo(p),Dominios.fortalecer]
   };
   api.textoOfertaNacional = id => nacionais[id]?.[0] || '';
   api.ofertas = p => {
@@ -2066,6 +2074,7 @@ const AR = (() => {
    * opcoes.online = { eu: 0 ou 1 }; api.rede = { enviar(msg) } é o transporte; o que chega entra por api.receber(msg). */
   api.rede = null;
   const sorteio = semente => { let s = semente >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
+  api.podeReanimarOpala=(p,fonte)=>api.minhaVez(p)&&G.fase==='acao'&&!G.pilha.length&&auPodeReanimar(p,fonte);
   api.acaoNacao=(p,k,u)=>{
     if(!api.minhaVez(p)||G.fase!=='acao'||G.pilha.length)return false;
     if(p.deckId==='kr'){
@@ -2073,10 +2082,16 @@ const AR = (() => {
       if(k==='pos'){p.posicao=p.posicao?0:1;return true;}
       if(k==='inverter'&&p.lider.nivel>=2&&p.tracos?.length===2){p.tracos=p.tracos[1]+p.tracos[0];return true;}
     }
+    if(k==='opala-leito'||k==='opala-galeria'){
+      if(!api.podeReanimarOpala(p,k.slice(6))||!auAtivarReanimacao(p,k.slice(6)))return false;
+      fx('opalaManual',{p,fonte:k.slice(6)});limpar();G.passes=0;return true;
+    }
     if(p.deckId==='nl'&&k==='sentido'){p.baixar=!p.baixar;return true;}
     if(p.deckId==='vn'&&k.startsWith('papel-')&&NovasRotas.papeis[k.slice(6)]){p.papelEscolhido=k.slice(6);return true;}
     if(p.deckId==='ca'&&k==='exp-selecionar'&&p.expedicoes?.some(e=>e.u===u)){p.expSelecionada=u.uid;return true;}
-    if(p.deckId==='ca'&&k.startsWith('exp-')&&NovasRotas.partir(p,u,k.slice(4))){/* consome a ação */}
+    if(['ng','id'].includes(p.deckId)&&k.startsWith('dom-escolher-')&&Object.hasOwn(Dominios.slots(p),k.slice(13))){p.dominioEscolhido=k.slice(13);return true;}
+    if(['ng','id'].includes(p.deckId)&&k.startsWith('dom-atribuir-')&&Dominios.podeDireta(p,u,k.slice(13))){if(p.deckId==='id'){p.inf--;gastou(p,1);}Dominios.atribuir(p,u,k.slice(13));}
+    else if(p.deckId==='ca'&&k.startsWith('exp-')&&NovasRotas.partir(p,u,k.slice(4))){/* consome a ação */}
     else if(k==='drenar'&&api.oponente(p).deckId==='nl'&&G.mare>0&&p.inf>=2&&p.dreno!==G.rodada){
       p.dreno=G.rodada;p.inf-=2;gastou(p,2);Horizontes.mare(-1);
     }else if(p.deckId==='mx'&&p.divida>0&&k==='quitar'&&p.inf>=1){
@@ -2104,7 +2119,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.auLeitoPronto||0,p.auGaleriaPronta||0,(p.auVeios||[]).join(','),(p.auEspecies||[]).join(','),p.dominioEscolhido||'',p.vinculoRodada||0,p.efeitosDominio||0,JSON.stringify(p.vinculos||{}),JSON.stringify(p.usosDominio||{}),[...(p.tiposDominio||[])].join(','),p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + (u.primeiraMascara?1:0)+(u.primeiraIlha?1:0)+(u.primeiroComercio?1:0)+':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;

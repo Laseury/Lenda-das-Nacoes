@@ -23,6 +23,8 @@ const AR_MESA = (() => {
   const BAND = {
     BS: '<path fill="#00abc9" d="M0 0h30v21H0z"/><path fill="#fae04c" d="M0 7h30v7H0z"/><path fill="#111" d="M0 0l12 10.5L0 21z"/>',
     IN: '<path fill="#ff9933" d="M0 0h30v7H0z"/><path fill="#fff" d="M0 7h30v7H0z"/><path fill="#138808" d="M0 14h30v7H0z"/><circle cx="15" cy="10.5" r="2.8" fill="none" stroke="#000080" stroke-width="1"/>',
+    NG: '<path fill="#008753" d="M0 0h30v21H0z"/><path fill="#fff" d="M10 0h10v21H10z"/>',
+    ID: '<path fill="#fff" d="M0 0h30v21H0z"/><path fill="#ce1126" d="M0 0h30v10.5H0z"/>',
     CA: '<path fill="#d52b1e" d="M0 0h30v21H0z"/><path fill="#fff" d="M7 0h16v21H7z"/><path fill="#d52b1e" d="M15 3l2 5 3-1-2 4 3 2-5 2v4h-2v-4l-5-2 3-2-2-4 3 1z"/>',
     VN: '<path fill="#da251d" d="M0 0h30v21H0z"/><path fill="#ff0" d="M15 3l1.8 5.4h5.7l-4.6 3.4 1.8 5.4-4.7-3.4-4.7 3.4 1.8-5.4-4.6-3.4h5.7z"/>',
     NL:'<path fill="#ae1c28" d="M0 0h30v7H0z"/><path fill="white" d="M0 7h30v7H0z"/><path fill="#21468b" d="M0 14h30v7H0z"/>',
@@ -127,7 +129,8 @@ const AR_MESA = (() => {
       ${custo}${u && d.id === "a_ma_caravana" ? `<span class="ar-estrelas">🐪 ${u.etapas || 0}/3</span>` : ""}
       <div style="--crosta:${Math.min(95,(u?.gelo||0)*24)}%" class="ar-arte ${foto ? 'com-foto' : ''}">${foto}<span class="ar-icone" aria-hidden="true">${d.icone}</span><span class="ar-tipo">${tipo}</span></div>
       <div class="ar-nome">${esc(d.nome)}</div>
-      ${(d.papel||u?.papelRodada===G()?.rodada&&u?.papelTemp)?`<span class="ar-papel">${esc(d.flexivel&&(!u||u.papelRodada!==G()?.rodada)?'Flexível':NovasRotas.papeis[u&&G()?NovasRotas.papel(u):d.papel]||'')}</span>`:''}
+      ${u&&G()&&Dominios.vinculo(u)?'<span class="ar-vinculo" title="'+esc(Dominios.slots(AR.dono(u))[Dominios.vinculo(u)].nome)+'">'+Dominios.slots(AR.dono(u))[Dominios.vinculo(u)].icone+'</span>':''}
+        ${(d.papel||u?.papelRodada===G()?.rodada&&u?.papelTemp)?`<span class="ar-papel">${esc(d.flexivel&&(!u||u.papelRodada!==G()?.rodada)?'Flexível':NovasRotas.papeis[u&&G()?NovasRotas.papel(u):d.papel]||'')}</span>`:''}
       ${kws.length ? `<div class="ar-kws">${kws.map(k => `<span title="${AR_KW[k].nome}">${AR_KW[k].icone}${mostraTexto ? `<em>${AR_KW[k].nome}</em>` : ''}</span>`).join('')}</div>` : ''}
       ${mostraTexto && texto ? `<div class="ar-texto">${texto}</div>` : ''}
       ${pe}
@@ -633,17 +636,31 @@ const AR_MESA = (() => {
       a+='</div></section>';
     }
     if(id==='in'&&meu)a+='<section class="ar-nuc-section"><h3>Consagração e oferendas</h3><p>Cartas com Consagração ativam o efeito impresso, além da escolha normal da Oferenda Tática.</p>'+botao('abrir-oferenda','Realizar Oferenda Tática',null,AR.podeOfertar(p))+'</section>';
+    if(id==='au'){
+      a+='<section class="ar-nuc-section"><h3>Reanimações preparadas</h3><p>Escolha a hora de consumir o Veio mais antigo. Reanimações grátis, sem passar a vez; oportunidades não utilizadas expiram no fim da rodada.</p><div class="ar-nuc-lista">';
+      const fontes=[['leito','Leito do Rio',q.auLeitoPronto,1,AR.temLei(q,'au_leito')],['galeria','Galeria da Opala Viva',q.auGaleriaPronta,2,q.continuas.some(c=>c.id==='a_au_galeria')]];
+      for(const [k,nome,pronto,min,desbloqueado] of fontes){
+        const disponivel=pronto===g.rodada&&desbloqueado,vei=q.auVeios||[],motivo=!desbloqueado?'Ainda não desbloqueado':!disponivel?'Próxima oportunidade na nova rodada':vei.length<min?'Requer '+min+' Veio(s)':q.campo.length>=AR.CAMPO_MAX?'Banco cheio':'Pronto · '+(AR_CARTAS[vei[0]]?.nome||'Guardião');
+        a+='<article class="ar-nuc-item"><span class="ar-kr-arte" '+bg('sg_vale_opalas')+'></span><div><b>'+esc(nome)+'</b><p>'+esc(motivo)+'</p>'+(meu?botao('opala-'+k,'Reanimar · grátis',null,AR.podeReanimarOpala(p,k)):'')+'</div></article>';
+      }
+      a+='</div></section>';
+    }
     if(id==='ca'){
       a+='<section class="ar-nuc-section"><h3>Em viagem</h3><div class="ar-nuc-lista">'+((q.expedicoes||[]).map(e=>'<article class="ar-expedicao-item"><span class="ar-kr-arte" '+bg(e.u.d.arte)+'></span><div><b>'+esc(e.u.d.nome)+'</b><p>'+esc(NovasRotas.rotas[e.rota].nome)+' · retorno '+(e.volta<=g.rodada?'aguardando vaga':'rodada '+e.volta)+'</p>'+(meu?botao('exp-selecionar',(p.expSelecionada===e.u.uid?'✓ ':'')+'Selecionar para o poder',e.u):'')+'</div></article>').join('')||'<p>Nenhuma expedição ativa.</p>')+'</div>';
       if(meu){a+='<h3>Enviar em expedição</h3><div class="ar-nuc-lista">';for(const u of p.campo)if(!u.d.climax)a+='<article class="ar-expedicao-item"><span class="ar-kr-arte" '+bg(u.d.arte)+'></span><div><b>'+esc(u.d.nome)+'</b><p>'+AR.atk(u)+'/'+AR.vida(u)+'</p><div class="ar-nuc-acoes">'+Object.entries(NovasRotas.rotas).map(([k,r])=>botao('exp-'+k,r.nome+' ('+r.tempo+'r): '+r.texto,u,NovasRotas.podeExpedicao(p,u))).join('')+'</div></div></article>';a+='</div>';}
       a+='</section>';
     }
+    if(['ng','id'].includes(id)){
+      a+='<section class="ar-nuc-section"><h3>'+(id==='ng'?'Máscaras ancestrais':'Ilhas espirituais')+'</h3><p>'+(id==='ng'?'Selecione uma máscara para o Poder do Líder ou atribua diretamente a um aliado sem máscara.':'Selecione uma ilha para o Poder do Líder ou ocupe diretamente com um aliado livre por 1 Influência.')+'</p><div class="ar-dominio-grid">';
+      for(const [k,x] of Object.entries(Dominios.slots(q))){const u=Dominios.ocupante(q,k),escolhido=Dominios.selecionado(q)===k; a+='<article class="ar-dominio-slot '+(u?'ocupado':'livre')+' '+(escolhido?'selecionado':'')+'"><div class="ar-dominio-arte" '+bg(x.arte)+'><b>'+x.icone+' '+esc(x.nome)+'</b></div><div class="ar-dominio-info"><p>'+esc(x.texto)+'</p><strong>'+esc(u?u.d.nome:id==='ng'?'No altar':'Ilha livre')+'</strong>'+(u&&id==='id'&&q.vinculos[k].rodada===g.rodada?'<small>Produção a partir da próxima rodada</small>':'')+(u&&id==='ng'&&q.usosDominio?.[k]===g.rodada?'<small>Efeito ativado nesta rodada</small>':'')+(meu?'<div class="ar-nuc-acoes">'+botao('dom-escolher-'+k,escolhido?'✓ Selecionada':'Selecionar',null,true)+q.campo.filter(v=>Dominios.podeDireta(q,v,k)).map(v=>botao('dom-atribuir-'+k,(id==='ng'?'Atribuir a ':'Ocupar com ')+v.d.nome,v,true)).join('')+'</div>':'')+'</div></article>';}
+      a+='</div>'+(meu&&q.vinculoRodada===g.rodada?'<p>A atribuição desta rodada já foi utilizada.</p>':'')+'</section>';
+    }
     if(id==='vn'&&meu)a+='<section class="ar-nuc-section"><h3>Escolher função</h3><p>Para o Poder do Líder ou Reorganizar as Fileiras. Ataque na ordem Vanguarda, Flanco e Retaguarda.</p><div class="ar-nuc-acoes">'+Object.entries(NovasRotas.papeis).map(([k,nome])=>botao('papel-'+k,((p.papelEscolhido||'vanguarda')===k?'✓ ':'')+nome)).join('')+'</div></section>';
     const metricas=n.metricas.map((m,j)=>`<article class="ar-nuc-metrica ${j===0?'principal':''}"><span>${esc(m.rotulo)}</span><strong>${esc(String(m.valor))}</strong>${nucleoProgresso(m)}</article>`).join('');
-    const lista=n.itens.length?'<section class="ar-nuc-section"><h3>'+(({mx:'Limites da Dívida',nl:'Níveis da Maré',cn:'Os doze signos',au:'Veios em ordem',ma:'Caravanas em rota',vn:'Funções em campo'})[id]||'Estado atual')+'</h3><div class="ar-nuc-lista">'+n.itens.map(x=>`<article class="ar-nuc-item">${x.arte?'<span class="ar-kr-arte" '+bg(x.arte)+'></span>':''}<div><b>${esc(x.titulo)}</b><p>${esc(x.detalhe)}</p>${nucleoProgresso(x)}</div></article>`).join('')+'</div></section>':'';
+    const lista=n.itens.length&&!['ng','id'].includes(id)?'<section class="ar-nuc-section"><h3>'+(({mx:'Limites da Dívida',nl:'Níveis da Maré',cn:'Os doze signos',au:'Veios em ordem',ma:'Caravanas em rota',vn:'Funções em campo'})[id]||'Estado atual')+'</h3><div class="ar-nuc-lista">'+n.itens.map(x=>`<article class="ar-nuc-item">${x.arte?'<span class="ar-kr-arte" '+bg(x.arte)+'></span>':''}<div><b>${esc(x.titulo)}</b><p>${esc(x.detalhe)}</p>${nucleoProgresso(x)}</div></article>`).join('')+'</div></section>':'';
     const saga=S?'<section class="ar-nuc-section"><h3>Progresso da saga</h3><p>'+regra(S.d.resumo||'')+'</p><div class="ar-nuc-marcos">'+S.d.marcos.map((m,j)=>`<article class="${S.feitos.has(m.id)?'feito':''}"><span>${S.feitos.has(m.id)?'✓':'◇'}</span><div><b>${esc(m.nome||'Capítulo '+(j+1))}</b><p>${regra([m.texto,m.leiTexto].filter(Boolean).join(' — '))}</p></div></article>`).join('')+'</div></section>':'';
     dlg.innerHTML=`<div class="ar-nucleo-popup n-${q.nacao}" style="${nucleoEstilo(n)}"><header class="ar-nuc-cab"><div><span class="ar-nuc-sub">${bandeira(q.nacao)} ${esc(d.pais.nome)} · ${esc(meu?'Seu núcleo':q.nome)}</span><h2 id="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</h2><p>${esc(d.nome)}</p></div><button class="ar-nuc-fechar" type="button" value="fechar" aria-label="Voltar ao duelo">×</button></header><div class="ar-nuc-corpo"><div class="ar-nuc-metricas">${metricas}</div>${nucleoEspecial(q,g)}${a}${meu?'<div class="ar-nuc-acoes ar-nuc-poder">'+botao('abrir-poder','Poder: '+AR.poderAtual(p).nome,null,AR.podePoder(p))+'</div>':''}${lista}${saga}<details class="ar-nuc-section ar-nuc-regras"><summary>Como funciona a mecânica</summary>${d.regras.map(t=>'<p>'+regra(t)+'</p>').join('')}</details><button type="button" class="btn pequeno ar-nuc-voltar" value="fechar">Voltar ao duelo</button></div></div>`;
-    dlg._nucleo={i,g,assinatura:JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),g.log?.length])};
+    dlg._nucleo={i,g,assinatura:JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),q.dominioEscolhido,q.vinculoRodada,q.usosDominio,g.log?.length])};
     dlg.onclick=e=>{
       const b=e.target.closest('button');if(!b||b.disabled)return;
       if(b.value==='fechar'){dlg.close();return;}
@@ -652,7 +669,7 @@ const AR_MESA = (() => {
       if(b.value.startsWith('escritura-')){const c=(p.escrituras||[]).find(x=>String(x.uid)===b.value.slice(10));if(c){limparModo();clicarMao(c);}return;}
       if(b.value==='abrir-oferenda'||b.value==='abrir-poder'){clicarBotao(b.value==='abrir-oferenda'?'oferenda':'poder');return;}
       acao(()=>AR.acaoNacao(p,b.value,[...p.campo,...(p.expedicoes||[]).map(e=>e.u)].find(u=>String(u.uid)===b.dataset?.alvo)));
-      if(['sentido','pos','inverter','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||b.value.startsWith('papel-'))abrirNacao(i);
+      if(['sentido','pos','inverter','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||(b.value.startsWith('papel-')||b.value.startsWith('dom-escolher-')))abrirNacao(i);
     };
     if(!dlg.open)dlg.showModal();
   }
@@ -1071,6 +1088,25 @@ const AR_MESA = (() => {
     renderMercado();
     renderLeitura();
     aplicarFx();
+    renderTutorial();
+  }
+  function renderTutorial(){
+    const el=$('#ar-tutorial'),jogo=$('#ar-jogo'),t=E.tutorial,g=G();
+    if(!el)return;
+    for(const x of document.querySelectorAll('.ar-tut-foco'))x.classList.remove('ar-tut-foco');
+    const ativo=!!t&&!!g&&!E.replay;
+    el.hidden=!ativo;jogo.classList.toggle('ar-guiado',ativo);
+    if(!ativo)return;
+    const r=AR_TUTORIAL.atualizar(t,eu(),g),m=r.atual, terminou=g.vencedor!==null;
+    el.style.setProperty('--tut-cor',AR_MAPA.PAISES[t.id].cor);
+    el.classList.toggle('compacto',t.minimizado);
+    const titulo=r.completo?'Treino concluído!':terminou?'Treino encerrado':m.titulo;
+    let dica=r.completo?'Você dominou os objetivos básicos. Continue o duelo livremente ou volte ao mapa.':terminou?'Você pode repetir esta lição para concluir os objetivos restantes.':m.dica;
+    if(!r.completo&&!terminou&&g.pendente?.p===EU&&g.pendente.tipo!=='troca')dica='Resolva a escolha aberta. Depois retome o objetivo: '+m.dica;
+    else if(!r.completo&&!terminou&&(g.vez!==EU||E.leituras.length)&&!g.pendente)dica='Aguarde o rival ou leia a jogada. Em seguida: '+m.dica;
+    const html=`<div class="ar-tut-ident"><small>🎓 Academia · ${esc(nomePais(t.id))}</small><strong>${esc(titulo)}</strong></div><div class="ar-tut-conteudo"><p>${esc(dica)}</p><div class="ar-tut-prog" aria-label="${r.feitas} de ${r.total} objetivos">${t.metas.map((x,i)=>`<span class="${t.feitas.has(i)?'feito':i===r.idx?'atual':''}" title="${esc(x.titulo)}">${t.feitas.has(i)?'✓':i+1}</span>`).join('')} <b>${r.feitas}/${r.total}</b></div></div><button class="btn pequeno" data-ar="tutorial-min" aria-expanded="${!t.minimizado}">${t.minimizado?'Mostrar dica':'Minimizar'}</button>`;
+    if(el._html!==html){el.innerHTML=html;el._html=html;}
+    if(!t.minimizado&&!r.completo&&!terminou&&podeAgir()&&m.foco){for(const x of document.querySelectorAll(m.foco))if(x.getClientRects().length)x.classList.add('ar-tut-foco');}
   }
   function renderMercado() {
     const g = G(), el = $('#ar-mercado');
@@ -1363,6 +1399,7 @@ const AR_MESA = (() => {
     E.fantasmas.push({ g, ms });
   }
   function ouvir(tipo, d) {
+    if(E.tutorial&&!E.replay)AR_TUTORIAL.observar(E.tutorial,tipo,d,EU);
     if(!E.replay) ambiente.observar(tipo,d||{},EU,E.assistindo,E.partida);
     if (!E.replay && !E.assistindo) AR_MEMORIA.observar(tipo,d);
     historia(tipo, d);
@@ -1621,7 +1658,7 @@ const AR_MESA = (() => {
     const espera = Math.max(cine + 300 / vel, (jog && !jog.hidden ? 1500 : g.fase === 'janela' ? 750 : E.assistindo ? 1300 : 950) / vel);
     const inicio = Date.now();
     /* Pensa enquanto as animações correm; age quando as duas coisas acabam. */
-    E.pensa = AR_IA.pensar(p, g.expedicao?.nivel || E.nivel, fazer => {
+    const agendar=fazer=>{
       E.timer = setTimeout(() => {
         if (G() !== g || (E.assistindo && E.pausa)) return;
         E.pensa = null;
@@ -1633,7 +1670,9 @@ const AR_MESA = (() => {
         render();
         proximo();
       }, Math.max(0, espera - (Date.now() - inicio)));
-    });
+    };
+    if(E.tutorial)agendar(()=>AR_TUTORIAL.treinar(E.tutorial,p,g));
+    else E.pensa = AR_IA.pensar(p, g.expedicao?.nivel || E.nivel, agendar);
   }
 
   /* ───────── telas ───────── */
@@ -1686,8 +1725,8 @@ const AR_MESA = (() => {
     el.innerHTML = AR_MAPA.svg({ arte: (id, lider) => (lider ? (temFoto(arteLider(id)) ? `arte/${arteLider(id)}.jpg` : '') : cena(id)), bandeira: id => BAND[AR_DECKS[id].nacao] });
   }
   function pintarMapa() {
-    if (E.sala) E.lado = 'eu';
-    const rival = E.sala || E.rival === 'auto' ? null : E.rival;
+    if (E.sala||E.academia) E.lado = 'eu';
+    const rival = E.academia?(E.minha==='br'?'mn':'br'):E.sala || E.rival === 'auto' ? null : E.rival;
     for (const g of document.querySelectorAll('#ar-mapa [data-mapa]')) {
       const id = g.dataset.mapa;
       g.classList.toggle('conquistado',!!campanha?.terras.includes(id));
@@ -1764,6 +1803,8 @@ const AR_MESA = (() => {
   function renderInicio() {
     $('#ar-inicio').hidden = false;
     $('#ar-jogo').hidden = true;
+    $('#ar-jogo').classList.remove('ar-guiado');
+    $('#ar-tutorial').hidden=true;
     $('#ar-vs').hidden = true;
     document.body.classList.remove('ar-em-jogo');
     montarMapa();
@@ -1773,9 +1814,14 @@ const AR_MESA = (() => {
     const op = (rot, k, val, atual, dica = '') => `<button class="ar-op ${val === atual ? 'sel' : ''}" data-ar="${k}" data-v="${val}" aria-pressed="${val === atual}" title="${dica}">${rot}</button>`;
     const lado = (k, id, rot) => `<button class="ar-lado ${k} ${E.lado === k ? 'sel' : ''}" data-ar="lado" data-v="${k}" aria-pressed="${E.lado === k}" ${id === 'auto' ? '' : `style="background-image:url('${cena(id)}')"`}>
       <span class="ar-lado-foto" ${id === 'auto' ? '' : bg(arteLider(id))}>${id === 'auto' ? '?' : ''}</span><span class="ar-lado-txt"><small>${rot}</small><strong>${id === 'auto' ? 'Secreto' : esc(nomePais(id))}</strong></span></button>`;
-    $('#ar-lados').innerHTML = lado('eu', E.minha, E.assistir ? 'CPU 1' : 'Seu deck') + '<span class="ar-lados-vs">VS</span>' + lado('rival', E.rival, E.assistir ? 'CPU 2' : 'Oponente');
-    const modo = campanha?'conquista':E.sala ? 'sala' : E.assistir ? 'cpu' : 'eu';
-    const blocoModo = (campanha?'':AR_EDITOR_UI.bloco(E.minha)) + `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🌍 Conquista Mundial','modo','conquista',modo,'Campanha solo com a nação escolhida')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
+    $('#ar-lados').innerHTML = lado('eu', E.minha, E.academia?'Aprendiz':E.assistir ? 'CPU 1' : 'Seu deck') + '<span class="ar-lados-vs">VS</span>' + lado('rival', E.academia?(E.minha==='br'?'mn':'br'):E.rival, E.academia?'Oponente de treino':E.assistir ? 'CPU 2' : 'Oponente');
+    const modo = E.academia?'academia':campanha?'conquista':E.sala ? 'sala' : E.assistir ? 'cpu' : 'eu';
+    const blocoModo = (campanha||E.academia?'':AR_EDITOR_UI.bloco(E.minha)) + `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🎓 Academia', 'modo','academia',modo,'Partida guiada com o deck original')}${op('🌍 Conquista Mundial','modo','conquista',modo,'Campanha solo com a nação escolhida')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
+    if(E.academia){
+      const n=AR_TUTORIAL.nacional[E.minha],feito=AR_TUTORIAL.concluido(E.minha),total=Object.keys(AR_DECKS).filter(AR_TUTORIAL.concluido).length;
+      $('#ar-opcoes').innerHTML=`<div class="ar-academia-intro" style="--tut-cor:${AR_MAPA.PAISES[E.minha].cor}"><div><b>🎓 Academia das Nações</b><small>${total}/${Object.keys(AR_DECKS).length} lições concluídas</small></div><strong>${esc(nomePais(E.minha))} · ${feito?'✓ Concluída':'Lição prática'}</strong><p>${esc(n.titulo)} — ${esc(n.dica)}</p><small>Deck original · rival de treino com jogadas simplificadas · sem afetar a memória da IA.</small></div>${blocoModo}`;
+      $('#ar-jogo-btn').disabled=false;$('#ar-jogo-btn').textContent=feito?'🎓 Repetir lição':'🎓 Começar lição';return;
+    }
     if(campanha){painelCampanha(blocoModo);return;}
     if (E.sala) { renderSala(blocoModo); return; }
     $('#ar-opcoes').innerHTML = `<div class="ar-bloco"><span>Oponente</span><div class="ar-ops">${['auto', ...Object.keys(AR_MAPA.PAISES)].map(id => `<button class="ar-op flag ${E.rival === id ? 'sel' : ''}" data-ar-rival="${id}" aria-pressed="${E.rival === id}" title="${id === 'auto' ? 'Batalha aleatória: oponente secreto' : esc(nomePais(id) + ' · ' + AR_DECKS[id].nome)}">${id === 'auto' ? '<span>🎲 <em>Aleatório</em></span>' : bandeira(AR_DECKS[id].nacao)}</button>`).join('')}</div></div>
@@ -1790,7 +1836,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 12;
+  const VERSAO = 14;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;
@@ -2002,10 +2048,16 @@ const AR_MESA = (() => {
     const ids = Object.keys(AR_DECKS).filter(id => id !== E.minha && id !== ultimoSorteio);
     return (ultimoSorteio = ids[Math.floor(Math.random() * ids.length)]);
   }
-  function abrir(nacao) { if(nacao)modoCampanha(false); Som.trilha.tema(null); limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
+  function abrir(nacao) { if(nacao)modoCampanha(false); Som.trilha.tema(null); limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; E.tutorial=null; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
   function comecar() {
     if(campanha && (campanha.escolherPremio||!campanha.alvos().includes(E.rival)))return;
     parar(); AR.encerrar();
+    if(E.academia){
+      EU=0;AR.rede=null;E.assistindo=false;E.pausa=false;
+      $('#ar-fim').hidden=true;
+      const rival=E.minha==='br'?'mn':'br';
+      abrirVs(E.minha,rival,'Aprendiz','Oponente de treino',false,()=>iniciarPartida([E.minha,rival],{nomes:['Você','CPU'],ia:[false,true],tutorial:true}));return;
+    }
     if (E.sala) { comecarSala(); return; }
     EU = 0; AR.rede = null;
     const secreto = E.rival === 'auto', rival = secreto ? sortear() : E.rival;
@@ -2089,6 +2141,7 @@ const AR_MESA = (() => {
     $('#ar-gaveta').hidden = true;
     document.body.classList.add('ar-em-jogo');
     window.scrollTo(0, 0);
+    E.tutorial=opcoes.tutorial?AR_TUTORIAL.iniciar(decks[EU]):null;
     AR_MEMORIA.iniciar(decks[EU],opcoes,EU);
     ambiente.iniciar();
     AR.ouvinte = ouvir;
@@ -2117,6 +2170,11 @@ const AR_MESA = (() => {
     if (!g || g.vencedor === null || E.replay) return;
     limparEfeitos();
     gravar(g);
+    if(E.tutorial){
+      const r=AR_TUTORIAL.atualizar(E.tutorial,eu(),g);
+      $('#ar-fim').innerHTML=`<div class="janela ar-fim-janela"><h2>${r.completo?'🎓 Lição concluída!':'Treino encerrado'}</h2><p class="janela-texto">${esc(nomePais(E.tutorial.id))} · ${r.feitas}/${r.total} objetivos. ${r.completo?'Progresso registrado na Academia.':'Repita a lição para praticar os objetivos que faltaram.'}</p><div class="ar-tut-lista">${E.tutorial.metas.map((m,i)=>`<p>${E.tutorial.feitas.has(i)?'✓':'◇'} ${esc(m.titulo)}</p>`).join('')}</div><div class="janela-botoes"><button class="btn" data-ar="menu-arena">Voltar ao mapa</button><button class="btn primario" data-ar="revanche">Repetir lição</button></div></div>`;
+      $('#ar-fim').hidden=false;return;
+    }
     if (g.vencedor === -1) { $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela"><h2>Duelo interrompido</h2><p class="janela-texto">${esc(g.motivo)}</p><div class="janela-botoes"><button class="btn primario" data-ar="menu-arena">Voltar ao mapa</button></div></div>`; $('#ar-fim').hidden = false; return; }
     const venci = E.assistindo || g.vencedor === EU;
     const ganhouTerra=campanha && g.expedicao && venci;
@@ -2201,7 +2259,7 @@ const AR_MESA = (() => {
       const abaA = e.target.closest('[data-aba-ajuda]');
       if (abaA) { abrirAjuda(abaA.dataset.abaAjuda); return; }
       if (e.target.closest('[data-ar="regras"], [data-ar="ajuda"]') || e.target.id === 'ar-ajuda') { const a = $('#ar-ajuda'); if (a.hidden) abrirAjuda(); else a.hidden = true; return; }
-      if (e.target.closest('[data-ir]')) { modoCampanha(false); if (ON.sala) sairSala(''); Som.trilha.tema(null); limparEfeitos(); E.partida=false; parar(); AR.encerrar(); document.body.classList.remove('ar-em-jogo'); return; }
+      if (e.target.closest('[data-ir]')) { modoCampanha(false); if (ON.sala) sairSala(''); Som.trilha.tema(null); limparEfeitos(); E.partida=false; E.tutorial=null; E.academia=false; parar(); AR.encerrar(); document.body.classList.remove('ar-em-jogo'); return; }
       if (document.body.dataset.tela !== 'arena') return;
       const fo = e.target.closest('#ar-foco');
       if (fo) {
@@ -2298,8 +2356,9 @@ const AR_MESA = (() => {
         }
         if (k === 'editor-arena') { AR_EDITOR_UI.abrir(E.minha,()=>{ultimoPainel='';renderInicio();if(ON.sala)publicarSala();}); return; }
         if (k === 'deck-original') { AR_EDITOR_UI.selecionar(E.minha,'');ultimoPainel='';renderInicio();if(ON.sala)publicarSala();return; }
-        if (k === 'modo') { if(ON.ocupado)return; modoCampanha(b.dataset.v==='conquista'); E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
-        if (k === 'lado') { E.lado = b.dataset.v; renderInicio(); return; }
+        if (k === 'modo') { if(ON.ocupado)return; modoCampanha(b.dataset.v==='conquista'); E.academia=b.dataset.v==='academia'; if(E.academia)E.lado='eu'; E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
+        if (k === 'lado') { if(E.academia)return; E.lado = b.dataset.v; renderInicio(); return; }
+        if(k==='tutorial-min'&&E.tutorial){E.tutorial.minimizado=!E.tutorial.minimizado;renderTutorial();return;}
         if (k === 'nivel') { E.nivel = b.dataset.v; lembrar(); renderInicio(); return; }
         if (k === 'pular-cine') {
           clearTimeout(E.timerCine); E.cineAte=0; E.cines=[];

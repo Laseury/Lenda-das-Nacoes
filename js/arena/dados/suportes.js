@@ -28,7 +28,9 @@
     bs:'Vigia do Mastro|Mergulhadora de Pérolas|Marujo da Enseada|Navegadora das Estrelas|Corsário do Recife|Mestre dos Canhões|Capitã das Ilhas|Guardião do Galeão|Rota do Contrabando|Leilão de Nassau|Partilha do Saque|Tiro de Proa|Manobra da Vela|Remendo no Casco|Armadilha no Convés|Banco de Areia|Estaleiro dos Piratas|Cofre de Ouro|Benjamin Hornigold|Tesouro da República',
     in:'Acólito da Aurora|Tecelã da Seda|Guardião dos Mantras|Dançarina das Flores|Peregrina das Águas|Domador de Elefantes|Escudeiro de Jade|Protetor do Lótus|Óleo das Lamparinas|Rota dos Peregrinos|Ritual das Flores|Chama Purificadora|Cântico da Harmonia|Escudo Solar|Incenso Velado|Juramento da Lua|Jardim de Lótus|Templo dos Votos|Maharani da Aurora|Mandala da Harmonia',
     ca:'Batedora Boreal|Caiaque do Lago|Lince da Geada|Guarda Florestal|Herbalista do Pinhal|Caribu das Estepes|Alpinista das Neves|Gigante da Geleira|Novo Acampamento|Mapa das Trilhas|Provisões do Norte|Rajada do Gelo|Força do Pinhal|Manto Invernal|Sinal na Neve|Refúgio entre Pinheiros|Posto da Fronteira|Observatório da Aurora|Capitã do Ártico|Horizonte Boreal',
-    vn:'Vigia do Arrozal|Arqueira de Bambu|Lanceiro do Planalto|Remador da Névoa|Batedor dos Juncos|Guardião de Jade|Capitã das Lanternas|Tigre do Delta|Bandeira da Aldeia|Rota do Rio|Chamado da Colina|Flecha de Jade|Avanço dos Lanceiros|Escudo de Bambu|Espreita da Selva|Ponte dos Juncos|Torre do Dragão|Pavilhão das Bandeiras|Rainha do Delta|Juramento do Dragão'
+    ng:'Batedor do Bosque|Joalheira de Bronze|Guerreiro das Máscaras|Lanceiro da Guarda|Escudeira Real|Tamborileiro de Vigília|Emissária Ancestral|Guardião do Reino|Luz do Sol|Amuleto de Bronze|Fonte dos Espíritos|Dardo Reluzente|Máscara da Aurora|Círculo Protetor|Ira dos Ancestrais|Emboscada do Bosque|Santuário de Bronze|Altar Celestial|General Amara|Leopardo Ancestral',
+  id:'Batedor da Costa|Pescadora do Porto|Guerreiro do Bambu|Acólita do Templo|Defensor da Fortaleza|Navegador das Monções|Espírito do Coral|Capitã das Ilhas|Rajada dos Ventos|Mercadoria Dourada|Águas Curativas|Projétil Vulcânico|Talismã de Pedra|Barreira do Recife|Tempestade Tropical|Emboscada da Selva|Farol do Porto|Santuário Insular|Almirante Ratna|Serpente dos Mares',
+  vn:'Vigia do Arrozal|Arqueira de Bambu|Lanceiro do Planalto|Remador da Névoa|Batedor dos Juncos|Guardião de Jade|Capitã das Lanternas|Tigre do Delta|Bandeira da Aldeia|Rota do Rio|Chamado da Colina|Flecha de Jade|Avanço dos Lanceiros|Escudo de Bambu|Espreita da Selva|Ponte dos Juncos|Torre do Dragão|Pavilhão das Bandeiras|Rainha do Delta|Juramento do Dragão'
   };
   const forte=p=>maisForte(AR.aliados(p)), rival=p=>maisForte(AR.inimigos(p).filter(u=>!u.d.peste)), dono=u=>AR.dono(u);
   const amigos=p=>AR.aliados(p), ferir=(p,n)=>{const a=rival(p);if(a)AR.dano(a,n);}, fortalecer=(p,a,v)=>{const u=forte(p);if(u)AR.buff(u,a,v,false);};
@@ -59,7 +61,9 @@
     bs:['Receba uma Moeda de Ouro.',p=>Piratas.ouro(p),'saquear'],
     in:['Cure 2 da Capital.',p=>cura(p,2),'vigia'],
     ca:['Adiante uma viagem em uma rodada.',p=>NovasRotas.adiantar(p),'vigia'],
-    vn:['Dê +1/+0 aos aliados nesta rodada.',p=>amigos(p).forEach(u=>AR.buff(u,1,0)),'vigia']
+    vn:['Dê +1/+0 aos aliados nesta rodada.',p=>amigos(p).forEach(u=>AR.buff(u,1,0)),'vigia'],
+    ng:['Dê +1/+1 ao portador de máscara selecionado ou outro portador.',Dominios.fortalecer,'vigia'],
+    id:['Dê +1/+1 ao ocupante da ilha selecionada ou de outra ilha.',Dominios.fortalecer,'vigia']
   };
   for(const [id,lista] of Object.entries(nomes)){
     const D=AR_DECKS[id], base=lista.split('|'),[txt,especial,kw]=efeito[id], nacao=D.nacao;
@@ -94,7 +98,7 @@
       if(id==='dr'&&j%2===0)extra.kw=[...new Set([...kws,'servo'].filter(x=>x!=='vampiro'))];
       if(id==='jp'&&j===1)Object.assign(extra,{evolui:['a_jp_sup_1'],custoDireto:4});
       if(id==='jp'&&j===2)Object.assign(extra,{evolui:['a_jp_sup_2'],custoDireto:5});
-      arUnidade({...d,atk:atk+(id==='bs'?2:0),vida:vida+(id==='bs'?1:0),kw:kws,texto,...(efeitoU?{grito:u=>efeitoU(dono(u))}:{}),...extra});
+      arUnidade({...d,atk:atk+(id==='bs'?2:id==='ng'&&j<8?1:0),vida:vida+(id==='bs'?1:id==='id'&&j>=3&&j<8?-1:0),kw:kws,texto,...(efeitoU?{grito:u=>efeitoU(dono(u))}:{}),...extra});
     }
     const t=(i,c,vel,r,txt,fn,alvo,extra={})=>arTatica({...registro(i,c,r),velocidade:vel,texto:txt,efeito:(u,a)=>fn(dono(u),a,u),alvo,...extra});
     t(8,2,'lenta','comum',txt,especial);

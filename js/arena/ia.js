@@ -37,7 +37,9 @@ const AR_IA = (() => {
     kr:estilo('Compor sequências',0,.1,0,1,0,.55,15),
     nl:estilo('Preparar a cheia',.12,.18,0,1,0,.6,13),
     mx:estilo('Arriscar com oferendas',.25,0,2,-2,2,.5,8),
-    bs:estilo('Saquear e financiar a tripulação',.28,.16,3,-1,1,.65,18)
+    bs:estilo('Saquear e financiar a tripulação',.28,.16,3,-1,1,.65,18),
+    ng:estilo('Preservar os portadores',.15,.2,1,1,0,.65),
+    id:estilo('Dominar e proteger as ilhas',.08,.32,-1,2,-1,.8)
   };
   const perfis=new WeakMap();
   const perfil=p=>{
@@ -224,6 +226,9 @@ const AR_IA = (() => {
       case 'a_eg_7': return r.campo.length >= 2;
       case 'a_in_11': case 'a_ca_11': return p.capital<=17||p.campo.some(u=>u.dano>=2);
       case 'a_in_12': return p.mao.length<=6&&p.deck.length>3;
+      case 'a_ng_11': return AR.quantidadeReviver(p,c)>0;
+      case 'a_ng_14': return Dominios.total(p)>=2;
+      case 'a_id_8': return p.capital<AR_AJUSTES.capital||Dominios.total(p)>0;
       case 'a_ca_10': return NovasRotas.podeAdiantar(p)||p.campo.length>0;
       case 'a_ca_15': return NovasRotas.podeAdiantar(p)||p.mao.length<=5;
       case 'a_vn_15': return r.campo.length>=2;
@@ -255,6 +260,14 @@ const AR_IA = (() => {
   }
   function escolhaNacional(p){
     const g=AR.estado(),r=AR.oponente(p);
+    if(p.deckId==='au'){
+      if(AR.podeReanimarOpala(p,'galeria'))return {k:'opala-galeria'};
+      if(AR.podeReanimarOpala(p,'leito'))return {k:'opala-leito'};
+    }
+    if(['ng','id'].includes(p.deckId)&&p.vinculoRodada!==g.rodada&&p.campo.length&&p.capital>3&&(p.deckId!=='id'||p.inf>=1)){
+      const ch=p.deckId==='ng'?(AR.ataqueNormal(p)?['solar','mensageira','guardia']:['guardia','mensageira','solar']):['comercio','fortaleza','sagrada'];
+      for(const k of ch){if(Dominios.ocupante(p,k))continue;const u=p.campo.filter(x=>Dominios.podeDireta(p,x,k)).sort((a,b)=>vida(b)+atk(b)*.5+(b.d.aoVincular?1:0)-vida(a)-atk(a)*.5-(a.d.aoVincular?1:0))[0];if(u)return {k:'dominio',slot:k,a:u.uid,poder:p.lider.nivel>=2&&p.inf>=1&&AR.usosPoder(p)<AR.limitePoder(p)};}
+    }
     if(p.deckId==='ca'&&p.campo.length>=2&&(!AR.ataqueNormal(p)||p.campo.length>=4)&&p.capital>5){
       const u=p.campo.filter(x=>NovasRotas.podeExpedicao(p,x)).sort((a,b)=>Number(!!b.d.aoRetornar)-Number(!!a.d.aoRetornar)||atk(a)-atk(b))[0];
       if(u){const visit=p.rotasVisitadas||new Set(), rota=!visit.has('montanha')&&p.campo.length>=3?'montanha':!visit.has('tundra')||u.dano>=2||p.mao.length<=2?'tundra':'floresta';return {k:'expedicao',rota,a:u.uid};}
@@ -483,7 +496,8 @@ const AR_IA = (() => {
         s=({br:ataco&&p.campo.length>=2?4:0,jp:p.mao.some(x=>x!==c&&x.d.evolui&&AR.basesEvolucao(p,x).length&&AR.custo(p,x)===p.inf+1)?6:0,es:ataco?3:0,gr:ataco?3:0,no:p.mao.length>=5?3:0,pt:p.capital<=10?5:0,pg:p.capital<=10?5:0,ie:4,cn:semJogada?5:2,ru:p.mao.length>=3?4:0,oe:ataco?3:0,pe:p.sol<=5?5:2,th:4,dr:AR.noite()?3:p.capital<=10?3:0,rm:ataco?3:0,au:semJogada?5:2,ma:4,mn:ataco?3:0,eg:p.capital<=12?5:0,kr:p.tracos?.length===2?6:2,nl:0,mx:p.divida>=4?6:3,bs:p.mao.length>=4?3:0})[p.deckId]||0;
       }
       if(p.deckId==='in'&&c.d.consagracao&&(folga||p.votoPreparado===G.rodada)){if(j.efeito==='renovacao'&&!antesAtaque)s=Math.max(s,5);if(j.efeito==='nacional')s=Math.max(s,6);}
-      if(p.deckId==='ca'&&j.efeito==='nacional'&&folga&&!antesAtaque)s=Math.max(s,4);
+      if(p.deckId==='id'&&j.efeito==='nacional'&&ataco)s=Math.max(s,3);
+    if(p.deckId==='ca'&&j.efeito==='nacional'&&folga&&!antesAtaque)s=Math.max(s,4);
       if(p.deckId==='vn'&&j.efeito==='nacional'&&folga&&ataco)s=Math.max(s,4);
       if(s>nota){melhor=j;nota=s;}
     }
@@ -587,6 +601,8 @@ const AR_IA = (() => {
   // Pontos adicionais em posições simuladas. Não consultar a mão real do adversário.
   const contar = (p, pred) => p.campo.filter(pred).length;
   const planos = {
+    ng:p=>Dominios.total(p)*1.8+Math.min(6,p.efeitosDominio||0)*.7,
+    id:p=>Dominios.total(p)*2.3+Math.min(8,p.efeitosDominio||0)*.55,
     in:p=>Math.min(6,p.votos||0)*.65+p.mao.filter(c=>c.d.consagracao).length*.4+(p.votoPreparado===AR.estado().rodada?1:0),
     ca:p=>(p.expedicoes||[]).reduce((s,e)=>s+Math.max(1,(e.u.d.atk+e.u.permAtk+e.u.d.vida+e.u.permVida-e.u.dano)*.65+2-Math.max(0,e.volta-AR.estado().rodada)),0)+(p.rotasVisitadas?.size||0)*.8,
     vn:p=>new Set(p.campo.map(NovasRotas.papel).filter(Boolean)).size*.9+(NovasRotas.analise(NovasRotas.ordenar(p,p.campo)).completa?2:0),
@@ -699,7 +715,8 @@ const AR_IA = (() => {
     switch (j.k) {
       case 'pincel': return AR.acaoNacao(p,j.s)&&AR.usarPoder(p);
     case 'expedicao': return AR.acaoNacao(p,'exp-'+j.rota,achar(j.a));
-    case 'ritual': case 'quitar': case 'drenar': return AR.acaoNacao(p,j.k,achar(j.a));
+      case 'dominio': if(j.poder&&AR.acaoNacao(p,'dom-escolher-'+j.slot)&&AR.usarPoder(p,achar(j.a)))return true;return AR.acaoNacao(p,'dom-atribuir-'+j.slot,achar(j.a));
+    case 'opala-leito': case 'opala-galeria': case 'ritual': case 'quitar': case 'drenar': return AR.acaoNacao(p,j.k,achar(j.a));
       case 'jogar': {
         if (j.precisa && (!achar(j.a) || (j.b != null && !achar(j.b)))) return false;
         const c = AR.cartasDisponiveis(p).find(c => c.uid === j.c.uid);

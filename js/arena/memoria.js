@@ -11,7 +11,7 @@ globalThis.AR_MEMORIA = (() => {
       s.jogadas.every(id => typeof id==='string' && Object.hasOwn(AR_CARTAS,id))).slice(-30);
   } catch { local = false; }
   function iniciar(deck, opcoes, eu) {
-    atual = !opcoes.online && opcoes.ia?.[eu] === false && opcoes.ia[1-eu] === true
+    atual = !opcoes.online && !opcoes.tutorial && opcoes.ia?.[eu] === false && opcoes.ia[1-eu] === true
       ? {...vazio(),eu,deck,jogadas:[],rodada:1} : null;
   }
   function salvar() {

@@ -1,4 +1,4 @@
-/* node ferramentas/testar-oferenda.js — regras, 26 efeitos e lockstep. */
+/* node ferramentas/testar-oferenda.js — regras, 28 efeitos e lockstep. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),ler=f=>fs.readFileSync(path.join(root,f),'utf8');
 const files=[...ler('index.html').matchAll(/src="(js\/(?:comum\/artes|arena\/(?:dados\/[^"?]+|motor|politica|ia))\.js)(?:\?[^"\s]*)?"/g)].map(m=>m[1]);
@@ -51,6 +51,7 @@ for(const id of Object.keys(D)){
   if(id==='ie')AR.campeao(p).dano=2;
   if(id==='pe'){p.sol=10;p.deuses=false;}
   if(id==='ca'){p.expedicoes=[{u:v,rota:'montanha',volta:g.rodada+2}];p.campo.splice(p.campo.indexOf(v),1);}
+  if(id==='ng'||id==='id')p.vinculos={[id==='ng'?'solar':'comercio']:{uid:u.uid,rodada:2}};
   const o=AR.ofertas(p)[0];assert.equal(o.id,'nacional');assert.ok(o.texto,id);assert.ok(o.ok,id+' indisponível');
   const antes={capital:p.capital,ouro:p.moedas,agitado:p.agitado,sol:p.sol,atk:u.tempAtk,vida:u.tempVida,sangue:p.sangue||0,caravana:p.campo.find(x=>x.id==='a_ma_caravana')?.etapas||0,deck:p.deck.length,custo:id==='jp'?AR.custo(p,p.mao.at(-1)):0};
   assert.ok(AR.ofertar(p,c,'nacional'),id);assert.equal(g.vez,1,id);assert.ok(!p.mao.includes(c));
@@ -79,6 +80,8 @@ for(const id of Object.keys(D)){
     case 'in':assert.equal(p.votos,1);assert.ok(AR.temKw(u,'barreira'));break;
     case 'ca':assert.equal(p.expedicoes[0].volta,4);break;
     case 'vn':assert.equal(p.formacaoPreparada,3);break;
+    case 'ng':assert.equal(p.capital,antes.capital+2);assert.ok(!p.vinculos.solar);break;
+    case 'id':assert.equal(u.tempAtk,antes.atk+1);assert.equal(u.tempVida,antes.vida+1);break;
     case 'bs':assert.equal(p.moedas,antes.ouro+1);assert.equal(p.saques,0);break;
     default:assert.fail(id);
   }
@@ -94,4 +97,4 @@ for(const id of Object.keys(D)){
   assert.ok(y.ofertar(b.jog[1],b.jog[1].mao[0],'protecao',b.jog[1].campo[0]));
   assert.equal(x.resumo(),y.resumo());assert.deepEqual(a.jog.map(p=>p.oferta),[3,3]);assert.deepEqual(b.jog.map(p=>p.oferta),[3,3]);
 }
-console.log('Oferenda Tática: quatro opções, 26 efeitos nacionais, limites, alvos, cartas protegidas, sem cemitério e rede sincronizada — OK.');
+console.log('Oferenda Tática: quatro opções, 28 efeitos nacionais, limites, alvos, cartas protegidas, sem cemitério e rede sincronizada — OK.');
