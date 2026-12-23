@@ -285,7 +285,7 @@ const AR_MESA = (() => {
   }
 
   /* ───────── interação ───────── */
-  const podeAgir = () => { const g = G(); return !E.replay && !!g && g.vencedor === null && !g.pendente && !E.leituras.length && g.vez === EU && !eu().ia; };
+  const podeAgir = () => { const g = G(); return !E.tutorial?.pronto && !E.replay && !!g && g.vencedor === null && !g.pendente && !E.leituras.length && g.vez === EU && !eu().ia; };
   function limparModo() { E.modo = null; E.ataque = null; E.sacrificio = null; }
   const opSac = () => (E.sacrificio ? { sacrificio: E.sacrificio } : {});
   /* Banco cheio: primeiro escolhe quem será sacrificado; depois segue a jogada normal. */
@@ -349,6 +349,12 @@ const AR_MESA = (() => {
       const n=Number(b.dataset.gasto);if(AR.opcoesRecurso(p,d,alvo).includes(n))executar(n);
     };
     dlg.showModal();
+    const t=E.tutorial;
+    if(t&&!t.minimizado&&!t.pronto){
+      const passo=t.metas[t.idx].roteiro?.find(([k,id])=>k==='jogar'&&id===d.id||k==='poder'&&d===AR.poderAtual(p));
+      const n=passo?.[passo[0]==='jogar'?3:2]?.recurso;
+      if(n!=null)dlg.querySelector('[data-gasto="'+n+'"]')?.classList.add('ar-tut-foco');
+    }
   }
   function jogarComRecurso(p,c,a=null,b=null,op={}){
     return confirmarRecurso(c.d,a,n=>acao(()=>AR.jogar(p,c,a,b,{...op,recurso:n})));
@@ -532,6 +538,7 @@ const AR_MESA = (() => {
     const g = G(), p = eu();
     if (E.replay) return { rot: E.replay.tocando ? '⏸ Pausar' : '▶ Tocar', k: 'rp-play', cls: 'neutro' };
     if (g.vencedor !== null) return { rot: 'Fim', dis: true };
+    if(E.tutorial?.pronto)return {rot:'Etapa ✓',dis:true,cls:'neutro'};
     if (E.assistindo) return { rot: E.pausa ? '▶ Seguir' : '⏸ Pausar', k: 'pausa', cls: 'neutro' };
     if (!podeAgir()) return { rot: g.fase === 'bloqueio' ? 'Defesa…' : 'CPU…', dis: true, cls: 'espera' };
     if (E.modo) return { rot: 'Cancelar', k: 'cancelar', cls: 'neutro' };
@@ -545,6 +552,7 @@ const AR_MESA = (() => {
     const g = G(), p = eu();
     if (E.replay) return dicaReplay();
     if (g.vencedor !== null) return { txt: '' };
+    if(E.tutorial?.pronto)return {txt:'Objetivo concluído. Continue pela faixa da Academia.'};
     if (E.assistindo) {
       const q = g.jog[g.vez];
       const acaoTxt = g.fase === 'bloqueio' ? '🛡 escolhe a defesa' : g.pilha.length ? '⚡ decide se responde' : g.fase === 'janela' ? '⚔ no combate' : '🧠 pensa na jogada';
@@ -706,6 +714,7 @@ const AR_MESA = (() => {
       if(['sentido','pos','inverter','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||(b.value.startsWith('papel-')||b.value.startsWith('dom-escolher-')))abrirNacao(i);
     };
     if(!dlg.open)dlg.showModal();
+    guiarNucleo(dlg);
   }
   function atualizarNacao(){
     const dlg=$('#ar-nacao'),a=dlg?._nucleo,g=G();if(!dlg?.open||!a)return;
@@ -903,7 +912,7 @@ const AR_MESA = (() => {
       const d = it.gae ? {nome:it.P.nome,icone:'🔱',arte:'a_ie_gaebulg_asc'} : it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
       const recurso=it.P?.recurso||it.c?.d.recurso;
       return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}${recurso?' · '+(it.recurso||0)+(recurso.tipo==='ouro'?' ouro':' veio(s)'):''}</small></span></div>`;
-    }).join('')}</div>` : '';
+    }).join('')}${!E.replay&&typeof AR_VISAO!=='undefined'?AR_VISAO.botao():''}</div>` : '';
     return `${pilha}<div class="ar-luta-cols">${cols}</div>${dicaHtml}`;
   }
   /* ───────── Replay: uma foto do tabuleiro a cada jogada ───────── */
@@ -1048,6 +1057,7 @@ const AR_MESA = (() => {
     cancelarArraste();
     const g = G();
     if (!g) return;
+    if(E.tutorial&&!E.replay)AR_TUTORIAL.atualizar(E.tutorial,eu(),g);
     gravar(g);
     if (g.fase === 'bloqueio' && g.vez === EU && !E.bloqueio && !E.replay) E.bloqueio = { mapa: {}, slot: null };
     if (g.fase !== 'bloqueio') E.bloqueio = null;
@@ -1124,6 +1134,7 @@ const AR_MESA = (() => {
     renderLeitura();
     aplicarFx();
     renderTutorial();
+    if(typeof AR_VISAO!=='undefined')AR_VISAO.atualizar(EU,!E.replay);
   }
   function renderTutorial(){
     const el=$('#ar-tutorial'),jogo=$('#ar-jogo'),t=E.tutorial,g=G();
@@ -1135,13 +1146,45 @@ const AR_MESA = (() => {
     const r=AR_TUTORIAL.atualizar(t,eu(),g),m=r.atual, terminou=g.vencedor!==null;
     el.style.setProperty('--tut-cor',AR_MAPA.PAISES[t.id].cor);
     el.classList.toggle('compacto',t.minimizado);
-    const titulo=r.completo?'Treino concluído!':terminou?'Treino encerrado':m.titulo;
-    let dica=r.completo?'Você dominou os objetivos básicos. Continue o duelo livremente ou volte ao mapa.':terminou?'Você pode repetir esta lição para concluir os objetivos restantes.':m.dica;
-    if(!r.completo&&!terminou&&g.pendente?.p===EU&&g.pendente.tipo!=='troca')dica='Resolva a escolha aberta. Depois retome o objetivo: '+m.dica;
-    else if(!r.completo&&!terminou&&(g.vez!==EU||E.leituras.length)&&!g.pendente)dica='Aguarde o rival ou leia a jogada. Em seguida: '+m.dica;
-    const html=`<div class="ar-tut-ident"><small>🎓 Academia · ${esc(nomePais(t.id))}</small><strong>${esc(titulo)}</strong></div><div class="ar-tut-conteudo"><p>${esc(dica)}</p><div class="ar-tut-prog" aria-label="${r.feitas} de ${r.total} objetivos">${t.metas.map((x,i)=>`<span class="${t.feitas.has(i)?'feito':i===r.idx?'atual':''}" title="${esc(x.titulo)}">${t.feitas.has(i)?'✓':i+1}</span>`).join('')} <b>${r.feitas}/${r.total}</b></div></div><button class="btn pequeno" data-ar="tutorial-min" aria-expanded="${!t.minimizado}">${t.minimizado?'Mostrar dica':'Minimizar'}</button>`;
+    const titulo=r.completo?'Lição concluída!':r.pronto?'Etapa dominada!':terminou?'Tente novamente':m.titulo;
+    let dica=r.completo?'Você praticou todas as etapas desta nação. O progresso foi registrado.':r.pronto?'Objetivo realizado! Continue para a próxima posição de estudo.':terminou?'Recomece esta etapa sem perder as anteriores.':m.dica;
+    if(!r.pronto&&!terminou&&g.pendente?.p===EU&&g.pendente.tipo!=='troca')dica='Resolva a escolha aberta. '+m.dica;
+    else if(!r.pronto&&!terminou&&(g.vez!==EU||E.leituras.length)&&!g.pendente)dica='Aguarde a resposta do rival. '+m.dica;
+    if(!r.pronto&&!terminou&&g.pilha.length&&podeAgir())dica='Antes de Resolver, confira o símbolo Visão do Futuro. '+dica;
+    el.dataset.tutPronto=String(r.pronto);
+    const html=`<div class="ar-tut-ident"><small>${bandeira(eu().nacao)} Academia · ${esc(nomePais(t.id))}</small><strong>${esc(titulo)}</strong><div class="ar-acad-barra" role="progressbar" aria-label="Progresso da lição" aria-valuemin="0" aria-valuemax="${r.total}" aria-valuenow="${r.feitas}"><i style="width:${100*r.feitas/r.total}%"></i></div></div><div class="ar-tut-conteudo"><p aria-live="polite">${esc(dica)}</p><div class="ar-tut-prog" aria-label="${r.feitas} de ${r.total} etapas"><b>Etapa ${r.idx+1}/${r.total}</b>${t.metas.map((x,i)=>`<span class="${t.feitas.has(i)?'feito':i===r.idx?'atual':''}" title="${esc(x.titulo)}">${t.feitas.has(i)?'✓':i+1}</span>`).join('')}</div></div><div class="ar-tut-acoes">${r.completo?'<button class="btn primario pequeno" data-ar="menu-arena">Voltar ao mapa</button>':r.pronto?'<button class="btn primario pequeno" data-ar="tutorial-next">Próxima etapa →</button>':'<button class="btn pequeno" data-ar="tutorial-retry" title="Reiniciar a posição de estudo">Recomeçar etapa</button>'}<button class="btn pequeno" data-ar="tutorial-list">Roteiro</button><button class="btn pequeno" data-ar="tutorial-min" aria-expanded="${!t.minimizado}">${t.minimizado?'Mostrar dica':'Minimizar'}</button></div>`;
     if(el._html!==html){el.innerHTML=html;el._html=html;}
-    if(!t.minimizado&&!r.completo&&!terminou&&podeAgir()&&m.foco){for(const x of document.querySelectorAll(m.foco))if(x.getClientRects().length)x.classList.add('ar-tut-foco');}
+    if(!t.minimizado&&!r.pronto&&!terminou){
+      const foco=g.pendente?.p===EU?'#ar-descobrir button, #ar-escolha-mao button':podeAgir()?(g.pilha.length?'#ar-ok, [data-visao="abrir"]':g.fase==='janela'?'#ar-ok':g.fase==='bloqueio'?'#ar-fila-eu, #ar-ok':m.foco):'';
+      if(foco)for(const x of document.querySelectorAll(foco))if(x.getClientRects().length)x.classList.add('ar-tut-foco');
+      const dlg=$('#ar-nacao');if(dlg?.open)guiarNucleo(dlg);
+    }
+  }
+  // Dentro do núcleo, destaque apenas opções válidas para a missão atual.
+  function guiarNucleo(dlg){
+    const t=E.tutorial,p=eu();if(!t||t.pronto||t.minimizado||!podeAgir())return;
+    const roteiro=t.metas[t.idx].roteiro||[],ev=t.eventos;
+    let sel='';
+    for(const [k,a,b] of roteiro){
+      if(k==='manual'&&!ev.has('manual:'+a)){
+        const fonte=AR.ativacoesPreparadas(p).find(c=>c.id===a);
+        if(fonte)sel='button[value^="manual-'+fonte.uid+'-"]'+(b?'[value$="-'+b+'"]':'');
+        break;
+      }
+      if(k==='nacao'&&!ev.has('acao:'+a)&&!ev.has('opala:'+a.slice(6))){sel='button[value="'+a+'"]';break;}
+      if(k==='escritura'&&p.escrituras?.length&&!ev.has('escrituraAtivada')){sel='button[value^="escritura-"]';break;}
+      if(k==='oferta'&&!ev.has('consagracao')){sel='button[value="abrir-oferenda"]';break;}
+    }
+    if(sel)for(const b of dlg.querySelectorAll(sel))if(!b.disabled)b.classList.add('ar-tut-foco');
+  }
+  function novaEtapa(recomecar=false){
+    const t=E.tutorial;if(!t)return;
+    if(!recomecar&&!AR_TUTORIAL.avancar(t))return;
+    parar();
+    for(const id of ['#ar-nacao','#ar-cemiterio']){const d=$(id);if(d?.open)d.close();}
+    $('#ar-fim').hidden=true;
+    const rival=t.id==='br'?'mn':'br';
+    iniciarPartida([t.id,rival],{nomes:['Você','CPU'],ia:[false,true],tutorial:true,licao:t,maoTreino:AR_TUTORIAL.maoInicial(t.id)});
   }
   function renderMercado() {
     const g = G(), el = $('#ar-mercado');
@@ -1684,6 +1727,7 @@ const AR_MESA = (() => {
     parar();
     const g = G();
     if (!g || g.vencedor !== null) return;
+    if (E.tutorial?.pronto) return;
     if (g.pendente) return; /* espera você escolher a Descoberta */
     if (E.leituras.length) return; /* espera você ler o que a CPU fez */
     if (E.assistindo && E.pausa) return;
@@ -1855,9 +1899,10 @@ const AR_MESA = (() => {
     const modo = E.academia?'academia':campanha?'conquista':E.sala ? 'sala' : E.assistir ? 'cpu' : 'eu';
     const blocoModo = (campanha||E.academia?'':AR_EDITOR_UI.bloco(E.minha)) + `<div class="ar-bloco"><span>Modo</span><div class="ar-ops">${op('🎮 Jogar', 'modo', 'eu', modo, 'Você contra a CPU')}${op('🎓 Academia', 'modo','academia',modo,'Partida guiada com o deck original')}${op('🌍 Conquista Mundial','modo','conquista',modo,'Campanha solo com a nação escolhida')}${op('🌐 Online', 'modo', 'sala', modo, 'Contra um amigo, numa sala')}${op('👁 Assistir', 'modo', 'cpu', modo, 'CPU x CPU: assista ao duelo')}</div></div>`;
     if(E.academia){
-      const n=AR_TUTORIAL.nacional[E.minha],feito=AR_TUTORIAL.concluido(E.minha),total=Object.keys(AR_DECKS).filter(AR_TUTORIAL.concluido).length;
-      $('#ar-opcoes').innerHTML=`<div class="ar-academia-intro" style="--tut-cor:${AR_MAPA.PAISES[E.minha].cor}"><div><b>🎓 Academia das Nações</b><small>${total}/${Object.keys(AR_DECKS).length} lições concluídas</small></div><strong>${esc(nomePais(E.minha))} · ${feito?'✓ Concluída':'Lição prática'}</strong><p>${esc(n.titulo)} — ${esc(n.dica)}</p><small>Deck original · rival de treino com jogadas simplificadas · sem afetar a memória da IA.</small></div>${blocoModo}`;
-      $('#ar-jogo-btn').disabled=false;$('#ar-jogo-btn').textContent=feito?'🎓 Repetir lição':'🎓 Começar lição';return;
+      const n=AR_TUTORIAL.nacional[E.minha],feito=AR_TUTORIAL.concluido(E.minha),etapas=AR_TUTORIAL.metas(E.minha).length,progresso=AR_TUTORIAL.progresso(E.minha),total=Object.keys(AR_DECKS).filter(AR_TUTORIAL.concluido).length;
+      const roteiro=AR_TUTORIAL.metas(E.minha);
+      $('#ar-opcoes').innerHTML=`<div class="ar-academia-intro" style="--tut-cor:${AR_MAPA.PAISES[E.minha].cor}"><div class="ar-acad-cab"><b>Academia das Nações</b><strong>${total}/28 nações</strong></div><div class="ar-acad-barra" role="progressbar" aria-label="Nações concluídas" aria-valuenow="${total}" aria-valuemin="0" aria-valuemax="28"><i style="width:${total/28*100}%"></i></div><div class="ar-acad-nacao"><span class="ar-acad-retrato" ${bg(arteLider(E.minha))}></span><div><strong>${bandeira(AR_DECKS[E.minha].nacao)} ${esc(nomePais(E.minha))}</strong><small>${feito?'✓ Lição concluída':progresso+'/'+etapas+' etapas concluídas'}</small><div class="ar-acad-barra"><i style="width:${progresso/etapas*100}%"></i></div></div></div><p><b>Mecânica da nação:</b> ${esc(n.titulo)} — ${esc(n.dica)}</p><div class="ar-acad-roteiro" aria-label="Roteiro da nação">${roteiro.map((m,i)=>`<span class="${i<progresso?'feito':i===progresso?'atual':''}"><i>${i<progresso?'✓':i+1}</i>${esc(m.titulo)}</span>`).join('')}</div><small>Posições de estudo · progresso salvo · sem alterar partidas comuns.</small></div>${blocoModo}`;
+      $('#ar-jogo-btn').disabled=false;$('#ar-jogo-btn').textContent=feito?'🎓 Repetir lição':AR_TUTORIAL.progresso(E.minha)?'🎓 Retomar lição':'🎓 Começar lição';return;
     }
     if(campanha){painelCampanha(blocoModo);return;}
     if (E.sala) { renderSala(blocoModo); return; }
@@ -2085,7 +2130,7 @@ const AR_MESA = (() => {
     const ids = Object.keys(AR_DECKS).filter(id => id !== E.minha && id !== ultimoSorteio);
     return (ultimoSorteio = ids[Math.floor(Math.random() * ids.length)]);
   }
-  function abrir(nacao) { if(nacao)modoCampanha(false); Som.trilha.tema(null); limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; E.tutorial=null; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
+  function abrir(nacao) { if(typeof AR_VISAO!=='undefined')AR_VISAO.fechar(); if(nacao)modoCampanha(false); Som.trilha.tema(null); limparEfeitos(); parar(); AR.encerrar(); EU = 0; E.partida = false; E.tutorial=null; if (AR_DECKS[nacao]) { E.minha = nacao; E.lado = 'eu'; } mostrarTela(); renderInicio(); window.scrollTo(0, 0); }
   function comecar() {
     if(campanha && (campanha.escolherPremio||!campanha.alvos().includes(E.rival)))return;
     parar(); AR.encerrar();
@@ -2178,13 +2223,18 @@ const AR_MESA = (() => {
     $('#ar-gaveta').hidden = true;
     document.body.classList.add('ar-em-jogo');
     window.scrollTo(0, 0);
-    E.tutorial=opcoes.tutorial?AR_TUTORIAL.iniciar(decks[EU]):null;
+    E.tutorial=opcoes.tutorial?(opcoes.licao||AR_TUTORIAL.iniciar(decks[EU],!AR_TUTORIAL.concluido(decks[EU]))):null;
     AR_MEMORIA.iniciar(decks[EU],opcoes,EU);
     ambiente.iniciar();
     AR.ouvinte = ouvir;
     $('#ar-jogo').classList.toggle('assistindo', E.assistindo);
     for (const id of ['#ar-palco-0', '#ar-palco-1']) $(id).dataset.k = '';
-    AR.iniciar(decks[0], decks[1], opcoes);
+    if(E.tutorial){
+      AR.ouvinte=null;
+      const g=AR.iniciar(decks[0],decks[1],opcoes);
+      AR_TUTORIAL.preparar(E.tutorial,g);
+      AR.ouvinte=ouvir;
+    }else AR.iniciar(decks[0], decks[1], opcoes);
     E.partida = true;
     for(const p of G().jog)for(const u of p.campo)if(u.d.campeao){
       const chamada=ambiente.invocacao(u,p);
@@ -2209,7 +2259,7 @@ const AR_MESA = (() => {
     gravar(g);
     if(E.tutorial){
       const r=AR_TUTORIAL.atualizar(E.tutorial,eu(),g);
-      $('#ar-fim').innerHTML=`<div class="janela ar-fim-janela"><h2>${r.completo?'🎓 Lição concluída!':'Treino encerrado'}</h2><p class="janela-texto">${esc(nomePais(E.tutorial.id))} · ${r.feitas}/${r.total} objetivos. ${r.completo?'Progresso registrado na Academia.':'Repita a lição para praticar os objetivos que faltaram.'}</p><div class="ar-tut-lista">${E.tutorial.metas.map((m,i)=>`<p>${E.tutorial.feitas.has(i)?'✓':'◇'} ${esc(m.titulo)}</p>`).join('')}</div><div class="janela-botoes"><button class="btn" data-ar="menu-arena">Voltar ao mapa</button><button class="btn primario" data-ar="revanche">Repetir lição</button></div></div>`;
+      $('#ar-fim').innerHTML=`<div class="janela ar-fim-janela"><h2>${r.completo?'Lição concluída!':r.pronto?'Etapa dominada!':'Treino encerrado'}</h2><p class="janela-texto">${esc(nomePais(E.tutorial.id))} · ${r.feitas}/${r.total} etapas. Seu progresso está salvo.</p><div class="janela-botoes"><button class="btn" data-ar="menu-arena">Voltar ao mapa</button>${r.completo?'':r.pronto?'<button class="btn primario" data-ar="tutorial-next">Próxima etapa</button>':'<button class="btn primario" data-ar="tutorial-retry">Recomeçar etapa</button>'}</div></div>`;
       $('#ar-fim').hidden=false;return;
     }
     if (g.vencedor === -1) { $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela"><h2>Duelo interrompido</h2><p class="janela-texto">${esc(g.motivo)}</p><div class="janela-botoes"><button class="btn primario" data-ar="menu-arena">Voltar ao mapa</button></div></div>`; $('#ar-fim').hidden = false; return; }
@@ -2396,6 +2446,10 @@ const AR_MESA = (() => {
         if (k === 'deck-original') { AR_EDITOR_UI.selecionar(E.minha,'');ultimoPainel='';renderInicio();if(ON.sala)publicarSala();return; }
         if (k === 'modo') { if(ON.ocupado)return; modoCampanha(b.dataset.v==='conquista'); E.academia=b.dataset.v==='academia'; if(E.academia)E.lado='eu'; E.assistir = b.dataset.v === 'cpu'; E.sala = b.dataset.v === 'sala'; if (!E.sala && ON.sala) sairSala(''); lembrar(); renderInicio(); return; }
         if (k === 'lado') { if(E.academia)return; E.lado = b.dataset.v; renderInicio(); return; }
+        if(k==='tutorial-next'&&E.tutorial){novaEtapa();return;}
+        if(k==='tutorial-retry'&&E.tutorial){novaEtapa(true);return;}
+        if(k==='tutorial-list'&&E.tutorial){const t=E.tutorial;$('#ar-fim').innerHTML=`<div class="janela ar-fim-janela"><h2>Seu roteiro de estudo</h2><div class="ar-tut-lista">${t.metas.map((m,i)=>`<article class="${t.feitas.has(i)?'feito':i===t.idx?'atual':''}"><i>${t.feitas.has(i)?'✓':i+1}</i><div><strong>${esc(m.titulo)}</strong><p>${esc(m.dica)}</p></div></article>`).join('')}</div><div class="janela-botoes"><button class="btn primario" data-ar="tutorial-close">Continuar treino</button></div></div>`;$('#ar-fim').hidden=false;return;}
+        if(k==='tutorial-close'&&E.tutorial){$('#ar-fim').hidden=true;return;}
         if(k==='tutorial-min'&&E.tutorial){E.tutorial.minimizado=!E.tutorial.minimizado;renderTutorial();return;}
         if (k === 'nivel') { E.nivel = b.dataset.v; lembrar(); renderInicio(); return; }
         if (k === 'pular-cine') {

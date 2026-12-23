@@ -291,9 +291,19 @@ Alteração visual e de acesso às ações; não modifica cartas, custos, equil�
 
 ## Academia das Nações — partida guiada
 
-- No menu principal, entre na **Academia das Nações**, ou escolha **Academia** entre os modos da Arena. Selecione uma das 28 nações e comece a lição com o deck original. Quatro cartas de estudo dessa lista são preparadas no topo do deck para a mão inicial, mas ainda é possível trocá-las. A abertura guiada não existe nas partidas comuns ou online.
-- Cada lição acompanha a escolha da mão, primeira carta, mecânica nacional, combate e Saga (a Austrália inclui uma meta adicional de ativação manual). A faixa de instruções destaca onde interagir; as metas avançam conforme as ações reais, inclusive fora de ordem. É possível minimizar as dicas e continuar jogando.
-- O rival de treino segue as regras normais, mas usa jogadas previsíveis: no máximo uma invocação planejada por rodada, ataques pequenos, bloqueios simples e sem usar a mão oculta do aprendiz. As lições não dependem de vitória e não alimentam a memória da IA nem a Conquista Mundial. O navegador registra a conclusão por nação em `arena.academia.v1`.
+- No menu principal, selecione **Academia das Nações** (ou modo Academia na Arena). Escolha uma das 28 nações. A mão inicial usa quatro cartas pedagógicas da lista original e pode ser trocada normalmente.
+- As 170 etapas incluem início de partida, primeira carta, ataque, bloqueio, mecânicas nacionais e as 26 fontes com poderes preparados. Há exercícios específicos de recursos opcionais (Ouro e Veios), reanimações, Escrituras, Maré, Dívida, Expedições e vínculos. Cada etapa posterior monta uma posição de estudo controlada; as jogadas são executadas pelas APIs normais do motor. A progressão depende da ação ou resultado correto, não da vitória.
+- A faixa de instruções indica a etapa, destaca controles, permite recomeçar sem perder etapas anteriores e apresenta o roteiro. Após o objetivo, a partida guiada pausa até selecionar **Próxima etapa**. O rival passa e bloqueia de forma previsível; não consulta a mão oculta do aprendiz.
+- A conclusão e o progresso parcial ficam no navegador em `arena.academia.v2`. O progresso antigo permanece no armazenamento anterior, mas não é tratado como conclusão das novas etapas. O modo não modifica listas, regras de combate, balanceamento, Conquista Mundial ou memória da IA. O preparo de cenários é exclusivo de partidas locais de Academia.
+- Teste automatizado: `node ferramentas/testar-academia.js` percorre todas as etapas com ações legais reais e verifica os 26 poderes, bloqueios, escolhas de recursos e isolamento online. A variável de ambiente `SEMENTE` permite repetir com outras sementes.
+
+### Teste no navegador e Visão do Futuro
+
+- A Academia ganhou painel de curso por nação, barra de progresso, roteiro detalhado e dicas contextuais de resolução. A visão do futuro também é indicada quando o aprendiz precisa resolver uma pilha.
+- A **Visão do Futuro** (sigilo roxo na pilha) calcula o estado previsto ao deixar todos os efeitos atualmente na pilha resolverem, na ordem real (do topo para o fundo). Passe o mouse ou foque o símbolo; clique para manter a previsão, e pressione Esc ou clique fora para fechar. No celular, toque para abrir.
+- O resultado mostra ataque/vida, entrada ou saída de personagens, mudanças de palavras-chave, Capital, recursos, Saga e outras alterações visíveis, além da sequência efeito por efeito. Nenhuma decisão ou gasto real é efetuado.
+- A simulação usa uma cópia isolada, sem avançar a semente real nem enviar mensagens online. Não mostra identidades de cartas ocultas. Segredos desconhecidos, efeitos aleatórios e escolhas futuras são indicados como condicionais; algumas previsões não podem ser determinadas. A visão não antecipa respostas que ainda não foram jogadas.
+- Regressões: `node ferramentas/testar-navegador.js` abre o jogo em uma instância privada e isolada do Microsoft Edge e atravessa as 170 etapas com cliques nos controles reais, além do teste de hover do oráculo. Pode testar uma lista de países (por exemplo, `br,kr`) ou somente o oráculo (`--visao`). `node ferramentas/testar-visao.js` verifica ordem, anulação, Barreira, alvos removidos, privacidade e preservação do estado.
 
 ### Austrália — escolha sua reanimação
 

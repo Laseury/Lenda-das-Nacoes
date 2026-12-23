@@ -1175,18 +1175,20 @@ const AR = (() => {
     G.passes = 0;
     G.vez = 1 - p.i;
   }
-  function resolverPilha() {
+  function resolverPilha(observar=null) {
     while (G.pilha.length && G.vencedor === null) {
       const it = G.pilha.pop();
       const p = G.jog[it.p];
+      let estado='resolvido';
+      try {
       if (it.anulado) {
         log(G.jog[it.anulador].nome+' anulou '+nomeItem(it)+'.','tatica');
-        fx('resolve',{item:it,falhou:true,anulado:true});
+        estado='anulado';fx('resolve',{item:it,falhou:true,anulado:true});
         continue;
       }
       if (it.alvo && !api.noCampo(it.alvo)) {
         if(it.tipo==='poder'&&it.P.alvo?.opcional){log(`${it.P.nome}: o aliado saiu do campo; resolve apenas o efeito sem alvo.`);it.alvo=null;}
-        else {log(`${it.tipo === 'poder' ? it.P.nome : it.c.d.nome} perde o alvo e se desfaz.`); fx('resolve', { item: it, falhou: true }); continue;}
+        else {log(`${it.tipo === 'poder' ? it.P.nome : it.c.d.nome} perde o alvo e se desfaz.`); estado='sem alvo';fx('resolve', { item: it, falhou: true }); continue;}
       }
       fx('resolve', { item: it });
       if (it.contra) {
@@ -1201,6 +1203,7 @@ const AR = (() => {
       if (it.tipo === 'poder') { log(`Resolve: ${it.P.nome}.`, 'lider'); comOrigem(it.P.nome, () => { it.P.efeito(p, it.alvo,it.recurso||0); limpar(); }); if (G.vencedor === null && (api.mundo() === 'festival' || api.bencao(p, 'festival'))) festivalPoder(p); continue; }
       log(`Resolve: ${it.c.d.nome}.`, 'tatica');
       resolverTatica(p,it);
+      } finally { if(observar)observar(it,estado); }
     }
     if (G.vencedor !== null) return;
     G.passes = 0;
@@ -2055,6 +2058,7 @@ const AR = (() => {
     const nomes = opcoes.nomes || ['Você', 'CPU'];
     const ia = opcoes.ia || [false, true];
     G = { online: opcoes.online || null, roda: [deckA, deckB].some(id => AR_DECKS[id].roda), ano: null, anoN: 0, mercado: [], mundo: null, mundoFila: null, mundoAte: 0, pendente: null, pendFila: [], mundoFixo: false, pilha: [], pilhaDono: null, rodada: 0, estandarte: api.rand() < 0.5 ? 0 : 1, vez: 0, fase: 'acao', passes: 0, atacou: false, combate: null, vencedor: null, motivo: '', log: [], decks: [deckA, deckB] };
+    G.academia=!!opcoes.tutorial&&!G.online&&!ia[0]&&ia[1]&&!opcoes.listas?.[0];
     G.jog = [deckA, deckB].map((id, i) => {
       const D = AR_DECKS[id], lista=opcoes.listas?.[i]||D.cartas;
       const p = { moedas:0,saques:0, i, nome: nomes[i], ia: ia[i], deckId: id, nacao: D.nacao, capital: CAPITAL, maxInf: 0, inf: 0, reserva: 0, mao: [], escrituras: [], deck: [], mortos: [], campo: [], segredos: [], continuas: [], peste: null, infTeto: 0,
@@ -2118,7 +2122,7 @@ const AR = (() => {
       const a=api.ativacoes(p).find(x=>x.k===k&&x.alvo===(u||null));if(!a)return false;
       a.fonte.manualRodada=0;G.passes=0;
       log(p.nome+' ativa '+a.nome+(u?' em '+u.d.nome:'')+'.','saga');
-      comOrigem(a.fonte.d.nome,()=>a.efeito(p,u,a.fonte));limpar();return true;
+      comOrigem(a.fonte.d.nome,()=>a.efeito(p,u,a.fonte));limpar();fx('manual',{p,fonte:a.fonte,alvo:u,acao:k,nome:a.nome});return true;
     }
     if(p.deckId==='kr'){
       if(Object.hasOwn(Horizontes.elementos,k)) {p.tinta=k;return true;}
@@ -2143,6 +2147,7 @@ const AR = (() => {
       p.ritual=G.rodada;Horizontes.sacrificar(p,u);
     }else return false;
     limpar();
+    fx('acaoNacao',{p,acao:k,alvo:u});
     if(G.vencedor===null)passarVez();
     return true;
   };
@@ -2250,6 +2255,61 @@ const AR = (() => {
     const G0 = G, uid0 = uid, ouv = api.ouvinte, esc = api.escolhaGrito;
     api.ouvinte = null; api.escolhaGrito = null; simulando = true;
     try { G = clonar(i); return fn(G); } finally { api.rand = rand; G = G0; uid = uid0; api.ouvinte = ouv; api.escolhaGrito = esc; simulando = anterior; }
+  };
+  /* Oráculo: resolve uma cópia isolada da pilha atual. Não consulta cartas
+   * ocultas, não usa o RNG da partida e não envia ações pela rede.
+   * Cartas desconhecidas mantêm apenas a quantidade; se algum efeito exigir
+   * sua identidade ou uma escolha, o resultado é explicitamente condicional. */
+  api.preverPilha = (i=0) => {
+    if(!G||!G.pilha.length||G.pendente||![0,1].includes(i))return null;
+    const partida=G,uid0=uid,rand=api.rand,ouv=api.ouvinte,grito=api.escolhaGrito,sim=simulando,orig=origem,mordidas0=mordidas.slice();
+    const avisos=new Set(),passos=[];
+    const aleatorio=sorteio(0xA12F3821);
+    const ocultoD=new Proxy({id:'__visao_oculta',nome:'Carta desconhecida',tipo:'oculta',custo:0,kw:[],nacao:'',texto:''},{
+      get(o,k){if(k!=='nome')avisos.add('identidade de cartas ocultas');return o[k];}
+    });
+    const ocultar=c=>({uid:c.uid,get id(){avisos.add('identidade de cartas ocultas');return '__visao_oculta';},d:ocultoD,dono:c.dono});
+    const foto=()=>{
+      const unidades=[...api.todas(),...G.jog.map(p=>p.peste).filter(Boolean)].map(u=>({
+        uid:u.uid,id:u.id,nome:u.d.nome,dono:u.dono,ataque:api.atk(u),vida:Math.max(0,api.vida(u)),max:api.vidaMax(u),
+        barreira:api.temKw(u,'barreira'),gelo:u.gelo||0,atordoado:!!u.atordoado,
+        efeitos:Object.keys(AR_KW).filter(k=>api.temKw(u,k))
+      }));
+      const lados=G.jog.map(p=>({i:p.i,capital:p.capital,inf:p.inf,reserva:p.reserva,mao:p.mao.length,deck:p.deck.length,
+        ouro:p.moedas||0,veios:p.auVeios?.length||0,sangue:p.sangue||0,divida:p.divida||0,saga:p.saga?.feitos?.size||0}));
+      return {unidades,lados,mare:G.mare||0,ano:G.ano||null,noite:G.noite??null,vencedor:G.vencedor};
+    };
+    try{
+      G=api.foto();simulando=true;api.ouvinte=null;api.escolhaGrito=null;
+      api.rand=()=>{avisos.add('sorteios');return aleatorio();};
+      for(const p of G.jog){
+        p.ia=false;p.sorteTroca=null;p.deck=p.deck.map(ocultar);
+        if(p.i!==i){
+          p.mao=p.mao.map(c=>c.publica?c:ocultar(c));
+          if(p.segredos.length)avisos.add('Segredos não revelados do rival');
+          p.segredos=[];
+        }
+      }
+      // Eventos futuros não revelados não fazem parte da previsão.
+      G.mundoFila=null;G.pendente=null;G.pendFila=[];
+      const antes=foto();
+      let anterior=antes;
+      resolverPilha((it,estado)=>{
+        const depois=foto();
+        passos.push({nome:it.P?.nome||it.c?.d?.nome||'Efeito',dono:it.p,estado,antes:anterior,depois});
+        anterior=depois;
+      });
+      if(G.pendente||G.pendFila.length)avisos.add('escolhas pendentes');
+      if(G.pilha.length)avisos.add('efeitos restantes após o fim da partida');
+      return {antes,depois:foto(),passos,avisos:[...avisos],parcial:false};
+    }catch(e){
+      // Efeitos dependentes de informação desconhecida podem não formar uma
+      // posição válida. Nunca mostre um resultado fictício como certeza.
+      return {antes:null,depois:null,passos:[],avisos:['efeito dependente de informação ou escolha ainda desconhecida'],parcial:true};
+    }finally{
+      G=partida;uid=uid0;api.rand=rand;api.ouvinte=ouv;api.escolhaGrito=grito;simulando=sim;origem=orig;
+      mordidas.splice(0,mordidas.length,...mordidas0);
+    }
   };
   return api;
 })();
