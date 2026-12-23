@@ -1201,13 +1201,13 @@ const AR_MESA = (() => {
     el.classList.toggle('submundo',escuro);
     el.innerHTML=`<div class="ar-mercado-topo com-foto"><strong>${escuro?'☾ Mercado Negro':'⚖ Mercado Mundial'}</strong><button class="ar-icone-btn" data-ar="mercado" title="Fechar">✕</button></div>
     <div class="ar-lojas"><button data-loja="mundial" aria-pressed="${!escuro}">Mundial</button>
-    <button data-loja="negro" aria-pressed="${escuro}" ${g.rodada<AR.rodadaNegro?'disabled':''}>Mercado Negro ${g.rodada<AR.rodadaNegro?'· abre na 6ª rodada':''}</button></div>
-    <p class="ar-mercado-txt">${escuro?'Pague com Vida, mantendo ao menos 1. As cartas têm custo base zero. A Feira não reduz o preço.':'Compre com Influência e jogue a carta pelo custo normal. Quanto maior a raridade, menor a chance de aparecer.'} Uma compra por rodada entre as duas lojas.</p>
-    <p class="ar-mercado-req ${p.mao.length<=limite&&!usado?'ok':'nao'}">♥ ${p.capital} · 💎 ${p.inf} · Mão ${p.mao.length}/${limite} para comprar ${usado?' · Compra já usada':p.mao.length>limite?' · Reduza sua mão':''}</p>
+    <button data-loja="negro" aria-pressed="${escuro}" ${g.rodada<AR.rodadaNegro?'disabled':''}>Mercado Negro ${g.rodada<AR.rodadaNegro?'· abre na '+AR.rodadaNegro+'ª rodada':''}</button></div>
+    <p class="ar-mercado-txt">${escuro?'Uma oferta por rodada. Pague Vida na compra e Influência ao jogar. Mantenha ao menos 5 de Vida e aguarde 3 rodadas entre compras no Mercado Negro. A Feira não reduz o preço.':'Compre com Influência e jogue a carta pelo custo normal. Quanto maior a raridade, menor a chance de aparecer.'} Uma compra por rodada entre as duas lojas.</p>
+    <p class="ar-mercado-req ${p.mao.length<=limite&&!usado&&(!escuro||!AR.esperaNegro(p))?'ok':'nao'}">♥ ${p.capital} · 💎 ${p.inf} · Mão ${p.mao.length}/${limite} para comprar ${usado?' · Compra já usada':p.mao.length>limite?' · Reduza sua mão':escuro&&AR.esperaNegro(p)>0?' · Reabre para você em '+AR.esperaNegro(p)+' rodada(s)':''}</p>
     <div class="ar-mercado-itens">${itens.map(({id},k)=>{
       const d=AR_CARTAS[id],preco=escuro?d.precoVida:AR.precoMercado(p,k);
       const pode=livre&&(escuro?AR.podeNegro(p,k):AR.podeMercado(p,k));
-      const motivo=AR_DECKS[p.deckId].soCampeao&&d.tipo==='unidade'?'Só Cú Chulainn luta':escuro&&p.capital<=preco?'Vida insuficiente':'Comprar · '+(escuro?'♥ ':'💎 ')+preco;
+      const motivo=AR_DECKS[p.deckId].soCampeao&&d.tipo==='unidade'?'Só Cú Chulainn luta':escuro&&AR.motivoNegro(p,d)?esc(AR.motivoNegro(p,d)):'Comprar · '+(escuro?'♥ ':'💎 ')+preco;
       return `<div class="ar-mercado-item" data-raro="${d.nivelMercado??4}">
         <strong class="ar-faixa">${escuro?'Pacto':esc(d.raridade)} · ${d.tipo==='unidade'?'Unidade':'Tática'}</strong>
         ${htmlCarta({uid:0,d,dono:E.assistindo?null:EU},{tam:'grande'})}
@@ -1918,7 +1918,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 15;
+  const VERSAO = 16;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;

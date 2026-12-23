@@ -135,7 +135,7 @@ function navegador(){
 }
 async function main(){
  const b=await abrir();await b.evalua('('+navegador.toString()+')()');
- const ids=process.argv[2]==='--visao'?[]:process.argv[2]?.split(',')||await b.evalua('Object.keys(AR_DECKS)');
+ const ids=process.argv[2]==='--visao'||process.argv[2]==='--curva'?[]:process.argv[2]?.split(',')||await b.evalua('Object.keys(AR_DECKS)');
  let total=0;
  if(process.env.CAPTURA_ACADEMIA){await b.evalua("window.__academiaE2E.click('[data-academia]');window.__academiaE2E.click('[data-mapa=kr]');true");await sleep(180);let img=await b.call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(process.env.CAPTURA_ACADEMIA,Buffer.from(img.data,'base64'));console.log('Captura Academia: '+process.env.CAPTURA_ACADEMIA);}
  for(const id of ids){const n=await b.evalua('window.__academiaE2E.run('+JSON.stringify(id)+')');total+=n;console.log('EDGE '+id+': '+n+' etapas OK');}
@@ -154,6 +154,19 @@ async function main(){
    assert.equal(await b.evalua("document.querySelector('#ar-visao-futuro').hidden"),true,'Escape fecha');
    assert.equal(await b.evalua('AR.resumo()'),p.resumo,'visão não alterou o jogo');
    console.log('EDGE: hover, marca projetada, ordem dos três efeitos, fixação por clique e Escape OK.');
+ }
+ if(process.argv.includes('--curva')){
+   await b.evalua('window.__academiaE2E.prepararVisao()');
+   const estado=await b.evalua("(()=>{const g=AR.estado(),p=g.jog[0];Object.assign(g,{rodada:8,vez:0,fase:'acao',pilha:[],pendente:null,passes:0,negro:['a_gl_contrato']});p.mao=[];p.capital=20;p.comprasRodada=0;p.ultimaCompraNegro=-99;AR_MESA.render();const t=document.querySelector('#ar-tab'),b=document.querySelector('.ar-gramado'),r=b.getBoundingClientRect();t.classList.add('ar-tremor-forte');return {top:r.top,bottom:r.bottom,anim:getComputedStyle(t).animationName};})()");
+   assert.equal(estado.anim,'none');
+   for(const vez of ['ambos','eu','cpu','eu']){
+     const pos=await b.evalua("(()=>{const t=document.querySelector('#ar-tab'),g=document.querySelector('.ar-gramado'),l=document.querySelector('.ar-turno-luz');t.dataset.vez="+JSON.stringify(vez)+";const r=g.getBoundingClientRect();return {top:r.top,bottom:r.bottom,alto:getComputedStyle(l,'::before').top,baixo:getComputedStyle(l,'::after').bottom,transform:getComputedStyle(l).transform};})()");
+     assert.equal(pos.top,estado.top);assert.equal(pos.bottom,estado.bottom);assert.equal(pos.alto,'0px');assert.equal(pos.baixo,'0px');assert.equal(pos.transform,'none');await sleep(70);
+   }
+   const antes=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('[data-ar=mercado]');e.click('[data-loja=negro]');return {texto:document.querySelector('#ar-mercado').innerText,botao:!document.querySelector('[data-negro]').disabled};})()");
+   assert.match(antes.texto,/Influência ao jogar/);assert.match(antes.texto,/Contrato Proibido/);assert.ok(antes.botao);
+   const depois=await b.evalua("(()=>{window.__academiaE2E.click('[data-negro]');const p=AR.estado().jog[0];return {vida:p.capital,custo:p.mao[0]?.d.custo,ofertas:AR.estado().negro.length};})()");
+   assert.deepEqual(depois,{vida:17,custo:3,ofertas:0});console.log('EDGE: bordas imóveis em quatro trocas de turno e compra real do Mercado Negro OK.');
  }
  assert.deepEqual(b.erros,[]);
 }

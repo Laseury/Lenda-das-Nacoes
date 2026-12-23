@@ -1361,13 +1361,20 @@ span.ar-mao-op { cursor: default; }
 @keyframes ar-quebra { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.12) rotate(8deg); opacity: 1; } 100% { transform: scale(1.5) rotate(-6deg); opacity: 0; filter: blur(2px); } }
 .ar-flutua.escudo { font-size: 20px; color: #bfe6ff; text-shadow: 0 0 8px #3aa0ff, 0 2px 4px #000; font-weight: 800; }
 .ar-flutua.escudo.grande { font-size: 26px; }
-/* Luz de turno nas bordas do tabuleiro: azul embaixo na sua vez, vermelha em cima na vez do rival */
-.ar-turno-luz { position: absolute; inset: -4px; z-index: 6; border-radius: 16px; pointer-events: none; opacity: 0; transition: opacity .45s, box-shadow .45s; }
-.ar-tab[data-vez="eu"] .ar-turno-luz { opacity: 1; box-shadow: 0 0 0 3px rgba(95, 182, 255, .9), 0 0 24px 3px rgba(95, 182, 255, .55), inset 0 -60px 50px -40px rgba(95, 182, 255, .6); animation: ar-turno-pulsa 1.8s ease-in-out infinite; }
-.ar-tab[data-vez="cpu"] .ar-turno-luz { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 96, 96, .9), 0 0 24px 3px rgba(255, 80, 80, .5), inset 0 60px 50px -40px rgba(255, 90, 90, .55); animation: ar-turno-pulsa 1.8s ease-in-out infinite; }
-.ar-tab[data-vez="ambos"] .ar-turno-luz { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 215, 107, .8), 0 0 20px 3px rgba(255, 215, 107, .4); }
-@keyframes ar-turno-pulsa { 50% { filter: brightness(1.35); } }
-@media (prefers-reduced-motion: reduce) { .ar-turno-luz { animation: none !important; } }
+/* Luzes fixas: as cores podem mudar, mas nunca atravessam o tabuleiro.
+ * Antes o box-shadow alternava entre deslocamentos verticais opostos. */
+.ar-turno-luz {position:absolute;inset:0;z-index:6;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .2s;}
+.ar-turno-luz::before,.ar-turno-luz::after {content:'';position:absolute;left:0;right:0;height:32px;pointer-events:none;opacity:0;transition:opacity .2s;}
+.ar-turno-luz::before {top:0;border-radius:inherit;background:linear-gradient(to bottom,#ff606047,transparent);}
+.ar-turno-luz::after {bottom:0;border-radius:inherit;background:linear-gradient(to top,#5fb6ff47,transparent);}
+.ar-tab[data-vez="eu"] .ar-turno-luz {box-shadow:inset 0 0 0 2px #5fb6ffc9;}
+.ar-tab[data-vez="eu"] .ar-turno-luz::after {opacity:1;}
+.ar-tab[data-vez="cpu"] .ar-turno-luz {box-shadow:inset 0 0 0 2px #ff6060c9;}
+.ar-tab[data-vez="cpu"] .ar-turno-luz::before {opacity:1;}
+.ar-tab[data-vez="ambos"] .ar-turno-luz {box-shadow:inset 0 0 0 2px #ffd76bc9;}
+/* O campo não se desloca com eventos, ascensões ou dano na Capital. */
+.ar-tab.ar-tremor,.ar-tab.ar-tremor-forte {animation:none;}
+@media (prefers-reduced-motion:reduce){.ar-turno-luz,.ar-turno-luz::before,.ar-turno-luz::after{transition:none;}}
 #ar-jogo.replay .ar-turno-luz { animation: none; }
 .ar-comecar-btn[disabled] { filter: grayscale(.8) brightness(.7); cursor: default; box-shadow: none; }
 .ar-lado[disabled] { cursor: default; }

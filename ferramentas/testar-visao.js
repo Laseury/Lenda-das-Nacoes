@@ -18,15 +18,15 @@ function tres(g){
  const g=inicio(),u=tres(g),h=AR.resumo(),foto=JSON.stringify(AR.foto(),(k,v)=>v instanceof Set?[...v]:v),rand=AR.rand;let efeitos=0;AR.ouvinte=()=>efeitos++;
  const r=AR.preverPilha(0),r2=AR.preverPilha(0);
  assert.ok(r&&!r.parcial,JSON.stringify(r));assert.deepEqual(r,r2);assert.deepEqual(r.passos.map(x=>x.nome),['Taconeo','Muralha Insular','Seguiriya']);
- assert.equal(r.antes.unidades.find(x=>x.uid===u.uid).vida,3);
- assert.equal(r.depois.unidades.find(x=>x.uid===u.uid).vida,3);assert.equal(r.depois.unidades.find(x=>x.uid===u.uid).barreira,false);
+ assert.equal(r.antes.unidades.find(x=>x.uid===u.uid).vida,C.a_id_4.vida);
+ assert.equal(r.depois.unidades.find(x=>x.uid===u.uid).vida,C.a_id_4.vida);assert.equal(r.depois.unidades.find(x=>x.uid===u.uid).barreira,false);
  assert.ok(V.mudancas(r.passos[1].antes,r.passos[1].depois).some(x=>x.txt.includes('Barreira')));
  assert.equal(AR.resumo(),h);assert.equal(AR.rand,rand);assert.equal(efeitos,0);assert.equal(JSON.stringify(AR.foto(),(k,v)=>v instanceof Set?[...v]:v),foto);
  assert.ok(AR.passar(g.jog[g.vez]));assert.equal(AR.vida(u),r.depois.unidades.find(x=>x.uid===u.uid).vida);
  assert.equal(AR.temKw(u,'barreira'),false);assert.equal(AR.preverPilha(),null);AR.ouvinte=null;
 }
 {
- const g=inicio(),[p,r]=g.jog,u=AR.invocar(p,'a_id_4');u.dano=2;
+ const g=inicio(),[p,r]=g.jog,u=AR.invocar(p,'a_id_4');u.dano=AR.vida(u)-1;
  assert.ok(AR.jogar(r,carta(r,'a_es_seguiriya'),u));assert.ok(AR.jogar(p,carta(p,'a_id_10'),u));assert.ok(AR.jogar(r,carta(r,'a_es_taconeo'),u));
  const prev=AR.preverPilha(0);assert.equal(prev.passos[1].estado,'sem alvo');assert.equal(prev.passos[2].estado,'sem alvo');assert.ok(!prev.depois.unidades.some(x=>x.uid===u.uid));
 }
@@ -41,7 +41,7 @@ function tres(g){
 {
  const g=inicio(),[p,r]=g.jog,u=AR.invocar(p,'a_id_4');p.reserva=1;
  assert.ok(AR.jogar(r,carta(r,'a_es_taconeo'),u));assert.ok(AR.anular(p));
- const h=AR.resumo(),x=AR.preverPilha(0);assert.equal(x.passos[0].nome,'Contramedida');assert.equal(x.passos[1].estado,'anulado');assert.equal(x.depois.unidades.find(z=>z.uid===u.uid).vida,3);assert.equal(AR.resumo(),h);
- assert.ok(AR.passar(g.jog[g.vez]));assert.equal(AR.vida(u),3);
+ const h=AR.resumo(),x=AR.preverPilha(0);assert.equal(x.passos[0].nome,'Contramedida');assert.equal(x.passos[1].estado,'anulado');assert.equal(x.depois.unidades.find(z=>z.uid===u.uid).vida,C.a_id_4.vida);assert.equal(AR.resumo(),h);
+ assert.ok(AR.passar(g.jog[g.vez]));assert.equal(AR.vida(u),C.a_id_4.vida);
 }
 console.log('Oráculo: 3 efeitos em ordem, Barreira, alvos ausentes, informação oculta, RNG e estado preservados.');

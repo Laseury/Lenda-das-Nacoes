@@ -1749,19 +1749,26 @@ const AR = (() => {
     let n=api.rand()*ids.reduce((s,id)=>s+AR_CARTAS[id].peso,0);
     return ids.find(id=>(n-=AR_CARTAS[id].peso)<0)||ids.at(-1);
   }
-  api.rodadaNegro=6;
-  api.limiteNegro=5;
+  api.rodadaNegro=8;
+  api.limiteNegro=2;
+  api.reservaVidaNegro=5;
+  api.intervaloNegro=3;
+  api.esperaNegro=p=>Math.max(0,(p.ultimaCompraNegro??-99)+api.intervaloNegro-G.rodada);
+  api.motivoNegro=(p,d)=>G.rodada<d.rodadaNegro?'Disponível a partir da rodada '+d.rodadaNegro:
+    p.capital-d.precoVida<api.reservaVidaNegro?'É preciso manter '+api.reservaVidaNegro+' de Vida':
+    api.esperaNegro(p)>0?'Aguarde '+api.esperaNegro(p)+' rodada(s)':
+    p.mao.length>api.limiteNegro?'Reduza sua mão para '+api.limiteNegro+' cartas ou menos':
+    (p.comprasRodada||0)>=api.comprasMercado(p)?'Compra já usada':'';
   api.podeNegro=(p,k)=>{
     const id=G.negro?.[k],d=AR_CARTAS[id];
     return Number.isInteger(k)&&!!d&&G.rodada>=api.rodadaNegro&&api.minhaVez(p)&&G.fase==='acao'&&!G.pilha.length
-      &&p.capital>d.precoVida&&p.mao.length<=api.limiteNegro&&p.mao.length<MAO_MAX
-      &&(p.comprasRodada||0)<api.comprasMercado(p)&&!(AR_DECKS[p.deckId].soCampeao&&d.tipo==='unidade');
+      &&AR_NEGRO.includes(id)&&!api.motivoNegro(p,d)&&p.mao.length<MAO_MAX&&!(AR_DECKS[p.deckId].soCampeao&&d.tipo==='unidade');
   };
   api.comprarNegro=(p,k)=>{
     if(!api.podeNegro(p,k))return false;
     const [id]=G.negro.splice(k,1),c=cartaVista(id,p.i);
     p.capital-=c.d.precoVida;
-    p.mao.push(c);p.comprasRodada++;
+    p.mao.push(c);p.comprasRodada++;p.ultimaCompraNegro=G.rodada;
     log(p.nome+' paga '+c.d.precoVida+' de Vida por '+c.d.nome+' no Mercado Negro. Capital restante: '+p.capital+'.','mercado');
     fx('capital',{p,n:-c.d.precoVida,fonte:null});
     fx('compra',{p,c});
@@ -1775,7 +1782,10 @@ const AR = (() => {
       ids.splice(ids.indexOf(id),1);
       G.mercado.push({id,preco:MERCADO_PRECO});
     }
-    G.negro=G.rodada>=api.rodadaNegro?embaralhar([...AR_NEGRO]).slice(0,2):[];
+    const elegiveis=AR_NEGRO.filter(id=>G.rodada>=AR_CARTAS[id].rodadaNegro);
+    let peso=(elegiveis.length?api.rand():0)*elegiveis.reduce((s,id)=>s+AR_CARTAS[id].pesoNegro,0);
+    const contrabando=elegiveis.find(id=>(peso-=AR_CARTAS[id].pesoNegro)<0);
+    G.negro=contrabando?[contrabando]:[];
     fx('mercado', {});
   }
   api.podeMercado = (p, k) => api.minhaVez(p) && G.fase === 'acao' && !G.pilha.length && !!G.mercado[k] && !(AR_DECKS[p.deckId].soCampeao && AR_CARTAS[G.mercado[k].id].tipo === 'unidade') && api.comprasMercado(p) > (p.comprasRodada || 0) && p.inf >= api.precoMercado(p, k) && p.mao.length <= A.mercadoMaoMax;
@@ -2062,7 +2072,7 @@ const AR = (() => {
     G.jog = [deckA, deckB].map((id, i) => {
       const D = AR_DECKS[id], lista=opcoes.listas?.[i]||D.cartas;
       const p = { moedas:0,saques:0, i, nome: nomes[i], ia: ia[i], deckId: id, nacao: D.nacao, capital: CAPITAL, maxInf: 0, inf: 0, reserva: 0, mao: [], escrituras: [], deck: [], mortos: [], campo: [], segredos: [], continuas: [], peste: null, infTeto: 0,
-        taticasRodada: 0, zodiaco: new Set(), frio: 0, nascido: 0, bencaoRodada: 0, herois: Object.fromEntries((opcoes.listas?.[i] ? [...new Set([...lista.map(x=>x[0]).filter(h=>AR_HEROIS[h]),...(D.campeao?[D.campeao].filter(h=>AR_HEROIS[h]):[])])] : (D.herois || [])).map(h => [h, { nivel: 1, prog: 0 }])), agitado: 0, saudade: 0, eras: new Set(), erasN: 0, erasClima: { guerra: 0, vida: 0, ruina: 0 }, precipitou: -1, todasEras: false, comprasRodada: 0, oferta: 0, ofertaEvolucao: 0, investidas: 0, cao: null, caoVolta: false, gaeAsc: false, lider: { d: AR_LIDERES[D.lider], nivel: 1, prog: 0, usado: -1 },
+        taticasRodada: 0, zodiaco: new Set(), frio: 0, nascido: 0, bencaoRodada: 0, herois: Object.fromEntries((opcoes.listas?.[i] ? [...new Set([...lista.map(x=>x[0]).filter(h=>AR_HEROIS[h]),...(D.campeao?[D.campeao].filter(h=>AR_HEROIS[h]):[])])] : (D.herois || [])).map(h => [h, { nivel: 1, prog: 0 }])), agitado: 0, saudade: 0, eras: new Set(), erasN: 0, erasClima: { guerra: 0, vida: 0, ruina: 0 }, precipitou: -1, todasEras: false, comprasRodada: 0, ultimaCompraNegro: -99, oferta: 0, ofertaEvolucao: 0, investidas: 0, cao: null, caoVolta: false, gaeAsc: false, lider: { d: AR_LIDERES[D.lider], nivel: 1, prog: 0, usado: -1 },
         saga: D.saga ? { d: AR_SAGAS[D.saga], feitos: new Set(), leis: new Set(), folego: null } : null };
       for (const [cid, n] of lista) for (let k = 0; k < n; k++) p.deck.push(carta(cid, i));
       if (D.sol) p.sol = A.solInicial;
@@ -2167,7 +2177,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')+':'+(x.recurso||0)).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.auLeitoPronto||0,p.auGaleriaPronta||0,[...p.campo,...p.continuas].filter(c=>c.d.manual).map(c=>c.uid+":"+ (c.manualRodada||0)).join(","),(p.auVeios||[]).join(','),(p.auEspecies||[]).join(','),p.dominioEscolhido||'',p.vinculoRodada||0,p.efeitosDominio||0,JSON.stringify(p.vinculos||{}),JSON.stringify(p.usosDominio||{}),[...(p.tiposDominio||[])].join(','),p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + (u.primeiraMascara?1:0)+(u.primeiraIlha?1:0)+(u.primeiroComercio?1:0)+':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')+':'+(x.recurso||0)).join(','), ...G.jog.map(p => [p.ultimaCompraNegro??-99,p.oferta||0,p.ofertaEvolucao||0,p.auLeitoPronto||0,p.auGaleriaPronta||0,[...p.campo,...p.continuas].filter(c=>c.d.manual).map(c=>c.uid+":"+ (c.manualRodada||0)).join(","),(p.auVeios||[]).join(','),(p.auEspecies||[]).join(','),p.dominioEscolhido||'',p.vinculoRodada||0,p.efeitosDominio||0,JSON.stringify(p.vinculos||{}),JSON.stringify(p.usosDominio||{}),[...(p.tiposDominio||[])].join(','),p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + (u.primeiraMascara?1:0)+(u.primeiraIlha?1:0)+(u.primeiroComercio?1:0)+':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;

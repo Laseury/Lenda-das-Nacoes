@@ -68,7 +68,7 @@ const AR_IA = (() => {
     return (g.rodada*37+p.i*13+p.capital*3+p.mao.length*17)%100<chance;
   };
   const fortao = p => Math.max(0, ...p.campo.map(u => AR.atk(u)));
-  const DANO = { a_bs_canhoes: p=>3+Number(p.moedas>0), a_bs_canhoneiro:3, a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
+  const DANO = { a_gl_ruina:5, a_bs_canhoes: p=>3+Number(p.moedas>0), a_bs_canhoneiro:3, a_mn_7: 3, a_eg_9: 5, a_ma_vento: 3, a_au_clarao: p => p.auVeios?.length ? 4 : 2, a_oe_saque: 2, a_cn_foguetes: 3, b_a_cn_tigre: 3, a_cn_ruyi: 3, a_jp_flecha: 4, a_jp_corte: p => fortao(p), a_es_moinhos: p => fortao(p), a_gr_leao: 4, a_ru_maca: 3, a_ru_estilhaco: 2, a_ru_strelets: 1, a_pg_elementos: () => AR.clima() === 'guerra' ? 3 : 2, a_gl_polvora: 2, a_ie_funda: 2, a_ie_duelo: p => { const c = AR.campeao(p); return c ? AR.atk(c) : 0; }, a_jp_asparco: 1, a_jp_samarco: 2, a_jp_iai: 2, a_es_seguiriya: 2, a_es_taconeo: 1, a_es_cantaor: 1, a_es_bailaora: 2, a_gr_lanca: 2, a_gr_arqueiro: 1, a_gr_zeus: 3,
     a_pt_fado: p => Math.max(1, Math.min(3, p.saudade || 0)),
     a_no_onda: p => Math.max(2, 1 + AR.crescimento(p)), a_in_9:3, a_ca_12:4, a_vn_9:3, a_vn_12:2 };
   const danoDe = (p, id) => typeof DANO[id] === 'function' ? DANO[id](p) : DANO[id] || AR_CARTAS[id]?.danoSuporte;
@@ -235,7 +235,7 @@ const AR_IA = (() => {
       case 'a_mn_8': case 'a_mn_9': return AR.ataqueNormal(p) && p.campo.length >= (c.id === 'a_mn_9' ? 2 : 1);
       case 'a_ru_lasca': return querEstilhaco(p);
       case 'a_br_feijoada': case 'a_jp_cha': case 'a_es_fiesta': case 'a_gr_oraculo': return p.mao.length <= 6;
-      case 'a_no_hidromel': case 'a_pg_ciclo': case 'a_pg_tremor': case 'a_gl_rota': case 'a_ie_fergus': return p.mao.length <= 7;
+      case 'a_gl_contrato': case 'a_no_hidromel': case 'a_pg_ciclo': case 'a_pg_tremor': case 'a_gl_rota': case 'a_ie_fergus': return p.mao.length <= 7;
       case 'a_cn_anonovo': return p.mao.length <= 8;
       case 'a_br_quilombo': return p.campo.length >= 2;
       case 'a_pg_chama': case 'a_ru_caldeirao': return r.campo.length >= 2;
@@ -559,13 +559,13 @@ const AR_IA = (() => {
     if(!g.negro?.length)return -1;
     const risco=AR.ataqueNormal(r)?r.campo.reduce((s,u)=>s+atk(u),0):0;
     const valor=id=>{
-      if(id==='a_gl_ruina')return r.campo.some(u=>atk(u)>=6||u.d.climax)?10:0;
-      if(id==='a_gl_sombrio')return p.campo.length<3?7:0;
+      if(id==='a_gl_ruina')return r.campo.some(u=>vida(u)<=5&&!temKw(u,'barreira')&&(!temKw(u,'robusto')||vida(u)<=4)&&(atk(u)>=5||u.d.climax))?8:0;
+      if(id==='a_gl_sombrio')return p.campo.length<3&&p.inf>=5?7:0;
       if(id==='a_gl_contrato')return p.mao.length<3&&p.deck.length>4?6:0;
       return p.mao.length<=2?4:0;
     };
     return g.negro.map((id,k)=>({k,id,v:valor(id)}))
-      .filter(x=>x.v&&AR.podeNegro(p,x.k)&&p.capital-AR_CARTAS[x.id].precoVida>Math.max(5,risco))
+      .filter(x=>x.v&&AR.podeNegro(p,x.k)&&p.inf+(AR_CARTAS[x.id].tipo==='tatica'?p.reserva:0)>=AR_CARTAS[x.id].custo&&p.capital-AR_CARTAS[x.id].precoVida>Math.max(5,risco+2))
       .sort((a,b)=>b.v-a.v)[0]?.k??-1;
   }
   function mercado(p) {

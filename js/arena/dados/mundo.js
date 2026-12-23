@@ -68,15 +68,14 @@ AR_RARIDADES.forEach(([nome,peso,ids],nivel)=>ids.forEach(id=>{
   Object.assign(AR_CARTAS['a_gl_'+id],{raridade:nome,peso,nivelMercado:nivel});
 }));
 
-// O preço é pago na compra. As táticas ainda entram na pilha normalmente.
+// Contrabando: uma oferta rara, custo de Vida na compra e Influência ao jogar.
 const AR_NEGRO=['a_gl_contrato','a_gl_sombrio','a_gl_conhecimento','a_gl_ruina'];
 (()=>{
-  const base=(i,nome,precoVida,icone)=>({id:AR_NEGRO[i],arte:AR_NEGRO[i],nacao:'GL',nome,icone,precoVida,custo:0});
-  arTatica({...base(0,'Contrato Proibido',3,'📜'),velocidade:'lenta',texto:'Compre 2 cartas.',efeito:AR_F.comprar(2)});
-  arUnidade({...base(1,'Mercenário Sombrio',4,'⚔️'),atk:5,vida:4,texto:'Contratado no Mercado Negro.'});
-  arTatica({...base(2,'Conhecimento Perdido',2,'📖'),velocidade:'lenta',texto:'Descubra uma tática da sua nação.',
-    efeito:u=>AR.descobrir(AR.dono(u),d=>d.tipo==='tatica','Escolha uma tática da sua nação')});
-  arTatica({...base(3,'Pacto da Ruína',6,'💀'),velocidade:'lenta',alvo:{quem:'inimigo',filtro:u=>!u.d.peste},
-    texto:'Destrua uma unidade inimiga. Ativa Último Suspiro.',
-    efeito:(u,alvo)=>{if(alvo&&AR.noCampo(alvo)&&!alvo.d.peste)AR.sacrificar(alvo);}});
+  const base=(i,nome,precoVida,custo,rodadaNegro,pesoNegro,icone)=>({id:AR_NEGRO[i],arte:AR_NEGRO[i],nacao:'GL',nome,icone,precoVida,custo,rodadaNegro,pesoNegro});
+  arTatica({...base(0,'Contrato Proibido',3,3,8,4,'📜'),velocidade:'lenta',texto:'Compre 2 cartas.',efeito:AR_F.comprar(2)});
+  arUnidade({...base(1,'Mercenário Sombrio',4,5,9,3,'⚔️'),atk:5,vida:4,texto:'Contratado no Mercado Negro.'});
+  arTatica({...base(2,'Conhecimento Perdido',3,2,8,5,'📖'),velocidade:'lenta',texto:'Descubra uma tática da sua nação de custo até 4.',
+    efeito:u=>AR.descobrir(AR.dono(u),d=>d.tipo==='tatica'&&d.custo<=4,'Escolha uma tática de custo até 4')});
+  arTatica({...base(3,'Pacto da Ruína',6,4,11,1,'💀'),velocidade:'lenta',alvo:{quem:'inimigo',filtro:u=>!u.d.peste},
+    texto:'Cause 5 de dano a uma unidade inimiga. Barreira e Robusto podem reduzir esse dano.',efeito:AR_F.danoAlvo(5)});
 })();
