@@ -56,10 +56,13 @@ function duelo(a){
   const g=duelo(AR),[p,r]=g.jog;
   r.reserva=0;
   assert.ok(!AR.anular(r));
-  r.reserva=1;
+  r.reserva=1;assert.ok(!AR.anular(r),'uma Reserva não basta');
+  r.reserva=2;r.inf=2;assert.ok(!AR.anular(r),'quatro de mana não bastam');
+  r.inf=8;
   assert.ok(AR.anular(r));
   assert.equal(r.reserva,0);
-  assert.equal(r.inf,6);
+  assert.equal(r.inf,5);
+  assert.equal(g.pilha.at(-1).P.custo,5);
   assert.ok(AR.passar(p));
   assert.equal(g.fase,'bloqueio');
   assert.equal(g.vez,1);

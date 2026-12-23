@@ -135,7 +135,7 @@ function navegador(){
 }
 async function main(){
  const b=await abrir();await b.evalua('('+navegador.toString()+')()');
- const ids=process.argv[2]==='--visao'||process.argv[2]==='--curva'?[]:process.argv[2]?.split(',')||await b.evalua('Object.keys(AR_DECKS)');
+ const ids=process.argv[2]==='--visao'||process.argv[2]==='--curva'||process.argv[2]==='--assist'||process.argv[2]==='--contra'?[]:process.argv[2]?.split(',')||await b.evalua('Object.keys(AR_DECKS)');
  let total=0;
  if(process.env.CAPTURA_ACADEMIA){await b.evalua("window.__academiaE2E.click('[data-academia]');window.__academiaE2E.click('[data-mapa=kr]');true");await sleep(180);let img=await b.call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(process.env.CAPTURA_ACADEMIA,Buffer.from(img.data,'base64'));console.log('Captura Academia: '+process.env.CAPTURA_ACADEMIA);}
  for(const id of ids){const n=await b.evalua('window.__academiaE2E.run('+JSON.stringify(id)+')');total+=n;console.log('EDGE '+id+': '+n+' etapas OK');}
@@ -160,13 +160,34 @@ async function main(){
    const estado=await b.evalua("(()=>{const g=AR.estado(),p=g.jog[0];Object.assign(g,{rodada:8,vez:0,fase:'acao',pilha:[],pendente:null,passes:0,negro:['a_gl_contrato']});p.mao=[];p.capital=20;p.comprasRodada=0;p.ultimaCompraNegro=-99;AR_MESA.render();const t=document.querySelector('#ar-tab'),b=document.querySelector('.ar-gramado'),r=b.getBoundingClientRect();t.classList.add('ar-tremor-forte');return {top:r.top,bottom:r.bottom,anim:getComputedStyle(t).animationName};})()");
    assert.equal(estado.anim,'none');
    for(const vez of ['ambos','eu','cpu','eu']){
-     const pos=await b.evalua("(()=>{const t=document.querySelector('#ar-tab'),g=document.querySelector('.ar-gramado'),l=document.querySelector('.ar-turno-luz');t.dataset.vez="+JSON.stringify(vez)+";const r=g.getBoundingClientRect();return {top:r.top,bottom:r.bottom,alto:getComputedStyle(l,'::before').top,baixo:getComputedStyle(l,'::after').bottom,transform:getComputedStyle(l).transform};})()");
+     const pos=await b.evalua("(async()=>{const t=document.querySelector('#ar-tab'),g=document.querySelector('.ar-gramado'),l=document.querySelector('.ar-turno-luz');t.dataset.vez="+JSON.stringify(vez)+";const r=g.getBoundingClientRect();return {top:r.top,bottom:r.bottom,alto:getComputedStyle(l,'::before').top,baixo:getComputedStyle(l,'::after').bottom,transform:getComputedStyle(l).transform};})()");
      assert.equal(pos.top,estado.top);assert.equal(pos.bottom,estado.bottom);assert.equal(pos.alto,'0px');assert.equal(pos.baixo,'0px');assert.equal(pos.transform,'none');await sleep(70);
    }
    const antes=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('[data-ar=mercado]');e.click('[data-loja=negro]');return {texto:document.querySelector('#ar-mercado').innerText,botao:!document.querySelector('[data-negro]').disabled};})()");
    assert.match(antes.texto,/Influência ao jogar/);assert.match(antes.texto,/Contrato Proibido/);assert.ok(antes.botao);
    const depois=await b.evalua("(()=>{window.__academiaE2E.click('[data-negro]');const p=AR.estado().jog[0];return {vida:p.capital,custo:p.mao[0]?.d.custo,ofertas:AR.estado().negro.length};})()");
    assert.deepEqual(depois,{vida:17,custo:3,ofertas:0});console.log('EDGE: bordas imóveis em quatro trocas de turno e compra real do Mercado Negro OK.');
+ }
+ if(process.argv.includes('--contra')){
+   await b.evalua('window.__academiaE2E.prepararVisao()');
+   const contra=await b.evalua("(()=>{const e=window.__academiaE2E,g=AR.estado(),p=g.jog[0];p.inf=10;p.reserva=1;AR_MESA.render();const um={botao:!!e.q('[data-ar=anular]'),texto:document.querySelector('.ar-dica-box').innerText};p.inf=2;p.reserva=2;AR_MESA.render();const quatro={botao:!!e.q('[data-ar=anular]'),texto:document.querySelector('.ar-dica-box').innerText};p.inf=3;AR_MESA.render();const label=e.q('[data-ar=anular]').innerText;e.click('[data-ar=anular]');return {um,quatro,label,inf:p.inf,reserva:p.reserva,topo:g.pilha.at(-1).P.nome,custo:g.pilha.at(-1).P.custo};})()");
+   assert.equal(contra.um.botao,false);assert.match(contra.um.texto,/2 de Reserva/);
+   assert.equal(contra.quatro.botao,false);assert.match(contra.quatro.texto,/faltam 1/);
+   assert.match(contra.label,/5/);assert.equal(contra.inf,0);assert.equal(contra.reserva,0);assert.equal(contra.topo,'Contramedida');assert.equal(contra.custo,5);
+   console.log('EDGE: Contramedida exige 5 de mana, 2 de Reserva, mostra motivos e cobra o valor correto.');
+ }
+ if(process.argv.includes('--assist')){
+   const x=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('[data-academia]');e.click('[data-mapa=pg]');e.click('[data-ar=modo][data-v=laboratorio]');e.click('#ar-jogo-btn');return {aberto:document.querySelector('#ar-assist-modal').open,texto:document.querySelector('#ar-assist-modal').innerText,nacoes:AR.estado().jog.map(p=>p.deckId),ia:AR.estado().jog.map(p=>p.ia)};})()");
+   assert.ok(x.aberto);assert.match(x.texto,/Laboratório de Combinações/);assert.equal(x.nacoes[0],'pg');assert.deepEqual(x.ia,[false,false]);
+   const lab=await b.evalua("(()=>{const e=window.__academiaE2E,d=document.querySelector('#ar-assist-modal');d.querySelector('#lab-rodada').value=4;d.querySelector('#lab-inf').value=10;e.click('[data-lab=recursos]');e.click('[data-lab=limpar-mao]');const p=AR.estado().jog[0],card=Object.values(AR_CARTAS).find(c=>c.nacao==='PG'&&c.tipo==='unidade'&&!c.ficha&&c.atk>0);e.click('[data-lab=mao][data-carta='+card.id+']');e.click('[data-lab=campo][data-carta='+card.id+']');return {rodada:AR.estado().rodada,inf:p.inf,mao:p.mao.length,campo:p.campo.length};})()");
+   assert.deepEqual(lab,{rodada:4,inf:10,mao:1,campo:1});
+   const xx=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('[data-assist-close]');e.click('[data-ar=nacao][data-nucleo=\"0\"]');return {titulo:document.querySelector('#ar-nuc-titulo').innerText,eras:document.querySelectorAll('.ar-era-sigilo').length,marcos:document.querySelectorAll('.ar-nuc-marcos article').length};})()");assert.match(xx.titulo,/Atlas das Eras/);assert.equal(xx.eras,5);assert.equal(xx.marcos,5);
+   if(process.env.CAPTURA_NUCLEO){await sleep(200);const img=await b.call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(process.env.CAPTURA_NUCLEO,Buffer.from(img.data,'base64'));}
+   const gl=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('#ar-nacao button[value=fechar]');e.click('[data-ar=glossario]');const i=document.querySelector('#ar-gloss-busca');i.value='Barreira';i.dispatchEvent(new Event('input'));return document.querySelector('#ar-gloss-lista').innerText;})()");assert.match(gl,/Barreira/);assert.match(gl,/Anula o próximo dano/);
+   const coach=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('[data-assist-close]');e.click('[data-ar=conselheiro]');const i=document.querySelector('#ar-coach-on');i.checked=false;i.dispatchEvent(new Event('change'));return {ativo:AR_ASSIST.ativo(),local:localStorage.getItem('lendas-conselheiro-v1'),txt:document.querySelector('#ar-coach-texto').innerText};})()");assert.equal(coach.ativo,false);assert.equal(coach.local,'0');assert.match(coach.txt,/desativado/);
+   const prev=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('[data-assist-close]');const g=AR.estado(),p=g.jog[0];g.vez=0;g.estandarte=0;g.atacou=false;p.inf=0;AR_MESA.render();const c=p.mao[0];const motivo=AR.motivoCarta(p,c);const m=[...document.querySelectorAll('#ar-mao-eu [data-uid]')].find(x=>+x.dataset.uid===c.uid);e.click(m);const explicacao=document.querySelector('.ar-motivo-carta')?.innerText||document.querySelector('.ar-toast')?.innerText||m.getAttribute('aria-label');e.click('[data-foco=fechar]',false);const u=p.campo[0];e.click([...document.querySelectorAll('#ar-fila-eu [data-uid]')].find(x=>+x.dataset.uid===u.uid));e.click('[data-ar=prever-combate]');return {motivo,explicacao,txt:document.querySelector('#ar-assist-modal').innerText};})()");assert.match(prev.motivo,/Influência/);assert.match(prev.explicacao,/Influência/);assert.match(prev.txt,/Previsão de Combate/);assert.match(prev.txt,/Capital rival/);
+   const pos=await b.evalua("(async()=>{const e=window.__academiaE2E;e.click('[data-assist-close]');const g=AR.estado();AR.desistir(g.jog[1]);AR_MESA.render();await e.ate(()=>!document.querySelector('#ar-fim').hidden,{andar:false,rot:'relatório'});return {fim:!document.querySelector('#ar-fim').hidden,analise:document.querySelector('.ar-analise')?.innerText};})()");assert.ok(pos.fim);assert.match(pos.analise,/Relatório tático/);const replay=await b.evalua("(()=>{const e=window.__academiaE2E;const b=document.querySelector('.ar-analise [data-ar=replay-momento]');if(!b)return false;e.click(b);return document.querySelector('#ar-jogo').classList.contains('replay');})()");assert.ok(replay);
+   console.log('EDGE: laboratório, Atlas das Eras, glossário, conselho persistente, explicação, combate e análise pós-partida OK.');
  }
  assert.deepEqual(b.erros,[]);
 }

@@ -39,7 +39,7 @@ function tres(g){
  const y=AR.preverPilha(0);assert.ok(!JSON.stringify(y).includes(oculta.nome),'não vaza nome de carta oculta');
 }
 {
- const g=inicio(),[p,r]=g.jog,u=AR.invocar(p,'a_id_4');p.reserva=1;
+ const g=inicio(),[p,r]=g.jog,u=AR.invocar(p,'a_id_4');p.reserva=2;
  assert.ok(AR.jogar(r,carta(r,'a_es_taconeo'),u));assert.ok(AR.anular(p));
  const h=AR.resumo(),x=AR.preverPilha(0);assert.equal(x.passos[0].nome,'Contramedida');assert.equal(x.passos[1].estado,'anulado');assert.equal(x.depois.unidades.find(z=>z.uid===u.uid).vida,C.a_id_4.vida);assert.equal(AR.resumo(),h);
  assert.ok(AR.passar(g.jog[g.vez]));assert.equal(AR.vida(u),C.a_id_4.vida);

@@ -33,7 +33,7 @@ function preparar(ctx,g,id){
   g.vez=1;assert.equal(AR.acaoNacao(p,op.k,u),false);vez(g,p);
   g.pilha=[{p:1}];assert.equal(AR.acaoNacao(p,op.k,u),false);g.pilha=[];
   const inf=p.inf;assert.ok(AR.acaoNacao(p,op.k,u));assert.equal(u.gelo,1);assert.equal(b.gelo||0,0);assert.equal(p.inf,inf);assert.equal(g.vez,0);assert.equal(AR.acaoNacao(p,op.k,u),false);
-  const v=fonte(x,g,'a_ru_baba2');v.manualRodada=g.rodada;u.dano=AR.vida(u)-1;
+  const v=fonte(x,g,'a_ru_baba2');v.manualRodada=g.rodada;AR.buff(b,0,2,false);u.dano=AR.vida(u)-1;
   assert.ok(IA.instinto(p));assert.equal(v.manualRodada,0,'IA usou a fonte');assert.ok(!r.campo.includes(u),'IA preferiu o abate');
 }
 {
@@ -75,7 +75,7 @@ function preparar(ctx,g,id){
   assert.equal(a.AR.resumo(),b.AR.resumo());
 }
 {
-  const g=partida(x,'bs'),[p,r]=g.jog;p.moedas=2;r.reserva=1;
+  const g=partida(x,'bs'),[p,r]=g.jog;p.moedas=2;r.reserva=2;
   const u=AR.invocar(r,'a_br_sambista'),c=carta(AR,p,'a_bs_canhoes');
   assert.ok(AR.jogar(p,c,u,null,{recurso:1}));assert.ok(AR.anular(r));resolver(AR,g);
   assert.equal(p.moedas,2,'anular impede o gasto opcional');assert.ok(r.campo.includes(u));

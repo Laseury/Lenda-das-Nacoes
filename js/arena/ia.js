@@ -600,19 +600,23 @@ const AR_IA = (() => {
     const it = G.pilha[G.pilha.length - 1];
     const rival = G.jog[it.p];
     const custo = it.P?.custo ?? it.c?.d.custo ?? 0;
-    if (AR.podeAnular(p) && (it.contra || (it.gae && p.campo.length) || custo >= 5 ||
-        (it.alvo?.dono === p.i && AR.atk(it.alvo) >= 5 && (DANO[it.c?.id] || AR_CARTAS[it.c?.id]?.danoSuporte)))) return AR.anular(p);
-    const u = it.alvo;
+    const custoContra=AR.CONTRAMEDIDA.custo, u = it.alvo;
+    let ameacaValiosa=false;
     if (it.tipo === 'tatica' && u && u.dono === p.i && (DANO[it.c.id] || AR_CARTAS[it.c.id]?.danoSuporte) && !temKw(u, 'barreira')) {
       const declarado=it.c.id==='a_bs_canhoes'?3+Number(it.recurso===1):it.c.id==='a_au_clarao'?2+2*Number(it.recurso===1):danoDe(rival,it.c.id);
       const n = declarado - (temKw(u, 'robusto') ? 1 : 0);
       if (n >= vida(u)) {
-        for (const c of p.mao.filter(c => SALVA[c.id] && AR.podeJogar(p, c) && (!c.d.alvo || AR.alvosDaCarta(p, c).includes(u)))) {
+        ameacaValiosa=AR.atk(u)>=5 || u.d.heroi || u.d.campeao;
+        const respostas=p.mao.filter(c => SALVA[c.id] && AR.podeJogar(p,c) && AR.custo(p,c)<custoContra && (!c.d.alvo || AR.alvosDaCarta(p,c).includes(u))).sort((a,b)=>AR.custo(p,a)-AR.custo(p,b));
+        for (const c of respostas) {
           const ajuda = typeof SALVA[c.id] === 'function' ? SALVA[c.id](p) : SALVA[c.id];
           if (ajuda === 'barreira' || vida(u) + ajuda > n || ajuda === 99) { if (AR.jogar(p, c, u)) return true; }
         }
       }
     }
+    const protegido=it.contra&&G.pilha.find(x=>x.id===it.contra);
+    const custoProtegido=protegido?.P?.custo??protegido?.c?.d.custo??0;
+    if(AR.podeAnular(p)&&(it.contra?(protegido?.gae||custoProtegido>=custoContra):((it.gae&&p.campo.length)||custo>=custoContra||ameacaValiosa)))return AR.anular(p);
     return AR.passar(p);
   }
   /* Clímax que vence ao atacar (El Duende): ataca com ele assim que puder. */

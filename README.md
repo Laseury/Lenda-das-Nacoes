@@ -316,3 +316,21 @@ Protocolo online da Arena: **14** (ambos os jogadores devem atualizar). Regress�
 O núcleo nacional agora exibe os poderes preparados, com escolha do momento, do alvo ou do sentido quando pertinente. São 26 fontes de ativação manual novas; as seis cartas de ouro das Bahamas e dois efeitos de lapidação da Austrália pedem escolha explícita de gasto. A IA de Instinto considera as circunstâncias, e o Mestre/Difícil pode simular as alternativas de ativação e consumo de recurso. Os demais gatilhos continuam automáticos quando são parte estrutural das regras.
 
 O relatório completo, com a auditoria das 28 nações, está em [REVISAO-ATIVACOES.md](REVISAO-ATIVACOES.md). `ferramentas/relatorio-antes-ativacoes.csv` preserva a referência e `ferramentas/relatorio-variantes.csv` apresenta os resultados finais. O protocolo online atual é **15**. Regressões: `node ferramentas/testar-ativacoes.js`, `node ferramentas/testar-nucleos.js` e `node ferramentas/testar-ia.js`.
+
+### Curva inicial e Mercado Negro
+
+As unidades de custo 0–4 têm limites de Ataque/Vida de 1/1, 1/2, 2/3, 3/4 e 4/5. O ajuste reduz os atributos base, preservando o mínimo de Vida 1 e o Ataque 0 existente; Clímax, Peste, formas despertas e custo 5+ mantêm a progressão. O Mercado Negro abre na rodada 8 com uma oferta pública por rodada, mão de até 2 cartas, mínimo de 5 de Vida restante e intervalo de 3 rodadas entre compras. A compra paga Vida e a carta continua a exigir Influência para jogar. O Mercenário só aparece a partir da 9ª rodada e o Pacto da Ruína a partir da 11ª. A Ruína causa 5 de dano (não destruição automática).
+
+Testes: `node ferramentas/testar-curva.js`, `node ferramentas/testar-curva.js --duelos` e `node ferramentas/testar-navegador.js --curva --visao`. No online, atualize os dois navegadores para a versão 18 da Arena.
+
+### Ferramentas de aprendizagem e leitura
+
+- Na Arena, abra a previsão de combate ao selecionar atacantes ou bloqueadores. Trata-se de uma estimativa dos golpes públicos, não de reações ou efeitos ocultos. A Visão do Futuro continua disponível na pilha.
+- Uma carta indisponível explica a condição impeditiva ao ser inspecionada pelo mouse, clique ou teclado. O glossário pesquisável está no menu da partida e nas palavras-chave das cartas. O Conselheiro Estratégico é opcional e sua preferência fica no navegador.
+- Selecione Laboratório de Combinações no mapa da Arena. É um duelo local controlado por você nos dois lados, com configuração de recursos, mão e unidades, sem progresso, campanha ou treino de IA.
+- O relatório tático pós-partida destaca mudanças importantes de Capital e campo registradas pelo replay. O resumo de resolução ignora compras regulares e informações redundantes; compras extras permanecem e ocorrências iguais são agrupadas com contagem.
+- Testes: node ferramentas/testar-assistencia.js, node ferramentas/testar-navegador.js --assist.
+
+### Perfis dos decks e Contramedida
+
+Consulte [ANALISE-ARQUETIPOS.md](ANALISE-ARQUETIPOS.md) para a classificação proposta dos 28 decks, janelas de força, recomendações e simulação espelhada. A Contramedida agora custa 5 de mana no total, com pelo menos 2 de Reserva; a IA e os avisos acompanham a regra. O protocolo online é **18**. Regressões: `node ferramentas/testar-conquista.js`, `node ferramentas/testar-ia.js`, `node ferramentas/testar-visao.js` e `node ferramentas/testar-navegador.js --contra`.

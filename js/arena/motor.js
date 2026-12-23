@@ -60,7 +60,7 @@ const AR = (() => {
     origem = nome;
     try { return executar(); } finally { origem = anterior; }
   }
-  const log = (txt, tipo = '') => { if (simulando) return; if (origem) txt = origem + ' · ' + txt; G.log.push({ txt, tipo, rodada: G.rodada }); fx('log', { txt, tipo, origem }); };
+  const log = (txt, tipo = '', meta = null) => { if (simulando) return; if (origem) txt = origem + ' · ' + txt; G.log.push({ txt, tipo, rodada: G.rodada, ...(meta||{}) }); fx('log', { txt, tipo, origem }); };
   api.log = log;
   const embaralhar = xs => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(api.rand() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
   const carta = (id, dono) => ({ uid: uid++, id, d: AR_CARTAS[id], dono });
@@ -665,7 +665,7 @@ const AR = (() => {
       const c = p.deck.shift();
       if (p.mao.length >= MAO_MAX) { log(`${p.nome} está com a mão cheia: ${c.d.nome} se perde.`); continue; }
       p.mao.push(c);
-      log(p.nome + ' comprou 1 carta (' + p.deck.length + ' no deck).', 'compra');
+      log(p.nome + ' comprou 1 carta (' + p.deck.length + ' no deck).', 'compra',{rotina:/^Compra da rodada /.test(motivo),motivo});
       fx('comprouDeck', { p, c, motivo });
     }
   };
@@ -1001,6 +1001,31 @@ const AR = (() => {
     if (c.d.alvo && !c.d.alvo.opcional && !api.alvos(p, c.d.alvo).length) return false;
     return true;
   };
+  // Mesmas validações do motor, em linguagem de jogador, sem experimentar a jogada.
+  api.motivoCarta=(p,c)=>{
+    if(!G||!p||!c)return 'Nenhuma partida ativa.';
+    if(api.podeJogar(p,c))return '';
+    const d=c.d,n=api.custo(p,c);
+    if(G.vencedor!==null)return 'O duelo terminou.';
+    if(G.pendente)return 'Conclua a escolha pendente primeiro.';
+    if(G.vez!==p.i)return 'Aguarde sua vez de agir.';
+    if(!p.mao.includes(c)&&!p.escrituras?.includes(c))return 'A carta não está disponível na sua mão ou nas Escrituras.';
+    if(G.fase==='bloqueio')return 'Confirme os bloqueios antes de jogar cartas.';
+    if((G.pilha.length||G.fase==='janela')&&!api.resposta(d))return 'Neste momento só Táticas Rápidas e Instantâneas podem responder.';
+    if(!G.pilha.length&&!['acao','janela'].includes(G.fase))return 'Aguarde a fase de ações.';
+    if(d.evolui){const bases=api.basesEvolucao(p,c);return (bases.length?'Evoluir custa '+n+' de Influência. ':'A forma base precisa estar em campo desde a rodada anterior. ')+'Jogar diretamente custa '+api.custoDireto(c)+'; você tem '+p.inf+'. Confira vagas no banco.';}
+    if(!api.profeciaOk(p,c))return 'Profecia: o Sol deve chegar a '+d.profecia+' ou menos.';
+    const saldo=pagavel(p,c),credito=p.deckId==='mx'?Math.min(d.credito||0,8-(p.divida||0)):0;
+    if(n>saldo+credito)return 'Faltam '+(n-saldo-credito)+' de Influência. Custo '+n+'; disponível '+saldo+(credito?' + '+credito+' de crédito':'')+'.';
+    if(d.tipo==='unidade')return AR_DECKS[p.deckId].soCampeao?'Este deck só permite seu Campeão no campo.':'Banco cheio e sem unidade elegível para sacrificar.';
+    if(d.tipo==='segredo'||d.tipo==='continua')return !api.cabeReliquia(p,c)?'A zona de Relíquias está cheia.':'Uma cópia desta carta já está preparada.';
+    if(d.tipo==='equipamento')return !api.campeao(p)?'O Campeão precisa estar em campo.':'O Campeão já tem um equipamento.';
+    if(d.umaPorRodada&&p.limitesTatica?.[c.id]===G.rodada)return 'Este efeito já foi utilizado nesta rodada.';
+    if(d.ressurreicao&&!api.quantidadeReviver(p,c))return p.campo.length>=CAMPO_MAX?'Abra uma vaga no banco para reviver.':'Não há personagem elegível no cemitério.';
+    if(d.alvo&&!d.alvo.opcional&&!api.alvos(p,d.alvo).length)return 'Não há alvo válido: '+(d.alvo.quem==='aliado'?'é necessário um aliado.':d.alvo.quem==='inimigo'?'é necessário um inimigo.':'confira as exigências do efeito.');
+    if(d.pode&&!d.pode(p))return 'A condição especial ainda não foi cumprida: '+d.texto;
+    return 'As condições da carta ainda não foram satisfeitas.';
+  };
   api.precisaAlvo = c => c.d.evolui ? { evolucao: true } : c.d.alvo || null;
   api.alvosDaCarta = (p, c) => c.d.evolui ? api.basesEvolucao(p, c) : c.d.alvo ? api.alvos(p, c.d.alvo) : [];
 
@@ -1143,16 +1168,25 @@ const AR = (() => {
 
   /* ───────── Pilha: o rival vê o efeito e pode responder ───────── */
   const nomeItem = it => it.P ? it.P.nome : it.c.d.nome;
-  api.podeAnular = p => api.minhaVez(p) && !!G.pilha.length && G.pilha.at(-1).p !== p.i &&
-    p.anulou !== G.rodada && p.reserva >= 1 && p.inf + p.reserva >= 3;
+  const CONTRAMEDIDA = Object.freeze({custo:A.contramedidaCusto??5,reserva:A.contramedidaReserva??2});
+  api.CONTRAMEDIDA = CONTRAMEDIDA;
+  api.motivoAnular = p => {
+    if(!api.minhaVez(p))return 'Aguarde sua vez de responder.';
+    if(!G.pilha.length||G.pilha.at(-1).p===p.i)return 'A Contramedida só anula um efeito rival no topo.';
+    if(p.anulou===G.rodada)return 'Contramedida já usada nesta rodada.';
+    if(p.reserva<CONTRAMEDIDA.reserva)return 'Contramedida exige '+CONTRAMEDIDA.custo+' de mana, incluindo pelo menos '+CONTRAMEDIDA.reserva+' de Reserva.';
+    if(p.inf+p.reserva<CONTRAMEDIDA.custo)return 'Contramedida: faltam '+(CONTRAMEDIDA.custo-p.inf-p.reserva)+' de mana (custo total '+CONTRAMEDIDA.custo+').';
+    return '';
+  };
+  api.podeAnular = p => !!p && !api.motivoAnular(p);
   api.anular = p => {
     if (!api.podeAnular(p)) return false;
     const alvo = G.pilha.at(-1);
-    pagar(p,3,true);
+    pagar(p,CONTRAMEDIDA.custo,true);
     p.anulou=G.rodada;
-    empilhar(p,{tipo:'poder',contra:alvo.id,P:{nome:'Contramedida',especial:'Reação · uma por rodada',custo:3,
+    empilhar(p,{tipo:'poder',contra:alvo.id,P:{nome:'Contramedida',especial:'Reação · uma por rodada',custo:CONTRAMEDIDA.custo,
       texto:'Anula '+nomeItem(alvo)+'. Os recursos gastos não voltam.'}});
-    log(p.nome+' paga 3 para tentar anular '+nomeItem(alvo)+'.','tatica');
+    log(p.nome+' paga '+CONTRAMEDIDA.custo+' para tentar anular '+nomeItem(alvo)+'.','tatica');
     return true;
   };
   function resolverTatica(p,it) {

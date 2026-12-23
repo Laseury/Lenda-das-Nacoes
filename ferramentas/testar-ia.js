@@ -21,7 +21,7 @@ const cfg = { ...AR_IA.NIVEIS.mestre, ms: Infinity, min: 3, max: 3, semente: 173
   AR.passar(r);
   assert.ok(!g.combate);
   assert.equal(pv.restante,r.capital);
-  for (const u of [a,b,livre]) assert.equal(pv.vidas.get(u.uid),AR.vida(u));
+  for (const u of [a,b,livre]) assert.equal(pv.vidas.get(u.uid),Math.max(0,AR.vida(u)),'previsão limita a Vida visual a zero');
 }
 function inicio(id, rodada = 5) {
   const g = AR.iniciar(id,'br',{nomes:['A','B'],ia:[true,true],semente:71});
@@ -90,7 +90,7 @@ for (const anular of [false,true]) {
   AR.paraMao(p,'a_eg_10');
   AR.paraMao(p,'a_eg_10');
   assert.ok(AR.jogar(p,p.mao[0]));
-  if(anular) { r.reserva=1; assert.ok(AR.anular(r)); }
+  if(anular) { r.reserva=2; assert.ok(AR.anular(r)); }
   assert.ok(AR.passar(g.jog[g.vez]));
   assert.equal(r.capital,vida-(anular?0:7));
   assert.ok(AR.passar(r));
@@ -106,11 +106,11 @@ for (const anular of [false,true]) {
   const g=inicio('ma'), p=g.jog[0];
   AR.invocar(p,'a_ma_caravana');
   const u=p.campo[0];
-  assert.equal(AR.vida(u),4);
-  assert.equal(AR.atk(u),3);
+  assert.equal(AR.vida(u),u.d.vida);
+  assert.equal(AR.atk(u),u.d.atk);
   AR.paraMao(p,'a_ma_sal');
   assert.ok(AR.jogar(p,p.mao[0]));
-  assert.equal(AR.vida(u),5);
+  assert.equal(AR.vida(u),u.d.vida+1);
 }
 {
   const g = inicio('mn'), [p,r] = g.jog;
@@ -124,6 +124,7 @@ for (const anular of [false,true]) {
   r.capital = 2;
   AR.invocar(p,'a_mn_2');
   AR.invocar(p,'a_mn_2');
+  r.capital=AR.atk(p.campo[0]);
   AR.invocar(r,'a_eg_0');
   AR.invocar(r,'a_mn_4');
   const j = decidir(p);
@@ -135,6 +136,7 @@ for (const anular of [false,true]) {
   p.capital = 2;
   AR.invocar(p,'a_eg_0');
   AR.invocar(r,'a_mn_0');
+  p.capital=AR.atk(r.campo[0]);
   g.estandarte = g.vez = 1;
   assert.ok(AR.atacar(r,r.campo.slice(),{}));
   assert.equal(g.fase,'bloqueio');

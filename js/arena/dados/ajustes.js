@@ -20,6 +20,8 @@ const AR_AJUSTES = {
   /* Influência */
   influenciaMax: 10,    // a Influência sobe 1 por rodada até aqui
   reservaMax: 3,        // o que sobra vai para a Reserva (só para Táticas)
+  contramedidaCusto: 5, // reação universal: deve comprometer recursos
+  contramedidaReserva: 2, // mínimo obrigatório dentre o custo total
 
   /* Mercado, Fusão e Peste */
   fusao: false,         // Fusão de duas unidades: desligada (true volta a permitir)

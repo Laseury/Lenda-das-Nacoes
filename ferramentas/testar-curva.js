@@ -1,15 +1,15 @@
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const ler=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const arquivos=[...ler('index.html').matchAll(/src="(js\/(?:comum\/artes|arena\/(?:dados\/[^"?]+|motor|politica|ia))\.js)(?:\?[^"\s]*)?"/g)].map(m=>m[1]);
-const carregar=curva=>new Function('avisarErro','console',arquivos.filter(f=>curva||!f.endsWith('/curva.js')).map(ler).join('\n')+'\nreturn {AR,C:AR_CARTAS,D:AR_DECKS,IA:AR_IA,N:AR_NEGRO};')(m=>{throw Error(m)},{...console,warn(){}});
-const velho=carregar(false),{AR,C,D,IA,N}=carregar(true);
-const tetos=[[1,1],[1,2],[2,3],[3,4],[4,5]];let revistas=0,reduzidas=0,preservadas=0;
+const carregar=curva=>new Function('avisarErro','console',arquivos.filter(f=>curva||!f.endsWith('/curva.js')).map(ler).join('\n')+'\nreturn {AR,C:AR_CARTAS,D:AR_DECKS,IA:AR_IA,N:AR_NEGRO,budget:typeof AR_CURVA_INICIAL==="undefined"?null:AR_CURVA_INICIAL,habilidade:typeof AR_CURVA_HABILIDADE==="undefined"?null:AR_CURVA_HABILIDADE};')(m=>{throw Error(m)},{...console,warn(){}});
+const velho=carregar(false),{AR,C,D,IA,N,budget,habilidade}=carregar(true);
+let revistas=0,reduzidas=0,preservadas=0;
 for(const d of Object.values(C)){
  if(d.tipo!=='unidade')continue;const a=velho.C[d.id];
  if(d.custo>4||d.custo<0||d.peste||d.climax||d.desperto||d.heroi?.nivel>1){assert.equal(d.atk,a.atk,d.id);assert.equal(d.vida,a.vida,d.id);preservadas++;continue;}
- const [atk,vida]=tetos[d.custo];assert.ok(d.atk<=atk&&d.vida<=vida&&d.vida>=1&&d.atk>=0,d.id);assert.ok(d.atk<=a.atk&&d.vida<=a.vida,d.id);revistas++;if(d.atk<a.atk||d.vida<a.vida)reduzidas++;
+ const teto=budget[d.custo]-Number(habilidade(d)&&d.custo>=2);assert.ok(d.atk<=d.custo+1&&d.vida<=d.custo+2&&d.atk+d.vida<=teto&&d.vida>=1&&d.atk>=0,d.id);assert.ok(d.atk<=a.atk&&d.vida<=a.vida,d.id);revistas++;if(d.atk<a.atk||d.vida<a.vida)reduzidas++;
 }
-assert.equal(Object.keys(D).length,28);assert.ok(reduzidas>300);
+assert.equal(Object.keys(D).length,28);assert.ok(reduzidas>100);for(let c=1;c<=4;c++)assert.ok(new Set(Object.values(C).filter(d=>d.tipo==='unidade'&&d.custo===c&&!d.desperto&&!d.climax).map(d=>d.atk+'/'+d.vida)).size>=3,'variedade custo '+c);
 function inicio(){const g=AR.iniciar('br','nl',{ia:[false,false],semente:155});g.jog.forEach(p=>AR.manterMao(p));Object.assign(g,{rodada:8,vez:0,estandarte:0,fase:'acao',mundo:null,pilha:[],passes:0,negro:['a_gl_contrato']});for(const p of g.jog){p.inf=p.maxInf=10;p.reserva=0;p.mao=[];p.campo=[];p.continuas=[];p.segredos=[];}return g;}
 {
  const g=inicio(),p=g.jog[0];g.rodada=7;assert.equal(AR.podeNegro(p,0),false);g.rodada=8;g.negro=['a_gl_ruina'];assert.equal(AR.podeNegro(p,0),false);g.negro=['a_gl_contrato'];p.capital=7;assert.equal(AR.podeNegro(p,0),false);p.capital=8;
