@@ -52,4 +52,32 @@
     if(!AR_CARTAS[id])throw Error('Carta de balanceamento inexistente: '+id);
     Object.assign(AR_CARTAS[id],atributos);
   }
+  // Calibração das 28 nações: 6.048 duelos de referência, 432 jogos por
+  // nação. Correções visíveis; as regras e o teto de 50 do Tentáculo ficam intactos.
+  const revisao={
+    a_es_sup_1:{atk:2},a_es_sup_2:{vida:3},a_es_sup_4:{atk:4},a_es_toureiro:{vida:5},
+    a_gr_mensageiro:{vida:2},a_gr_hoplita:{vida:4},a_gr_sup_2:{atk:3},a_gr_sup_5:{atk:4},
+    a_rm_sup_1:{atk:3},a_rm_sup_4:{atk:4},a_rm_sup_5:{atk:4},a_rm_frumentario:{atk:4},
+    a_nl_sup_1:{vida:3},a_nl_sup_2:{atk:3,vida:3},a_nl_sup_4:{vida:4},a_nl_sup_6:{atk:5},a_nl_sup_7:{vida:4},
+    a_mx_sup_2:{atk:3,vida:3},a_mx_sup_4:{atk:4,vida:4},a_mx_sup_5:{atk:4,vida:5},a_mx_10:{custo:5},
+    a_no_hidromel:{custo:3},a_no_profundezas:{custo:4},a_no_sup_7:{vida:2},a_no_pescador:{vida:1},
+    a_dr_cocheiro:{atk:2},a_dr_nosferatu:{vida:5},
+    a_au_canguru:{vida:3},a_au_galeria:{custo:4},
+    a_in_5:{vida:6},a_in_7:{atk:3},a_in_sup_7:{atk:4},a_in_sup_5:{vida:3},a_in_11:{custo:5},
+    a_kr_0:{atk:2},a_kr_1:{vida:3},
+    a_jp_lavrador:{vida:2},a_jp_xogum:{atk:5},
+    a_eg_0:{vida:2},a_eg_3:{vida:4},a_eg_11:{custo:3},
+    a_ng_sup_4:{vida:2},a_ng_sup_5:{atk:3},
+    a_pe_quipu:{vida:3},
+    // Após a IA aprender a reservar e descarregar cargas, Marrocos atingiu 75,93%.
+    a_ma_bussola:{custo:1},a_ma_chaleira:{custo:2},
+    a_nl_0:{vida:4},a_nl_3:{vida:3},a_nl_sup_3:{vida:4},
+    a_oe_sup_4:{vida:4},a_oe_sup_5:{atk:4},a_mx_5:{atk:2}
+  };
+  for(const [id,atributos] of Object.entries(revisao)){
+    if(!AR_CARTAS[id])throw Error('Carta de revisão inexistente: '+id);
+    Object.assign(AR_CARTAS[id],atributos);
+  }
+  AR_LIDERES.no.poder2.custo=2;
+  AR_LIDERES.ma.poder.custo=AR_LIDERES.ma.poder2.custo=1;
 })();

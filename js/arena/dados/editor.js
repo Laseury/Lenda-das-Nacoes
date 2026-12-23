@@ -34,6 +34,20 @@ const AR_EDITOR = (() => {
     const essenciais=new Set(D.estrategia?.chave||[]);
     if(id==='ie')for(const x of ['carro','treino','furia','sono','cathbad','geis','corvo','nevoa','dubhan','fogueira','vau'])essenciais.add('a_ie_'+x);
     if(id==='jp')for(const d of col)if(d.evolui||col.some(e=>e.evolui?.includes(d.id)))essenciais.add(d.id);
+    // Não trocar o motor do deck por cartas genéricas só porque seus
+    // atributos impressos são melhores. As variantes mantêm o núcleo.
+    const preservar={
+      es:['buleria','fiesta','alegrias','taconeo','contratempo','bailaor'],
+      gr:['mensageiro','ambrosia','oraculo','hoplita'],
+      ru:['campones','cossaco','lobo','snegurochka','matri','domovoi'],
+      rm:['hastatus','centuriao','senador','pilum','testudo','saque'],
+      nl:[0,3,4,5,8,9,10,13],mx:[0,1,2,3,5,8,9,10,11,12,13],
+      ma:['caravana','camelo','balanca','vento','atalho','cha','tapete'],
+      oe:['cacador','ajudante','pistoleiro','cartaz','saque','saloon'],
+      id:[0,1,2,4,5,8,9,10,11],
+      mn:[0,2,4,8,9,10,11,12],cn:['rato','tigre']
+    };
+    for(const c of preservar[id]||[])essenciais.add('a_'+id+'_'+c);
     const score=d=>{
       const u=d.tipo==='unidade',a=d.atk||0,v=d.vida||0,c=d.custo,t=(d.texto||'').toLowerCase();
       const ataques=(/ataque|dano|esmagar|desafio|golpe rápido/.test(t)?2:0)+(d.kw||[]).filter(k=>['rapido','esmagar','elusivo','desafio','saquear','abordagem'].includes(k)).length;
@@ -54,7 +68,10 @@ const AR_EDITOR = (() => {
     const suportes=ord.filter(d=>d.suporte);
     let adicionadas=0;
     for(let i=0;i<3&&qtd()<40;i++)for(const d of [...suportes,...ord])if(add(d)&&d.suporte)adicionadas++;
-    const maxTrocas=id==='ie'?5:id==='jp'?5:estilo==='equilibrado'?6:8;
+    const delicado=['es','gr','ru','rm','nl','mx','ma','mn'].includes(id);
+    const maxTrocas=id==='jp'?3:id==='mx'&&estilo==='controle'?3:id==='mn'&&estilo==='controle'?3:
+      id==='ru'&&estilo==='equilibrado'?3:id==='nl'?4:id==='oe'&&estilo==='controle'?4:
+      ['kr','pt','id'].includes(id)&&estilo==='ofensivo'?5:delicado?(estilo==='equilibrado'?4:5):id==='ie'?5:estilo==='equilibrado'?6:8;
     // Trocas controladas, com preservação de todas as cartas-chave e da curva.
     // As três estratégias escolhem suportes distintos e mantêm ao menos uma
     // cópia das demais cartas do deck original.
@@ -68,7 +85,8 @@ const AR_EDITOR = (() => {
           if(!original.has(cid)||antiga.heroi||essenciais.has(cid)&&n<=Math.min(2,original.get(cid))||n<=1)continue;
           if(lenda(d)&&!lenda(antiga)&&cont(lenda)>=A.maxLendas)continue;
           if(antiga.tipo!==d.tipo)continue;
-          const nota=score(d)-score(antiga)-Math.abs(d.custo-antiga.custo)*1.4-(lista.get(d.id)||0)*1.8;
+          const afinidade=id==='nl'?(d.aquatico?2.5:0):id==='mx'&&/dívida|quite|sacrif/i.test(d.texto||'')?2:0;
+          const nota=score(d)-score(antiga)-Math.abs(d.custo-antiga.custo)*1.4-(lista.get(d.id)||0)*1.8+afinidade;
           if(!melhor||nota>melhor.nota)melhor={d,cid,n,nota};
         }
       }

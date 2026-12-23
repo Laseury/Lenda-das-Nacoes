@@ -19,7 +19,7 @@ function novo(deck='mn',cpu='eg'){
   for(const p of g.jog){p.campo=[];p.inf=p.maxInf=6;p.mao=[];}
   return g;
 }
-for(const cfg of [{ia:[true,true]},{...op,online:{eu:0}}]){
+for(const cfg of [{ia:[true,true]},{...op,online:{eu:0}},{...op,tutorial:true}]){
   m.iniciar('mn',cfg,0);
   m.observar('fim',{vencedor:1});
   assert.equal(m.resumo('mn').total,0);

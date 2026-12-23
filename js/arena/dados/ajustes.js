@@ -38,6 +38,6 @@ const AR_AJUSTES = {
 
   /* Nações */
   gingaMin: 2,          // Brasil: a Ginga dá +1 de Ataque quando atacam pelo menos esta quantidade de unidades
-  tentaculoMax: 12,
+  tentaculoMax: 50,
   solInicial: 20,       // Incas: o Sol começa aqui e cai 1 por rodada (e mais quando acelerado); ao chegar a 0, vem o Pachakuti e o deck vira o Panteão     // Nórdicos: o quanto o Tentáculo pode crescer
 };

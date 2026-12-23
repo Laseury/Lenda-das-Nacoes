@@ -1728,6 +1728,16 @@ html { touch-action: manipulation; }
 .ar-kr-receitas {margin:14px 0;border-top:1px solid #426489;padding-top:12px}
 .ar-kr-receitas summary {cursor:pointer;color:#ffe0a3;font-weight:700}
 .ar-revive-topo {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ar-gasto-painel {padding:18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gasto-cor) 52%,#273649);background:linear-gradient(145deg,color-mix(in srgb,var(--gasto-cor) 13%,#101a29),#131d2c 70%);color:#f1eee6}
+.ar-gasto-painel h2 {margin:4px 0;color:#fff}
+.ar-gasto-painel .ar-revive-topo small {color:var(--gasto-cor);font-weight:700}
+.ar-gasto-saldo {display:flex;align-items:center;gap:12px;padding:12px;margin:12px 0;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid color-mix(in srgb,var(--gasto-cor) 38%,#263648)}
+.ar-gasto-saldo strong {font-size:2em;color:var(--gasto-cor);line-height:1}
+.ar-gasto-saldo span {display:grid;gap:4px}
+.ar-gasto-saldo small {color:#b8c4c7}
+.ar-gasto-botoes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.ar-gasto-botoes button {margin:0;height:auto;min-height:42px;white-space:normal}
+.ar-gasto-botoes button.primario {background:color-mix(in srgb,var(--gasto-cor) 22%,#182a38);border-color:var(--gasto-cor);color:#fff}
 .ar-revive-escolha {display:flex;flex-direction:column;gap:6px;align-items:center;padding:6px;background:#102234;border:2px solid #6c8ead;border-radius:10px;color:#ffe0a3;font:inherit;cursor:pointer}
 .ar-revive-escolha:hover,.ar-revive-escolha:focus-visible {border-color:#f2d588;background:#243c51}
 .ar-revive-escolha>span {font-weight:700}

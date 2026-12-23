@@ -57,8 +57,8 @@ AR_DECKS.au = {
 
 AR_LIDERES.au = {
   id:'au', nacao:'AU', nome:'Lia Vale', icone:'⛏️', carta:'a_au_lia',
-  poder:{nome:'Ler a Pedra', custo:1, texto:'Um aliado ganha +1/+0 nesta rodada. Lapide um Veio, se houver, para também dar +2/+2 permanente.', alvo:{quem:'aliado'},
-    efeito:(p,u)=>{ AR.buff(u,1,0); if (auGastar(p)) AR.buff(u,2,2,false); }},
+  poder:{nome:'Ler a Pedra', custo:1, texto:'Um aliado ganha +1/+0 nesta rodada. Você pode lapidar 1 Veio para também dar +2/+2 permanente.', alvo:{quem:'aliado'},recurso:{tipo:'veio',custo:1,beneficio:'+2/+2 permanente'},
+    efeito:(p,u,n)=>{ AR.buff(u,1,0); if (n===1&&auGastar(p)) AR.buff(u,2,2,false); }},
   ascensao:{texto:'Complete 3 capítulos da Saga.',evento:'saga',alvo:3},
   poder2:{nome:'Eco da Fauna',custo:2,texto:'Reanime o guardião do Veio mais antigo. Se ele voltar, cure 2 da Capital.',efeito:p=>{ if (auRetornar(p)) AR.curarCapital(p,2); }},
 };
@@ -110,8 +110,9 @@ auTatica('a_au_mapa','Mapa dos Veios',1,'lenta','🗺️','Busque no deck um gua
   u=>{const p=AR.dono(u); if (!auBuscar(p)) AR.comprar(p,1);});
 auTatica('a_au_agua','Água da Caverna',1,'rapida','💧','Cure 3 de um aliado. Se houver um Veio, cure também 2 da Capital.',
   (u,a)=>{const p=AR.dono(u); AR.curar(a,3); if (auVeios(p).length) AR.curarCapital(p,2);},{quem:'aliado'});
-auTatica('a_au_clarao','Clarão de Opala',2,'rapida','🌟','Cause 2 de dano a um inimigo. Lapide um Veio, se houver, para causar 4.',
-  (u,a)=>AR.dano(a,auGastar(AR.dono(u))?4:2,u),{quem:'inimigo'});
+auTatica('a_au_clarao','Clarão de Opala',2,'rapida','🌟','Cause 2 de dano a um inimigo. Você pode lapidar 1 Veio para causar 4.',
+  (u,a,_,n)=>AR.dano(a,n===1&&auGastar(AR.dono(u))?4:2,u),{quem:'inimigo'});
+AR_CARTAS.a_au_clarao.recurso={tipo:'veio',custo:1,beneficio:'causar 4 em vez de 2 de dano'};
 auTatica('a_au_espiral','Espiral de Fragmentos',3,'lenta','🌀','Reanime o guardião do Veio mais antigo. Se ele voltar, ganha +1/+1 permanente.',
   u=>{const a=auRetornar(AR.dono(u)); if(a) AR.buff(a,1,1,false);});
 auTatica('a_au_raizes','Raízes na Pedra',2,'rapida','🌿','Dê +1/+2 a um aliado nesta rodada. Se for um guardião, ele ganha Barreira também.',

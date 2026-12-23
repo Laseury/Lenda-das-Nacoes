@@ -258,11 +258,56 @@ const AR_IA = (() => {
       default: return !!(c.d.alvo ? AR.alvosDaCarta(p, c).length : true);
     }
   }
+  // O Instinto guarda recursos se o bônus não mudar a situação; o Mestre
+  // também simula TODAS as quantidades declaradas (inclusive zero).
+  ia.recurso=(p,d,a,xs)=>{
+    const max=xs.at(-1)||0;if(!max)return 0;
+    const v=a?vida(a):0;
+    switch(d.id){
+      case 'a_bs_contrabandista':return p.mao.length<=4&&p.deck.length>2?1:0;
+      case 'a_bs_anne':return 1;
+      case 'a_bs_amaldicoado':return p.capital<=AR_AJUSTES.capital-3?2:0;
+      case 'a_bs_navio':return a?Math.min(max,Math.max(1,v)):0;
+      case 'a_bs_canhoes':return a&&v===4&&!temKw(a,'barreira')?1:0;
+      case 'a_bs_motim':return a&&!temKw(a,'barreira')&&(v<=3||atk(a)>=5)?2:0;
+      case 'a_au_clarao':return a&&!temKw(a,'barreira')&&v>2&&v<=4?1:0;
+      default:return d.recurso?.tipo==='veio'&&a&&(p.auVeios.length>=3||AR.ataqueNormal(p)&&atk(a)>=3&&p.campo.length>=3)?1:0;
+    }
+  };
+  function notaManual(p,a){
+    const g=AR.estado(),r=AR.oponente(p),m=a.fonte.d.manual,u=a.alvo;
+    if(m.gelo)return u?(vida(u)<=m.gelo?12:2)+atk(u)*.7+Number(!!u.d.campeao)*2:0;
+    if(m.eco){
+      const c=AR.clima();
+      return c==='vida'?Math.min(2,AR_AJUSTES.capital-p.capital)+p.campo.filter(x=>x.dano>0).length:
+        c==='guerra'?(AR.ataqueNormal(p)?p.campo.filter(AR.podeSerAtacante).length:0):
+        r.campo.length?(r.campo.some(x=>vida(x)<=1)?7:2):0;
+    }
+    if(m.variantes){
+      const n=g.mare||0,terra=x=>Horizontes.terra(x),ali=p.campo.filter(terra).length,riv=r.campo.filter(terra).length;
+      if(a.k.endsWith('-subir'))return n===4?(riv>ali||!ali?7:-1):n===3?2+riv-ali:n===2?2+riv-ali:3;
+      return n>=3&&ali>riv?3+ali-riv:0;
+    }
+    if(m.ataque)return AR.ataqueNormal(p)?(u?atk(u)+Number(!temKw(u,'rapido')):p.campo.length):0;
+    if(m.tipo==='procurado')return u?3+atk(u)*.4+Number(vida(u)<=3)*2:0;
+    if(m.tipo==='zodiaco'){
+      // Não sacrifique o ano de vários aliados apenas para utilizar a relíquia.
+      return p.campo.filter(x=>AR.doAno(x)).length<=1?2:0;
+    }
+    if(m.tipo==='sol'||m.tipo==='viagem'||m.tipo==='vinculo')return 3;
+    if(m.tipo==='sangue')return AR.noite()?4:p.capital<AR_AJUSTES.capital?1:0;
+    if(m.tipo==='caravana')return p.campo.some(x=>x.id==='a_ma_caravana'&&x.etapas>0&&x.etapas<3)?4:0;
+    if(m.tipo==='escritura')return !p.tracos||p.tracos.length<2||Horizontes.receitas.includes(p.tracos+'F')?3:0;
+    return u&&!u.atordoado&&(AR.ataqueNormal(p)||AR.ataqueNormal(r))?2+atk(u)+Number(temKw(u,'elusivo')):0;
+  }
   function escolhaNacional(p){
     const g=AR.estado(),r=AR.oponente(p);
+    const manual=AR.ativacoes(p).map(a=>({a,nota:notaManual(p,a)})).sort((a,b)=>b.nota-a.nota)[0];
+    if(manual?.nota>0)return {k:'manual',s:manual.a.k,a:manual.a.alvo?.uid};
     if(p.deckId==='au'){
-      if(AR.podeReanimarOpala(p,'galeria'))return {k:'opala-galeria'};
-      if(AR.podeReanimarOpala(p,'leito'))return {k:'opala-leito'};
+      const velho=AR_CARTAS[p.auVeios?.[0]],vale=velho&&(p.campo.length<=4||velho.atk>=4||!p.mao.some(c=>c.d.tipo==='unidade'&&AR.podeJogar(p,c)&&c.d.atk>velho.atk+1));
+      if(vale&&AR.podeReanimarOpala(p,'galeria'))return {k:'opala-galeria'};
+      if(vale&&AR.podeReanimarOpala(p,'leito'))return {k:'opala-leito'};
     }
     if(['ng','id'].includes(p.deckId)&&p.vinculoRodada!==g.rodada&&p.campo.length&&p.capital>3&&(p.deckId!=='id'||p.inf>=1)){
       const ch=p.deckId==='ng'?(AR.ataqueNormal(p)?['solar','mensageira','guardia']:['guardia','mensageira','solar']):['comercio','fortaleza','sagrada'];
@@ -274,10 +319,15 @@ const AR_IA = (() => {
     }
     if(p.deckId==='in'&&AR.podePoder(p)&&p.mao.length>=3&&p.mao.some(c=>c.d.consagracao&&c.d.custo>=3))return {k:'poder'};
     if(p.deckId==='mx'){
-      const u=p.campo.find(x=>x.d.ultimo&&x.id!=='a_mx_7'&&x.d.custo<=2);
-      if(u&&p.divida>=2&&p.ritual!==g.rodada)return {k:'ritual',a:u.uid};
-      if(p.inf&&p.divida>=3)return {k:'quitar'};
-      if(p.lider.nivel===2&&u&&AR.podePoder(p))return {k:'poder',a:u.uid};
+      const u=p.campo.filter(x=>x.d.ultimo&&x.id!=='a_mx_7'&&x.d.custo<=2).sort((a,b)=>valorU(a)-valorU(b))[0];
+      if(p.lider.nivel>=2&&u&&AR.podePoder(p)&&(p.divida>=1||p.mao.length<=4))return {k:'poder',a:u.uid};
+      if(u&&p.divida>=2&&p.ritual!==g.rodada&&(p.campo.length>1||u.d.efemero||p.divida>=5))return {k:'ritual',a:u.uid};
+      if(u&&p.lider.nivel<2&&p.campo.length>=3&&AR.podePoder(p)&&p.divida>=2)return {k:'poder',a:u.uid};
+      if(p.inf&&p.divida>=3&&(!p.mao.some(c=>c.id==='a_mx_11'&&AR.podeJogar(p,c))||p.divida>=6))return {k:'quitar'};
+    }
+    if(p.deckId==='ma'&&AR.podePoder(p)){
+      const u=p.campo.filter(x=>x.id==='a_ma_caravana'&&x.etapas>0).sort((a,b)=>b.etapas-a.etapas)[0];
+      if(u&&(u.etapas>=2||p.inf<=1&&p.mao.some(c=>AR.custo(p,c)>p.inf&&AR.custo(p,c)<=p.inf+u.etapas)))return {k:'poder',a:u.uid};
     }
     if(r.deckId==='nl'&&g.mare>=3&&p.dreno!==g.rodada&&p.inf>=2&&p.campo.filter(Horizontes.terra).length>=2&&AR.ataqueNormal(p))return {k:'drenar'};
     if(p.deckId==='nl'&&g.mare===4&&AR.podePoder(p)&&r.campo.some(Horizontes.terra)&&!p.campo.some(Horizontes.terra))return {k:'poder'};
@@ -372,7 +422,7 @@ const AR_IA = (() => {
       if (x && AR.usarPoder(p, x)) return true;
     }
     /* 4. Poder do Líder: na hora do ataque (ou o permanente, a qualquer hora). */
-    if (AR.podePoder(p) && AR.poderAtual(p).alvo && AR.poderAtual(p).alvo.quem === 'aliado' && (sel || p.lider.nivel >= 2 && p.lider.d.id === 'jp')) {
+    if (p.deckId!=='mx'&&p.deckId!=='ma'&&AR.podePoder(p) && AR.poderAtual(p).alvo && AR.poderAtual(p).alvo.quem === 'aliado' && (sel || p.lider.nivel >= 2 && p.lider.d.id === 'jp')) {
       const P = AR.poderAtual(p);
       const xs = AR.alvos(p, P.alvo);
       if(p.deckId==='bs' && P.alvo.opcional && sel){
@@ -554,7 +604,8 @@ const AR_IA = (() => {
         (it.alvo?.dono === p.i && AR.atk(it.alvo) >= 5 && (DANO[it.c?.id] || AR_CARTAS[it.c?.id]?.danoSuporte)))) return AR.anular(p);
     const u = it.alvo;
     if (it.tipo === 'tatica' && u && u.dono === p.i && (DANO[it.c.id] || AR_CARTAS[it.c.id]?.danoSuporte) && !temKw(u, 'barreira')) {
-      const n = danoDe(rival, it.c.id) - (temKw(u, 'robusto') ? 1 : 0);
+      const declarado=it.c.id==='a_bs_canhoes'?3+Number(it.recurso===1):it.c.id==='a_au_clarao'?2+2*Number(it.recurso===1):danoDe(rival,it.c.id);
+      const n = declarado - (temKw(u, 'robusto') ? 1 : 0);
       if (n >= vida(u)) {
         for (const c of p.mao.filter(c => SALVA[c.id] && AR.podeJogar(p, c) && (!c.d.alvo || AR.alvosDaCarta(p, c).includes(u)))) {
           const ajuda = typeof SALVA[c.id] === 'function' ? SALVA[c.id](p) : SALVA[c.id];
@@ -608,6 +659,7 @@ const AR_IA = (() => {
     vn:p=>new Set(p.campo.map(NovasRotas.papel).filter(Boolean)).size*.9+(NovasRotas.analise(NovasRotas.ordenar(p,p.campo)).completa?2:0),
     nl:p=>contar(p,u=>u.d.aquatico)*Math.min(2,AR.estado().mare||0)*.45+(p.cheias||0)*.65,
     mx:p=>(p.coroa?3:0)+Math.min(12,p.quitados||0)*.2-Math.max(0,(p.divida||0)-2)*1.6,
+    bs:p=>Math.min(6,p.moedas||0)*.55,
     br: p => Math.min(4, p.campo.length) * .85 + (p.samba || 0) * .3,
     jp: p => contar(p, u => p.mao.some(c => c.d.evolui?.includes(u.id))) * 2.5
       + contar(p, u => u.d.descontoEvolucao && p.mao.some(c => c.d.evolui)) * 1.5,
@@ -713,6 +765,7 @@ const AR_IA = (() => {
   /* Uma jogada é só dados (uids), para valer no duelo de verdade e nos futuros imaginados. */
   function executar(p, j) {
     switch (j.k) {
+      case 'manual': return AR.acaoNacao(p,j.s,achar(j.a));
       case 'pincel': return AR.acaoNacao(p,j.s)&&AR.usarPoder(p);
     case 'expedicao': return AR.acaoNacao(p,'exp-'+j.rota,achar(j.a));
       case 'dominio': if(j.poder&&AR.acaoNacao(p,'dom-escolher-'+j.slot)&&AR.usarPoder(p,achar(j.a)))return true;return AR.acaoNacao(p,'dom-atribuir-'+j.slot,achar(j.a));
@@ -720,10 +773,10 @@ const AR_IA = (() => {
       case 'jogar': {
         if (j.precisa && (!achar(j.a) || (j.b != null && !achar(j.b)))) return false;
         const c = AR.cartasDisponiveis(p).find(c => c.uid === j.c.uid);
-        return !!c && AR.jogar(p, c, achar(j.a), achar(j.b), {...(j.s!=null?{sacrificio:achar(j.s)}:{}),...(j.reviver?{reviver:j.reviver}:{})});
+        return !!c && AR.jogar(p, c, achar(j.a), achar(j.b), {...(j.s!=null?{sacrificio:achar(j.s)}:{}),...(j.reviver?{reviver:j.reviver}:{}),...(j.recurso!=null?{recurso:j.recurso}:{})});
       }
       case 'anular': return AR.anular(p);
-      case 'poder': return (!j.papel||AR.acaoNacao(p,'papel-'+j.papel))&&AR.usarPoder(p, achar(j.a));
+      case 'poder': return (!j.papel||AR.acaoNacao(p,'papel-'+j.papel))&&AR.usarPoder(p, achar(j.a),j.recurso!=null?{recurso:j.recurso}:{});
       case 'fundir': return AR.fundir(p, achar(j.a), achar(j.b));
       case 'renovar': return AR.renovarMercado(p,j.n);
       case 'negro': return AR.comprarNegro(p,j.n);
@@ -891,17 +944,23 @@ const AR_IA = (() => {
     for (const c of AR.cartasDisponiveis(p)) {
       if ((c.id==='a_mx_8'&&p.divida>=6)||vistas.has(c.id) || !AR.podeJogar(p, c)) continue;
       vistas.add(c.id);
-      r.push(...jogadasDeCarta(p, c));
+      for(const j of jogadasDeCarta(p,c)){
+        if(c.d.recurso)for(const recurso of AR.opcoesRecurso(p,c.d,achar(j.a)))r.push({...j,recurso});
+        else r.push(j);
+      }
     }
     if (AR.podeAnular(p)) r.push({k:'anular'});
     if (G.fase === 'acao' && !G.pilha.length) {
       for (const u of p.campo) if (u.d.bencao && AR.podeBencao(p, u)) { if (u.d.bencao.alvo) for (const x of melhores(p, { id: 'b_' + u.id }, AR.alvosBencao(p, u), 3)) r.push({ k: 'bencao', a: u.uid, b: x.uid }); else r.push({ k: 'bencao', a: u.uid, b: null }); }
       const nacional=escolhaNacional(p);
-      if(nacional)r.push(nacional);
+      if(nacional&&nacional.k!=='manual')r.push(nacional);
+      for(const a of AR.ativacoes(p))r.push({k:'manual',s:a.k,a:a.alvo?.uid});
+      for(const fonte of ['leito','galeria'])if(AR.podeReanimarOpala(p,fonte)&&nacional?.k!=='opala-'+fonte)r.push({k:'opala-'+fonte});
       if (AR.podePoder(p)) {
         const P = AR.poderAtual(p);
         if (P.alvo) for (const x of melhores(p, { id: '' }, AR.alvos(p, P.alvo), 4)) {
           if(p.deckId==='vn')for(const papel of Object.keys(NovasRotas.papeis))r.push({k:'poder',a:x.uid,papel});
+          else if(P.recurso)for(const recurso of AR.opcoesRecurso(p,P,x))r.push({k:'poder',a:x.uid,recurso});
           else r.push({ k: 'poder', a: x.uid });
         }
         if(!P.alvo || P.alvo.opcional)r.push({k:'poder',a:null});

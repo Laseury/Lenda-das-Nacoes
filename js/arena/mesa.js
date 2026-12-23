@@ -334,6 +334,28 @@ const AR_MESA = (() => {
     el.hidden = false;
   }
   function fecharFoco() { const el = $('#ar-foco'); if (el) el.hidden = true; }
+  // A decisão de gasto pertence à ação, não a um modo persistente.
+  function confirmarRecurso(d,alvo,executar){
+    const p=eu(),g=G(),xs=AR.opcoesRecurso(p,d,alvo);
+    if(xs.length<=1)return executar(0);
+    const dlg=$('#ar-cemiterio');if(!dlg)return;
+    const r=d.recurso,ouro=r.tipo==='ouro',saldo=ouro?p.moedas:p.auVeios.length;
+    const nome=ouro?'Moeda(s) de Ouro':'Veio de Opala';
+    dlg.innerHTML='<div class="ar-gasto-painel" style="--gasto-cor:'+(ouro?'#f4ce70':'#87e0b5')+'"><div class="ar-revive-topo"><div><small>'+(ouro?'🪙 Cofre da Tripulação':'💎 Cofre dos Veios')+'</small><h2 id="ar-cem-titulo">'+esc(d.nome)+'</h2></div><button type="button" class="btn pequeno" data-gasto="cancelar">Cancelar</button></div><div class="ar-gasto-saldo"><strong>'+saldo+'</strong><span>'+nome+' disponíveis'+(!ouro?'<small>Mais antigo: '+esc(AR_CARTAS[p.auVeios[0]]?.nome||'Guardião')+'</small>':'')+'</span></div><p>Escolha o bônus opcional. O recurso só é consumido quando o efeito resolve.</p><div class="ar-gasto-botoes">'+xs.map(n=>'<button type="button" class="btn '+(n?'primario':'')+'" data-gasto="'+n+'">'+(n?'Gastar '+n+' · '+esc(r.variavel?n+' de dano':r.beneficio):'Preservar recurso · sem bônus')+'</button>').join('')+'</div></div>';
+    dlg.onclick=e=>{
+      const b=e.target.closest('[data-gasto]');if(!b)return;
+      dlg.close();dlg.onclick=null;
+      if(b.dataset.gasto==='cancelar'||g!==G()||!podeAgir()||!AR.minhaVez(p))return;
+      const n=Number(b.dataset.gasto);if(AR.opcoesRecurso(p,d,alvo).includes(n))executar(n);
+    };
+    dlg.showModal();
+  }
+  function jogarComRecurso(p,c,a=null,b=null,op={}){
+    return confirmarRecurso(c.d,a,n=>acao(()=>AR.jogar(p,c,a,b,{...op,recurso:n})));
+  }
+  function poderComRecurso(p,a=null){
+    return confirmarRecurso(AR.poderAtual(p),a,n=>acao(()=>AR.usarPoder(p,a,{recurso:n})));
+  }
   /* Escolha pública do cemitério ANTES de pagar a magia. Duplicatas são tratadas por quantidade. */
   function escolherRessurreicao(c){
     const p=eu(),g=G(),dlg=$('#ar-cemiterio'),n=AR.quantidadeReviver(p,c),escolhidos=[];
@@ -413,7 +435,7 @@ const AR_MESA = (() => {
         return;
       }
     }
-    acao(() => AR.jogar(p, c, null, null, opSac()));
+    jogarComRecurso(p,c,null,null,opSac());
   }
   function evoluir(c, base) {
     const p = eu();
@@ -461,10 +483,10 @@ const AR_MESA = (() => {
       if (m.tipo === 'sacrificio') { E.sacrificio = u; E.modo = null; return m.depois(); }
       if (m.tipo === 'evolucao') return evoluir(m.c, u);
       if (m.tipo === 'grito2') return acao(() => AR.jogar(p, m.c, m.base, u, opSac()));
-      if (m.tipo === 'poder') return acao(() => AR.usarPoder(p, u));
+      if (m.tipo === 'poder') return poderComRecurso(p,u);
       if (m.tipo === 'bencao') return acao(() => AR.usarBencao(p, m.u, u));
       if (m.tipo === 'oferenda') return acao(() => AR.ofertar(p,m.c,m.efeito,u));
-      return acao(() => AR.jogar(p, m.c, u, null, opSac()));
+      return jogarComRecurso(p,m.c,u,null,opSac());
     }
     if (m) { toast('Esse não é um alvo válido: os alvos brilham em vermelho.'); render(); return; }
     if (!podeAgir()) { render(); return; }
@@ -588,8 +610,10 @@ const AR_MESA = (() => {
   function painelNacao(q=eu(),compacto=false){
     const g=G();if(!g||!q)return '';
     const n=AR_NUCLEOS.dados(q,g),a=n.metricas[0],b=n.metricas[1];
-    return `<button type="button" class="ar-nucleo-card n-${q.nacao} ${compacto?'compacto':''} ${q.escrituras?.length?'prontas':''}" data-ar="nacao" data-nucleo="${q.i}" aria-haspopup="dialog" style="${nucleoEstilo(n)}" title="${esc(n.titulo)} — ${esc(q.nome)}">${compacto?'<span class="ar-nuc-lado">'+esc(E.assistindo?q.nome:q.i===EU?'Seu':'Rival')+'</span>':''}<span class="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</span><span class="ar-nuc-valor">${esc(String(a.valor))}</span><span class="ar-nuc-rotulo">${esc(a.rotulo)}</span>${nucleoProgresso(a)}${b?'<small>'+esc(b.rotulo)+': '+esc(String(b.valor))+'</small>':''}<span class="ar-nuc-abrir" aria-hidden="true">↗</span></button>`;
+    const opalas=q.deckId==='au'&&['leito','galeria'].filter(k=>auPodeReanimar(q,k)).length,manuais=AR.ativacoesPreparadas(q).length,prontas=q.escrituras?.length||opalas||manuais;
+    return `<button type="button" class="ar-nucleo-card n-${q.nacao} ${compacto?'compacto':''} ${prontas?'prontas':''}" data-ar="nacao" data-nucleo="${q.i}" aria-haspopup="dialog" style="${nucleoEstilo(n)}" title="${esc(n.titulo)} — ${esc(q.nome)}">${compacto?'<span class="ar-nuc-lado">'+esc(E.assistindo?q.nome:q.i===EU?'Seu':'Rival')+'</span>':''}<span class="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</span><span class="ar-nuc-valor">${esc(String(a.valor))}</span><span class="ar-nuc-rotulo">${esc(a.rotulo)}</span>${nucleoProgresso(a)}${opalas?'<small>✦ '+opalas+' reanimação(ões) pronta(s)</small>':manuais?'<small>✦ '+manuais+' poder(es) preparado(s)</small>':b?'<small>'+esc(b.rotulo)+': '+esc(String(b.valor))+'</small>':''}<span class="ar-nuc-abrir" aria-hidden="true">↗</span></button>`;
   }
+  function assinaturaNucleo(g,q,p,n){return JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),q.dominioEscolhido,q.vinculoRodada,q.usosDominio,q.auLeitoPronto,q.auGaleriaPronta,AR.ativacoesPreparadas(q).map(c=>c.uid),q.continuas.map(c=>c.id),g.log?.length]);}
   function painelNacaoCompacto(){return '<div class="ar-nucleo-dock">'+painelNacao(cpu(),true)+painelNacao(eu(),true)+'</div>';}
   function nucleoEspecial(q,g){
     if(q.deckId==='mx'){
@@ -607,6 +631,16 @@ const AR_MESA = (() => {
     const botao=(k,n,u=null,ok=true)=>'<button type="button" class="btn pequeno" value="'+k+'" data-alvo="'+(u?.uid??'')+'" '+(vez&&ok?'':'disabled')+'>'+esc(n)+'</button>';
     const regra=t=>esc(t.replace(/<\/?b>/g,''));
     let a='';
+    const fontesManuais=[...q.campo,...q.continuas].filter(c=>c.d.manual);
+    if(fontesManuais.length){
+      const escolhas=AR.ativacoes(q);
+      a+='<section class="ar-nuc-section"><h3>Poderes preparados</h3><p>Ative gratuitamente na sua vez, sem passar a prioridade. Cada fonte pode agir uma vez por rodada.</p><div class="ar-nuc-lista">';
+      for(const c of fontesManuais){
+        const prontas=c.manualRodada===g.rodada,ops=escolhas.filter(x=>x.fonte===c);
+        a+='<article class="ar-nuc-item"><span class="ar-kr-arte" '+bg(c.d.arte)+'></span><div><b>'+esc(c.d.nome)+'</b><p>'+esc(c.d.texto)+'</p><small>'+ (prontas?(ops.length?'Pronto para ativar':'Pronto · aguarde condição ou alvo'):'Prepara novamente na próxima rodada')+'</small>'+(meu?'<div class="ar-nuc-acoes">'+ops.map(x=>botao(x.k,x.nome+(x.alvo?' · '+x.alvo.d.nome:''),x.alvo)).join('')+'</div>':'')+'</div></article>';
+      }
+      a+='</div></section>';
+    }
     if(id==='kr'){
       a+='<section class="ar-nuc-section"><h3>Escritura atual</h3><div class="ar-kr-tracos"><div>'+Array.from({length:3},(_,j)=>'<span>'+esc((q.tracos||'')[j]||'·')+'</span>').join('')+'</div><small>Complete três símbolos para preparar uma magia.</small></div>';
       a+='<h3>Magias prontas ('+(q.escrituras?.length||0)+')</h3><p>O custo é pago apenas ao ativar a composição.</p><div class="ar-kr-magias">';
@@ -660,7 +694,7 @@ const AR_MESA = (() => {
     const lista=n.itens.length&&!['ng','id'].includes(id)?'<section class="ar-nuc-section"><h3>'+(({mx:'Limites da Dívida',nl:'Níveis da Maré',cn:'Os doze signos',au:'Veios em ordem',ma:'Caravanas em rota',vn:'Funções em campo'})[id]||'Estado atual')+'</h3><div class="ar-nuc-lista">'+n.itens.map(x=>`<article class="ar-nuc-item">${x.arte?'<span class="ar-kr-arte" '+bg(x.arte)+'></span>':''}<div><b>${esc(x.titulo)}</b><p>${esc(x.detalhe)}</p>${nucleoProgresso(x)}</div></article>`).join('')+'</div></section>':'';
     const saga=S?'<section class="ar-nuc-section"><h3>Progresso da saga</h3><p>'+regra(S.d.resumo||'')+'</p><div class="ar-nuc-marcos">'+S.d.marcos.map((m,j)=>`<article class="${S.feitos.has(m.id)?'feito':''}"><span>${S.feitos.has(m.id)?'✓':'◇'}</span><div><b>${esc(m.nome||'Capítulo '+(j+1))}</b><p>${regra([m.texto,m.leiTexto].filter(Boolean).join(' — '))}</p></div></article>`).join('')+'</div></section>':'';
     dlg.innerHTML=`<div class="ar-nucleo-popup n-${q.nacao}" style="${nucleoEstilo(n)}"><header class="ar-nuc-cab"><div><span class="ar-nuc-sub">${bandeira(q.nacao)} ${esc(d.pais.nome)} · ${esc(meu?'Seu núcleo':q.nome)}</span><h2 id="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</h2><p>${esc(d.nome)}</p></div><button class="ar-nuc-fechar" type="button" value="fechar" aria-label="Voltar ao duelo">×</button></header><div class="ar-nuc-corpo"><div class="ar-nuc-metricas">${metricas}</div>${nucleoEspecial(q,g)}${a}${meu?'<div class="ar-nuc-acoes ar-nuc-poder">'+botao('abrir-poder','Poder: '+AR.poderAtual(p).nome,null,AR.podePoder(p))+'</div>':''}${lista}${saga}<details class="ar-nuc-section ar-nuc-regras"><summary>Como funciona a mecânica</summary>${d.regras.map(t=>'<p>'+regra(t)+'</p>').join('')}</details><button type="button" class="btn pequeno ar-nuc-voltar" value="fechar">Voltar ao duelo</button></div></div>`;
-    dlg._nucleo={i,g,assinatura:JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),q.dominioEscolhido,q.vinculoRodada,q.usosDominio,g.log?.length])};
+    dlg._nucleo={i,g,assinatura:assinaturaNucleo(g,q,p,n)};
     dlg.onclick=e=>{
       const b=e.target.closest('button');if(!b||b.disabled)return;
       if(b.value==='fechar'){dlg.close();return;}
@@ -668,7 +702,7 @@ const AR_MESA = (() => {
       dlg.close();
       if(b.value.startsWith('escritura-')){const c=(p.escrituras||[]).find(x=>String(x.uid)===b.value.slice(10));if(c){limparModo();clicarMao(c);}return;}
       if(b.value==='abrir-oferenda'||b.value==='abrir-poder'){clicarBotao(b.value==='abrir-oferenda'?'oferenda':'poder');return;}
-      acao(()=>AR.acaoNacao(p,b.value,[...p.campo,...(p.expedicoes||[]).map(e=>e.u)].find(u=>String(u.uid)===b.dataset?.alvo)));
+      acao(()=>AR.acaoNacao(p,b.value,[...AR.todas(),...(p.expedicoes||[]).map(e=>e.u)].find(u=>String(u.uid)===b.dataset?.alvo)));
       if(['sentido','pos','inverter','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||(b.value.startsWith('papel-')||b.value.startsWith('dom-escolher-')))abrirNacao(i);
     };
     if(!dlg.open)dlg.showModal();
@@ -677,7 +711,7 @@ const AR_MESA = (() => {
     const dlg=$('#ar-nacao'),a=dlg?._nucleo,g=G();if(!dlg?.open||!a)return;
     if(!g||g!==a.g){dlg.close();return;}
     const q=g.jog[a.i],p=eu(),n=AR_NUCLEOS.dados(q,g);
-    const assinatura=JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),g.log?.length]);
+    const assinatura=assinaturaNucleo(g,q,p,n);
     if(a.assinatura!==assinatura)abrirNacao(a.i,true);
   }
 
@@ -703,9 +737,9 @@ const AR_MESA = (() => {
     }
     if (k === 'semalvo') {
       const m = E.modo;
-      if (m.tipo === 'poder') return acao(() => AR.usarPoder(p, null));
+      if (m.tipo === 'poder') return poderComRecurso(p,null);
       if (m.tipo === 'grito2') return acao(() => AR.jogar(p, m.c, m.base, null, opSac()));
-      return acao(() => AR.jogar(p, m.c, null, null, opSac()));
+      return jogarComRecurso(p,m.c,null,null,opSac());
     }
     if (k === 'oferenda') {
       if (!AR.podeOfertar(p)) return;
@@ -741,7 +775,7 @@ const AR_MESA = (() => {
         const alvos=AR.alvos(p,P.alvo);
         if(alvos.length){E.modo={tipo:'poder',alvos,opcional:!!P.alvo.opcional,dica:`${P.nome}: ${P.alvo.opcional?'escolha um aliado ou use sem alvo.':P.alvo.quem==='inimigo'?'toque no inimigo.':'toque no aliado.'} ${P.texto}`};render();return;}
       }
-      return acao(() => AR.usarPoder(p, null));
+      return poderComRecurso(p,null);
     }
   }
 
@@ -867,7 +901,8 @@ const AR_MESA = (() => {
     const dicaHtml = `<div class="ar-dica-box ${d.cls || ''} ${E.ameaca ? 'com-alerta ' + E.ameaca.tipo : ''}">${painelNacaoCompacto()}${resumo}${htmlAmeaca(E.ameaca)}${E.toast && E.toast.ate > Date.now() ? `<span class="ar-toast">${esc(E.toast.txt)}</span>` : ''}<span class="ar-dica">${d.txt}</span>${d.extra ? `<span class="ar-dica-botoes">${d.extra}</span>` : ''}</div>`;
     const pilha = g.pilha.length ? `<div class="ar-pilha-zona"><span class="ar-pilha-rot">Resolve do 1º em diante</span>${g.pilha.map((it, k) => {
       const d = it.gae ? {nome:it.P.nome,icone:'🔱',arte:'a_ie_gaebulg_asc'} : it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
-      return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}</small></span></div>`;
+      const recurso=it.P?.recurso||it.c?.d.recurso;
+      return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}${recurso?' · '+(it.recurso||0)+(recurso.tipo==='ouro'?' ouro':' veio(s)'):''}</small></span></div>`;
     }).join('')}</div>` : '';
     return `${pilha}<div class="ar-luta-cols">${cols}</div>${dicaHtml}`;
   }
@@ -1356,8 +1391,10 @@ const AR_MESA = (() => {
   }
   function htmlItemPilha(it) {
     const q = G().jog[it.p];
-    if (it.tipo === 'poder') return htmlPoder(it.P, q, it.alvo);
-    return htmlCarta({ uid: -1, d: it.c.d }, { tam: 'grande' }) + legenda({ uid: -1, d: it.c.d }) + (it.alvo ? `<p class="ar-zoom-alvo">🎯 Alvo: <b>${esc(it.alvo.d.nome)}</b></p>` : '');
+    const r=it.P?.recurso||it.c?.d.recurso;
+    const gasto=r?'<p class="ar-zoom-alvo">Gasto declarado: '+(it.recurso||0)+(r.tipo==='ouro'?' moeda(s)':' veio(s)')+'</p>':'';
+    if (it.tipo === 'poder') return htmlPoder(it.P, q, it.alvo)+gasto;
+    return htmlCarta({ uid: -1, d: it.c.d }, { tam: 'grande' }) + legenda({ uid: -1, d: it.c.d }) + (it.alvo ? `<p class="ar-zoom-alvo">🎯 Alvo: <b>${esc(it.alvo.d.nome)}</b></p>` : '')+gasto;
   }
   function mostrarZoom(el, centro = false) {
     if (!zoom) { zoom = document.createElement('div'); zoom.className = 'ar-zoom'; document.body.appendChild(zoom); }
@@ -1836,7 +1873,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 14;
+  const VERSAO = 15;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;
@@ -2056,7 +2093,7 @@ const AR_MESA = (() => {
       EU=0;AR.rede=null;E.assistindo=false;E.pausa=false;
       $('#ar-fim').hidden=true;
       const rival=E.minha==='br'?'mn':'br';
-      abrirVs(E.minha,rival,'Aprendiz','Oponente de treino',false,()=>iniciarPartida([E.minha,rival],{nomes:['Você','CPU'],ia:[false,true],tutorial:true}));return;
+      abrirVs(E.minha,rival,'Aprendiz','Oponente de treino',false,()=>iniciarPartida([E.minha,rival],{nomes:['Você','CPU'],ia:[false,true],tutorial:true,maoTreino:AR_TUTORIAL.maoInicial(E.minha)}));return;
     }
     if (E.sala) { comecarSala(); return; }
     EU = 0; AR.rede = null;
@@ -2254,8 +2291,9 @@ const AR_MESA = (() => {
 
   function ligar() {
     document.addEventListener('click', e => {
+      if(e.target.closest('[data-academia]')){modoCampanha(false);if(ON.sala)sairSala('');E.academia=true;E.sala=false;E.assistir=false;E.lado='eu';abrir();return;}
       const ab = e.target.closest('[data-ar-abrir]');
-      if (ab) { abrir(ab.dataset.arAbrir); return; }
+      if (ab) { E.academia=false;abrir(ab.dataset.arAbrir); return; }
       const abaA = e.target.closest('[data-aba-ajuda]');
       if (abaA) { abrirAjuda(abaA.dataset.abaAjuda); return; }
       if (e.target.closest('[data-ar="regras"], [data-ar="ajuda"]') || e.target.id === 'ar-ajuda') { const a = $('#ar-ajuda'); if (a.hidden) abrirAjuda(); else a.hidden = true; return; }

@@ -3,10 +3,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const ler=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const arquivos=[...ler('index.html').matchAll(/src="(js\/(?:comum\/artes|arena\/(?:dados\/[^"?]+|motor|politica|ia))\.js)(?:\?[^"\s]*)?"/g)].map(m=>m[1]);
 const dialog=()=>({innerHTML:'',open:false,onclick:null,showModal(){this.open=true;},close(){this.open=false;}});
-const nac=dialog(),doc={querySelector:s=>s==='#ar-nacao'?nac:null};
+const nac=dialog(),gasto=dialog(),doc={querySelector:s=>s==='#ar-nacao'?nac:s==='#ar-cemiterio'?gasto:null};
 const tela=ler('js/arena/mesa.js')
   .replace("if (typeof document !== 'undefined') { recordar(); montarMenu(); ligar(); }",'')
-  .replace('return { abrir, render, _proximo: () => proximo() };','render=()=>{};proximo=()=>{};fecharLeitura=()=>{};return {painelNacao,abrirNacao,atualizarNacao};');
+  .replace('return { abrir, render, _proximo: () => proximo() };','render=()=>{};proximo=()=>{};fecharLeitura=()=>{};return {painelNacao,abrirNacao,atualizarNacao,confirmarRecurso};');
 const {AR,N,D,C,M,H}=new Function('avisarErro','document','matchMedia','arInstalarArraste','arEfeitos','arAmbiente',arquivos.map(ler).join('\n')+'\n'+tela+'\nreturn {AR,N:AR_NUCLEOS,D:AR_DECKS,C:AR_CARTAS,M:AR_MESA,H:Horizontes};')(m=>{throw Error(m)},doc,()=>({matches:false,addEventListener(){}}),()=>()=>{},()=>({}),()=>({}));
 function inicio(a,b){
   nac.close();
@@ -73,4 +73,36 @@ for(const id of ['ng','id']){
   assert.equal(p.vinculos[k].uid,u.uid);assert.equal(g.vez,1);
   M.abrirNacao(1);assert.ok(!nac.innerHTML.includes('value="dom-atribuir-'));
 }
-console.log(Object.keys(D).length+' núcleos: métricas, artes, privacidade, espelhos, atualização e ações OK.');
+{
+  const g=inicio('au','au'),[p,q]=g.jog;
+  for(const x of [p,q]){x.auVeios=['a_au_cucaburra','a_au_vombate'];x.saga.leis.add('au_leito');x.auLeitoPronto=g.rodada;}
+  assert.match(M.painelNacao(p),/reanimacao|reanimação/);
+  M.abrirNacao(0);assert.match(nac.innerHTML,/value="opala-leito"[^>]*>Reanimar/);assert.ok(!/value="opala-leito"[^>]*disabled/.test(nac.innerHTML));
+  M.abrirNacao(1);assert.ok(!nac.innerHTML.includes('value="opala-leito"'));
+  M.abrirNacao(0);nac.onclick({target:{closest:()=>({value:'opala-leito',dataset:{}})}});
+  assert.equal(p.auVeios.length,1);assert.equal(p.campo[0].id,'a_au_cucaburra');assert.equal(g.vez,0);
+  M.abrirNacao(0);assert.match(nac.innerHTML,/value="opala-leito"[^>]*disabled/);
+}
+{
+  const g=inicio('ru','ru'),[p,r]=g.jog;
+  const u=AR.invocar(r,'a_ru_campones'),c=AR.invocar(p,'a_ru_baba2');c.manualRodada=g.rodada;
+  assert.match(M.painelNacao(p),/poder\(es\) preparado/);
+  M.abrirNacao(0);const k='manual-'+c.uid+'-usar';
+  assert.ok(nac.innerHTML.includes('value="'+k+'"'));assert.ok(nac.innerHTML.includes(u.d.nome));
+  M.abrirNacao(1);assert.ok(!nac.innerHTML.includes('value="manual-'));
+  M.abrirNacao(0);nac.onclick({target:{closest:()=>({value:k,dataset:{alvo:String(u.uid)}})}});
+  assert.equal(u.gelo,2);assert.equal(c.manualRodada,0);assert.equal(g.vez,0);
+}
+{
+  const g=inicio('bs','br'),[p,r]=g.jog;p.moedas=4;
+  const u=AR.invocar(r,'a_br_sambista');let escolhido=null;
+  M.confirmarRecurso(C.a_bs_navio,u,n=>{escolhido=n;});
+  assert.ok(gasto.open);assert.match(gasto.innerHTML,/data-gasto="0"/);assert.match(gasto.innerHTML,/data-gasto="4"/);
+  assert.ok(!gasto.innerHTML.includes('data-gasto="5"'));assert.equal(p.moedas,4);
+  gasto.onclick({target:{closest:()=>({dataset:{gasto:'2'}})}});
+  assert.equal(escolhido,2);assert.equal(p.moedas,4);assert.ok(!gasto.open);
+  M.confirmarRecurso(C.a_bs_navio,u,n=>{escolhido=n;});
+  gasto.onclick({target:{closest:()=>({dataset:{gasto:'cancelar'}})}});
+  assert.equal(escolhido,2);
+}
+console.log(Object.keys(D).length+' núcleos: métricas, artes, privacidade, espelhos, atualização, poderes preparados e escolha de gasto OK.');

@@ -1,6 +1,6 @@
 /* Compara o deck original e as três construções automáticas.
- * 16 jogos por par cobrem todas as combinações de estilo: 4.048 duelos.
- * node ferramentas/treinar-decks.js [repetições por combinação, padrão 1]
+ * 16 jogos por par cobrem todas as combinações de estilo: 6.048 duelos com 28 nações.
+ * node ferramentas/treinar-decks.js [repetições por combinação, padrão 1] [--baseline]
  */
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),ler=f=>fs.readFileSync(path.join(root,f),'utf8');
@@ -25,8 +25,8 @@ for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++)for(let x=0;x<4;x++)
 }
 for(const id of ids)for(const e of estilos){let p=placar[id][e];p.taxa=+(100*p.vitorias/p.jogos).toFixed(2);}
 const perfis=Object.fromEntries(ids.map(id=>[id,{preferido:E.estilos.slice().sort((a,b)=>placar[id][b].taxa-placar[id][a].taxa)[0],resultados:placar[id]}]));
-fs.writeFileSync(path.join(root,'js/arena/perfis-decks.js'),'globalThis.AR_PERFIS_DECKS='+JSON.stringify(perfis)+';\n');
+if(process.argv[3]!=='--baseline')fs.writeFileSync(path.join(root,'js/arena/perfis-decks.js'),'globalThis.AR_PERFIS_DECKS='+JSON.stringify(perfis)+';\n');
 const csv=['Nação;Original;Ofensivo;Equilibrado;Controle;Melhor personalizado;Partidas;Taxa geral'];
 for(const id of ids){const p=placar[id],n=estilos.reduce((a,e)=>a+p[e].jogos,0),v=estilos.reduce((a,e)=>a+p[e].vitorias,0);csv.push([D[id].pais.nome,...estilos.map(e=>p[e].taxa.toFixed(2).replace('.',',')),perfis[id].preferido,n,(100*v/n).toFixed(2).replace('.',',')].join(';'));}
-fs.writeFileSync(path.join(root,'ferramentas/relatorio-variantes.csv'),'\uFEFF'+csv.join('\n')+'\n');
-console.log(feitos+' duelos concluídos; 0 falhas. Perfis e relatório salvos.');
+fs.writeFileSync(path.join(root,process.argv[3]==='--baseline'?'ferramentas/relatorio-antes-ativacoes.csv':'ferramentas/relatorio-variantes.csv'),'\uFEFF'+csv.join('\n')+'\n');
+console.log(feitos+' duelos concluídos; 0 falhas. '+(process.argv[3]==='--baseline'?'Referência salva.':'Perfis e relatório salvos.'));

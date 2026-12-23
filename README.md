@@ -288,3 +288,21 @@ Alteração visual e de acesso às ações; não modifica cartas, custos, equil�
 - As duas nações têm lista original de 40 cartas, 20 suportes cada, três variantes personalizáveis, artes para cartas, capital e saga, núcleo interativo, Oferendas Nacionais e lógica específica de IA.
 - Simulação focada em todos os pares que envolvem as duas novas nações, com as quatro listas (original, ofensiva, equilibrada e controle), quatro sementes por combinação: 3.392 duelos sem falhas. Nigéria 53,30% e Indonésia 47,69% de vitórias gerais. Consulte `ferramentas/relatorio-dominios.csv` e `ferramentas/relatorio-dominios-detalhes.json`. São resultados da IA de simulação, não estatísticas humanas ou uma promessa de equilíbrio perfeito.
 - Para repetir: `node ferramentas/treinar-dominios.js 4`. Regressão: `node ferramentas/testar-dominios.js --artes`.
+
+## Academia das Nações — partida guiada
+
+- No menu principal, entre na **Academia das Nações**, ou escolha **Academia** entre os modos da Arena. Selecione uma das 28 nações e comece a lição com o deck original. Quatro cartas de estudo dessa lista são preparadas no topo do deck para a mão inicial, mas ainda é possível trocá-las. A abertura guiada não existe nas partidas comuns ou online.
+- Cada lição acompanha a escolha da mão, primeira carta, mecânica nacional, combate e Saga (a Austrália inclui uma meta adicional de ativação manual). A faixa de instruções destaca onde interagir; as metas avançam conforme as ações reais, inclusive fora de ordem. É possível minimizar as dicas e continuar jogando.
+- O rival de treino segue as regras normais, mas usa jogadas previsíveis: no máximo uma invocação planejada por rodada, ataques pequenos, bloqueios simples e sem usar a mão oculta do aprendiz. As lições não dependem de vitória e não alimentam a memória da IA nem a Conquista Mundial. O navegador registra a conclusão por nação em `arena.academia.v1`.
+
+### Austrália — escolha sua reanimação
+
+O **Leito do Rio** (duas espécies registradas) e a **Galeria da Opala Viva** deixam de consumir Veios automaticamente no início da rodada. Cada um prepara uma reanimação independente: abra o Cofre dos Veios, escolha **Reanimar** na sua vez, com a Pilha vazia e uma vaga no banco. O Leito exige pelo menos um Veio, a Galeria dois; cada ativação usa apenas o Veio mais antigo. Não custa Influência nem passa a vez, e cada oportunidade expira ao mudar de rodada. Reviver por outras cartas mantém a regra original. A IA conhece as novas ações.
+
+Protocolo online da Arena: **14** (ambos os jogadores devem atualizar). Regressão: `node ferramentas/testar-academia.js`, `node ferramentas/testar-nucleos.js` e `node ferramentas/testar-rede.js`. As simulações não substituem teste humano de usabilidade ou balanceamento.
+
+## Revisão geral de ativações e balanceamento (28 nações)
+
+O núcleo nacional agora exibe os poderes preparados, com escolha do momento, do alvo ou do sentido quando pertinente. São 26 fontes de ativação manual novas; as seis cartas de ouro das Bahamas e dois efeitos de lapidação da Austrália pedem escolha explícita de gasto. A IA de Instinto considera as circunstâncias, e o Mestre/Difícil pode simular as alternativas de ativação e consumo de recurso. Os demais gatilhos continuam automáticos quando são parte estrutural das regras.
+
+O relatório completo, com a auditoria das 28 nações, está em [REVISAO-ATIVACOES.md](REVISAO-ATIVACOES.md). `ferramentas/relatorio-antes-ativacoes.csv` preserva a referência e `ferramentas/relatorio-variantes.csv` apresenta os resultados finais. O protocolo online atual é **15**. Regressões: `node ferramentas/testar-ativacoes.js`, `node ferramentas/testar-nucleos.js` e `node ferramentas/testar-ia.js`.

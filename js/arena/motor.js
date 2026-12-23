@@ -1022,9 +1022,24 @@ const AR = (() => {
     return p.campo.length < CAMPO_MAX;
   }
   /* Grito com alvo: se o alvo for do rival, a mesa marca a unidade mirada. */
-  const gritoCom = (p, u, d, alvo) => { if (alvo && alvo.kw && alvo.dono !== p.i) fx('mira', { p, u: alvo, nome: d.nome }); comOrigem(d.nome, () => d.grito(u, alvo)); };
+  // O jogador declara o gasto opcional ANTES da ação; a carta só o consome se resolver.
+  api.opcoesRecurso=(p,d,alvo=null)=>{
+    const r=d?.recurso;if(!r)return [0];
+    const saldo=r.tipo==='ouro'?(p.moedas||0):r.tipo==='veio'?(p.auVeios?.length||0):0;
+    if(r.variavel)return alvo?Array.from({length:Math.min(r.custo,saldo)+1},(_,i)=>i):[0];
+    return saldo>=r.custo?[0,r.custo]:[0];
+  };
+  function recursoDeclarado(p,d,alvo,op){
+    const xs=api.opcoesRecurso(p,d,alvo);
+    const n=op?.recurso??(p.ia&&typeof AR_IA!=='undefined'&&AR_IA.recurso?AR_IA.recurso(p,d,alvo,xs):0);
+    return xs.includes(n)?n:null;
+  }
+  const gritoCom = (p, u, d, alvo, recurso=0) => { if (alvo && alvo.kw && alvo.dono !== p.i) fx('mira', { p, u: alvo, nome: d.nome }); comOrigem(d.nome, () => d.grito(u, alvo,recurso)); };
   api.jogar = (p, c, alvo = null, alvo2 = null, op = {}) => {
     if (!api.podeJogar(p, c)) return false;
+    const recurso=recursoDeclarado(p,c.d,alvo,op);
+    if(recurso===null)return false;
+    if(c.d.tipo==='unidade'&&c.d.recurso&&alvo&&c.d.alvo&&!api.alvos(p,c.d.alvo).includes(alvo))return false;
     const nReviver=api.quantidadeReviver(p,c);
     const reviver=nReviver?(op?.reviver??(p.ia?api.escolhaReviverIA(p,c):null)):[];
     if(nReviver){
@@ -1075,7 +1090,7 @@ const AR = (() => {
       jogouRomanizada(p, c);
       if (c.d.signo && G.ano === c.d.signo) p.nascido = G.rodada;
       log(`${p.nome} joga ${c.d.nome}.`, 'invocar');
-      if (u && c.d.grito) gritoCom(p, u, c.d, alvo && api.noCampo(alvo) ? alvo : escolherAlvoGrito(p, u, true));
+      if (u && c.d.grito) gritoCom(p, u, c.d, alvo && api.noCampo(alvo) ? alvo : escolherAlvoGrito(p, u, true),recurso);
       if (u) evento('invocar', { p, u });
     } else if (c.d.tipo === 'equipamento') {
       pagar(p, custo, false);
@@ -1114,10 +1129,10 @@ const AR = (() => {
         log(p.nome+' usa '+c.d.nome+' instantaneamente. A prioridade continua com '+p.nome+'.','tatica');
         fx('tatica',{p,c,alvo});
         G.passes=0;
-        resolverTatica(p,{tipo:'tatica',p:p.i,c,alvo,reviver});
+        resolverTatica(p,{tipo:'tatica',p:p.i,c,alvo,reviver,recurso});
         return true;
       }
-      empilhar(p, { tipo: 'tatica', c, alvo, reviver });
+      empilhar(p, { tipo: 'tatica', c, alvo, reviver,recurso });
       return true;
     }
     if(c.d.simbolo)Horizontes.escrita(p,c.d.simbolo);
@@ -1141,7 +1156,7 @@ const AR = (() => {
     return true;
   };
   function resolverTatica(p,it) {
-    comOrigem(it.c.d.nome, () => { it.c.d.efeito({ dono:p.i,d:it.c.d },it.alvo,it.reviver); limpar(); });
+    comOrigem(it.c.d.nome, () => { it.c.d.efeito({ dono:p.i,d:it.c.d },it.alvo,it.reviver,it.recurso||0); limpar(); });
     if (G.vencedor !== null) return;
     evento('tatica',{p,c:it.c,alvo:it.alvo});
     dispararSegredos(api.oponente(p),'tatica',{p,c:it.c});
@@ -1153,7 +1168,7 @@ const AR = (() => {
     item.id = uid++;
     G.pilha.push(item);
     const nome = nomeItem(item);
-    log(`${p.nome} usa ${nome}${item.alvo ? ` em ${item.alvo.d.nome}` : ''}. O rival pode responder.`, 'tatica');
+    log(`${p.nome} usa ${nome}${item.alvo ? ` em ${item.alvo.d.nome}` : ''}${item.recurso?' (gasto opcional: '+item.recurso+')':''}. O rival pode responder.`, 'tatica');
     fx(item.tipo === 'poder' ? 'poder' : 'tatica', { p, c: item.c, P: item.P, alvo: item.alvo });
     if (item.alvo && item.alvo.kw && item.alvo.dono !== p.i) fx('mira', { p, u: item.alvo, nome: nome.replace('o Poder ', '') });
     fx('pilha', { p, item });
@@ -1183,7 +1198,7 @@ const AR = (() => {
         comOrigem('Gáe Bulg Ascendida · ataque de Cú Chulainn',()=>gaeAtaque(p));
         continue;
       }
-      if (it.tipo === 'poder') { log(`Resolve: ${it.P.nome}.`, 'lider'); comOrigem(it.P.nome, () => { it.P.efeito(p, it.alvo); limpar(); }); if (G.vencedor === null && (api.mundo() === 'festival' || api.bencao(p, 'festival'))) festivalPoder(p); continue; }
+      if (it.tipo === 'poder') { log(`Resolve: ${it.P.nome}.`, 'lider'); comOrigem(it.P.nome, () => { it.P.efeito(p, it.alvo,it.recurso||0); limpar(); }); if (G.vencedor === null && (api.mundo() === 'festival' || api.bencao(p, 'festival'))) festivalPoder(p); continue; }
       log(`Resolve: ${it.c.d.nome}.`, 'tatica');
       resolverTatica(p,it);
     }
@@ -1232,16 +1247,17 @@ const AR = (() => {
     p.peste.permVida += n;
     fx('peste', { p });
   }
-  api.usarPoder = (p, alvo = null) => {
+  api.usarPoder = (p, alvo = null, op={}) => {
     if (!api.podePoder(p)) return false;
     const P = api.poderAtual(p);
     if (P.alvo && (alvo ? !api.alvos(p, P.alvo).includes(alvo) : !P.alvo.opcional)) return false;
+    const recurso=recursoDeclarado(p,P,alvo,op);if(recurso===null)return false;
     const custo = api.custoPoder(p);
     p.inf -= custo;
     gastou(p, custo);
     p.lider.usos=api.usosPoder(p)+1;
     p.lider.usado = G.rodada;
-    empilhar(p, { tipo: 'poder', P, alvo });
+    empilhar(p, { tipo: 'poder', P, alvo,recurso });
     return true;
   };
 
@@ -1602,6 +1618,7 @@ const AR = (() => {
       Dominios.inicio(p);
       if (api.temLei(p, 'correnteza')) api.agitar(p, 1);
       if (api.temLei(p, 'jin')) for (const u of p.campo) if (u.dano && u.d.evolui) api.curar(u, 1);
+      for(const c of [...p.campo,...p.continuas])if(c.d.manual)c.manualRodada=G.rodada;
       for (const u of p.campo.slice()) if (u.d.noInicio) comOrigem(u.d.nome, () => u.d.noInicio(u));
     }
     evento('rodada', {});
@@ -2046,6 +2063,13 @@ const AR = (() => {
       for (const [cid, n] of lista) for (let k = 0; k < n; k++) p.deck.push(carta(cid, i));
       if (D.sol) p.sol = A.solInicial;
       embaralhar(p.deck);
+      if(i===0&&opcoes.tutorial&&!G.online&&!ia[0]&&ia[1]&&!opcoes.listas?.[0]&&Array.isArray(opcoes.maoTreino)){
+        const prontas=[];
+        for(const id of opcoes.maoTreino.slice(0,A.maoInicial)){
+          const k=p.deck.findIndex(c=>c.id===id);if(k>=0)prontas.push(p.deck.splice(k,1)[0]);
+        }
+        p.deck.unshift(...prontas);
+      }
       return p;
     });
     G.ciclo = [deckA, deckB].some(id => AR_DECKS[id].ciclo); G.noite = false; G.luaPresa = false; G.noiteEterna = false;
@@ -2075,8 +2099,27 @@ const AR = (() => {
   api.rede = null;
   const sorteio = semente => { let s = semente >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
   api.podeReanimarOpala=(p,fonte)=>api.minhaVez(p)&&G.fase==='acao'&&!G.pilha.length&&auPodeReanimar(p,fonte);
+  api.ativacoesPreparadas=p=>!G?[]:[...p.campo,...p.continuas].filter(c=>c.d.manual&&c.manualRodada===G.rodada);
+  api.ativacoes=p=>{
+    const xs=[];
+    for(const c of api.ativacoesPreparadas(p)){
+      const m=c.d.manual;if(m.pode&&!m.pode(p,c))continue;
+      for(const v of m.variantes||[{id:'usar',nome:m.nome,efeito:m.efeito}]){
+        if(v.pode&&!v.pode(p,c))continue;
+        for(const a of m.alvo?api.alvos(p,m.alvo).filter(u=>m.alvo.quem!=='inimigo'||u.dono!==p.i&&!u.d.peste):[null])
+          xs.push({k:'manual-'+c.uid+'-'+v.id,nome:v.nome,fonte:c,alvo:a,efeito:v.efeito});
+      }
+    }
+    return xs;
+  };
   api.acaoNacao=(p,k,u)=>{
     if(!api.minhaVez(p)||G.fase!=='acao'||G.pilha.length)return false;
+    if(k.startsWith('manual-')){
+      const a=api.ativacoes(p).find(x=>x.k===k&&x.alvo===(u||null));if(!a)return false;
+      a.fonte.manualRodada=0;G.passes=0;
+      log(p.nome+' ativa '+a.nome+(u?' em '+u.d.nome:'')+'.','saga');
+      comOrigem(a.fonte.d.nome,()=>a.efeito(p,u,a.fonte));limpar();return true;
+    }
     if(p.deckId==='kr'){
       if(Object.hasOwn(Horizontes.elementos,k)) {p.tinta=k;return true;}
       if(k==='pos'){p.posicao=p.posicao?0:1;return true;}
@@ -2119,7 +2162,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.auLeitoPronto||0,p.auGaleriaPronta||0,(p.auVeios||[]).join(','),(p.auEspecies||[]).join(','),p.dominioEscolhido||'',p.vinculoRodada||0,p.efeitosDominio||0,JSON.stringify(p.vinculos||{}),JSON.stringify(p.usosDominio||{}),[...(p.tiposDominio||[])].join(','),p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + (u.primeiraMascara?1:0)+(u.primeiraIlha?1:0)+(u.primeiroComercio?1:0)+':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')+':'+(x.recurso||0)).join(','), ...G.jog.map(p => [p.oferta||0,p.ofertaEvolucao||0,p.auLeitoPronto||0,p.auGaleriaPronta||0,[...p.campo,...p.continuas].filter(c=>c.d.manual).map(c=>c.uid+":"+ (c.manualRodada||0)).join(","),(p.auVeios||[]).join(','),(p.auEspecies||[]).join(','),p.dominioEscolhido||'',p.vinculoRodada||0,p.efeitosDominio||0,JSON.stringify(p.vinculos||{}),JSON.stringify(p.usosDominio||{}),[...(p.tiposDominio||[])].join(','),p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + (u.primeiraMascara?1:0)+(u.primeiraIlha?1:0)+(u.primeiroComercio?1:0)+':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;
