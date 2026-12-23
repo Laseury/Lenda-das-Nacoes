@@ -1886,7 +1886,7 @@ const AR = (() => {
     ma: ['Avance uma etapa da sua caravana mais adiantada.',p=>!!ofertaCaravana(p),p=>maAvancar(ofertaCaravana(p))],
     mn: ['Dê Esmagar ao aliado de maior Ataque que ainda não o tenha, nesta rodada.',p=>!!ofertaSemKw(p,'esmagar'),p=>api.darKw(ofertaSemKw(p,'esmagar'),'esmagar')],
     eg: ['Cure 2 da Capital.',p=>p.capital<CAPITAL,p=>api.curarCapital(p,2)],
-    kr: ['Componha um símbolo da tinta selecionada.',()=>true,p=>Horizontes.escrita(p,p.tinta||'F')],
+    kr: ['Adicione um símbolo da tinta selecionada à Escritura. Indisponível enquanto uma receita completa estiver reservada.',p=>!Horizontes.receitaPronta(p),p=>Horizontes.escrita(p,p.tinta||'F')],
     nl: ['Altere a Maré em 1 conforme a direção selecionada.',p=>!p.baixar||(G.mare||0)>0,p=>Horizontes.mare(p.baixar?-1:1)],
     mx: ['Reduza sua Dívida Espiritual em 1.',p=>p.divida>0,p=>Horizontes.divida(p,-1)],
     bs: ['Receba uma Moeda de Ouro para gastar em habilidades piratas.',()=>true,p=>Piratas.ouro(p,1)],
@@ -2170,6 +2170,10 @@ const AR = (() => {
       comOrigem(a.fonte.d.nome,()=>a.efeito(p,u,a.fonte));limpar();fx('manual',{p,fonte:a.fonte,alvo:u,acao:k,nome:a.nome});return true;
     }
     if(p.deckId==='kr'){
+      if(k==='compor-escritura'){
+        if(!Horizontes.compor(p))return false;
+        G.passes=0;limpar();fx('acaoNacao',{p,acao:k});return true;
+      }
       if(Object.hasOwn(Horizontes.elementos,k)) {p.tinta=k;return true;}
       if(/^casa-[0-2]$/.test(k)){const i=Number(k.at(-1));if(!Horizontes.livres(p).includes(i))return false;p.posicao=i;return true;}
       if(k==='limpar-escrita'&&p.tracos){p.tracos='';p.posicao=null;log(p.nome+' limpa a Escritura atual.','saga');return true;}

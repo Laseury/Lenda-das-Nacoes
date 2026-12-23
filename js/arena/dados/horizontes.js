@@ -145,7 +145,7 @@ const Horizontes = (() => {
   magia(kr,13,'Espelho de Prata',2,efeitos[5][2],retorno,{ressurreicao:true});
   const artesNovas=['a_kr_sup_9','a_kr_sup_10','a_kr_sup_13','a_kr_sup_11','a_kr_sup_15','a_kr_sup_12','a_kr_sup_6','a_kr_sup_4','a_kr_sup_14','a_kr_sup_2','a_kr_sup_5','a_kr_sup_17','a_kr_sup_3','a_kr_sup_16'];
   efeitos.forEach(([n,c,t,e,extra],i)=>magia(kr,Number(cartasReceita[i].split('_').at(-1)),n,c,t,e,{ficha:true,escritura:true,...(i===5?{ressurreicao:true}:{}),...(i>=6?{arte:artesNovas[i-6]}:{}),...extra}));
-  magia(kr,20,'Decreto Celestial',1,'Repita as últimas duas composições. Escolha os alvos de ressurreição, se houver.',(p,_,ids)=>{
+  magia(kr,20,'Decreto Celestial',1,'Repita as últimas duas composições. Escolha os alvos de ressurreição; os demais alvos são escolhidos automaticamente.',(p,_,ids)=>{
     const alvos=[...(ids||[])];
     for(const i of p.ultimas||[]){if(jogo().vencedor!==null)break;if(i===5)retorno(p,null,[alvos.shift()]);else efeitos[i]?.[3](p);}
   },{ficha:true,repetirObras:true});

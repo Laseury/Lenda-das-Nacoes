@@ -12,7 +12,7 @@ function inicio(a=AR,online=null){
   return g;
 }
 function resolve(a,g){assert.ok(g.pilha.length);assert.ok(a.passar(g.jog[g.vez]));assert.equal(g.pilha.length,0);}
-const preparar=(h,p,seq)=>{for(const s of seq)h.escrita(p,s);return p.escrituras.at(-1);};
+const preparar=(h,p,seq)=>{for(const s of seq)h.escrita(p,s);assert.ok(h.compor(p));return p.escrituras.at(-1);};
 const mao=(a,p,id)=>{a.paraMao(p,id);return p.mao.at(-1);};
 const vez=(g,p)=>{g.vez=p.i;g.fase='acao';};
 
@@ -21,6 +21,11 @@ const vez=(g,p)=>{g.vez=p.i;g.fase='acao';};
   const g=inicio(),[p,q]=g.jog,u=AR.invocar(q,'a_br_sambista');AR.buff(u,0,5,false);
   const vida=AR.vida(u);
   for(let i=0;i<3;i++){vez(g,p);assert.ok(AR.jogar(p,mao(AR,p,'a_kr_0')));}
+  assert.equal(p.tracos,'FFF');assert.equal(p.escrituras.length,0);assert.equal(p.obras?.size||0,0);
+  assert.equal(AR.acaoNacao(p,'compor-escritura'),false,'Sem prioridade');
+  assert.equal(H.escrita(p,'A'),false);assert.equal(p.tracos,'FFF');
+  g.rodada++;vez(g,p);const deck=p.deck.length;
+  assert.ok(AR.acaoNacao(p,'compor-escritura'));assert.equal(g.vez,p.i);assert.equal(p.deck.length,deck-1);
   const c=p.escrituras[0];assert.equal(c.id,'a_kr_14');assert.equal(c.seq,'FFF');
   assert.equal(p.tracos,'');assert.equal(p.escrituras.length,1);assert.ok(!p.mao.includes(c));assert.equal(AR.vida(u),vida);
   vez(g,p);const inf=p.inf;assert.ok(AR.jogar(p,c));assert.equal(p.inf,inf-2);
@@ -32,7 +37,7 @@ const vez=(g,p)=>{g.vez=p.i;g.fase='acao';};
   const g=inicio(),p=g.jog[0];
   for(let i=0;i<16;i++)AR.paraMao(p,'a_kr_0');const n=p.mao.length;
   const c=preparar(H,p,'FFF');assert.equal(c.id,'a_kr_14');assert.equal(p.mao.length,n);assert.equal(p.escrituras.length,1);
-  preparar(H,p,'FFA');assert.equal(p.escrituras.length,1);assert.equal(p.tracos,'FFA');
+  for(const s of 'FFA')H.escrita(p,s);assert.equal(AR.acaoNacao(p,'compor-escritura'),false);assert.equal(p.escrituras.length,1);assert.equal(p.tracos,'FFA');
   assert.equal(p.obras.size,1);assert.equal(p.mao.length,n);
 }
 // Pincel permite escolher cada casa vazia, mas nunca sobrescrever uma letra.
@@ -47,17 +52,18 @@ const vez=(g,p)=>{g.vez=p.i;g.fase='acao';};
   assert.equal(AR.jogar(p,c),false);assert.equal(p.inf,inf);
   assert.ok(AR.opcoesRecurso(p,c.d).includes(13)); // terceira casa -> F
   assert.ok(AR.jogar(p,c,null,null,{recurso:13}));assert.equal(p.tracos,'FFA');assert.equal(p.inf,inf-1);
-  resolve(AR,g);assert.equal(p.tracos,'');assert.equal(p.escrituras[0].id,'a_kr_14');
+  resolve(AR,g);assert.equal(p.tracos,'FFF');assert.equal(p.escrituras.length,0);vez(g,p);assert.ok(AR.acaoNacao(p,'compor-escritura'));assert.equal(p.tracos,'');assert.equal(p.escrituras[0].id,'a_kr_14');
   assert.equal(p.escrituras[0].seq,'FFF');assert.equal(p.obras.size,1);
 }
-// Todas as 216 sequências: somente as doze receitas legítimas preparam magias.
+// Todas as 216 sequências: nenhuma prepara automaticamente, somente receitas exatas permitem compor.
 {
   const g=inicio(),p=g.jog[0],alf=Object.keys(H.elementos);
   for(const a of alf)for(const b of alf)for(const c of alf){
     p.tracos='';p.escrituras=[];const seq=a+b+c;
     for(const l of seq)H.escrita(p,l);
-    assert.equal(p.escrituras.length,Number(H.receitas.includes(seq)),seq);
-    if(!H.receitas.includes(seq))assert.equal(p.tracos,seq);
+    assert.equal(p.escrituras.length,0,seq);assert.equal(p.tracos,seq);
+    assert.equal(!!H.receitaPronta(p),H.receitas.includes(seq),seq);
+    assert.equal(AR.acaoNacao(p,'compor-escritura'),H.receitas.includes(seq),seq);
   }
 }
 // O Pincel e a Retificação transmitem a casa, tinta e escolha pela rede.
@@ -71,18 +77,52 @@ const vez=(g,p)=>{g.vez=p.i;g.fase='acao';};
   for(const [h,v] of [[x.H,p],[y.H,q]]){h.escrita(v,'F');h.escrita(v,'F');}
   const c=mao(x.AR,p,'a_kr_28');mao(y.AR,q,'a_kr_28');
   assert.ok(x.AR.jogar(p,c,null,null,{recurso:13}));assert.ok(y.AR.passar(b.jog[1]));
+  assert.equal(p.tracos,'FFF');assert.equal(q.tracos,'FFF');assert.equal(p.escrituras.length,0);
+  vez(a,p);vez(b,q);assert.ok(x.AR.acaoNacao(p,'compor-escritura'));
   assert.equal(p.escrituras[0].seq,'FFF');assert.equal(q.escrituras[0].seq,'FFF');assert.equal(x.AR.resumo(),y.AR.resumo());
 }
 // Todas as receitas têm ids diferentes, custo e arte válidos; efeitos não são executados ao preparar.
 {
-  const g=inicio(),[p,q]=g.jog;assert.equal(H.receitas.length,12);assert.equal(new Set(H.cartasReceita).size,12);
+  const g=inicio(),[p,q]=g.jog;assert.equal(H.receitas.length,20);assert.equal(new Set(H.cartasReceita).size,20);
   p.capital=10;const u=AR.invocar(p,'a_kr_0'),b=AR.invocar(q,'a_br_sambista');const antes=[p.capital,AR.atk(u),AR.vida(b)];
   for(let i=0;i<H.receitas.length;i++){const c=preparar(H,p,H.receitas[i]);assert.equal(c.id,H.cartasReceita[i]);assert.ok(C[c.id].escritura&&C[c.id].custo>=0);assert.ok(fs.existsSync(path.join(__dirname,'..','arte',C[c.id].arte+'.jpg')));}
-  assert.deepEqual([p.capital,AR.atk(u),AR.vida(b)],antes);assert.equal(p.escrituras.length,12);assert.equal(p.obras.size,12);
+  assert.deepEqual([p.capital,AR.atk(u),AR.vida(b)],antes);assert.equal(p.escrituras.length,20);assert.equal(p.obras.size,20);
   assert.equal(p.lider.nivel,2);const imugi=AR.invocar(p,'a_kr_5');imugi.d.grito(imugi);assert.equal(imugi.id,'a_kr_21');assert.equal(AR.atk(imugi),10);
   const aurora=p.escrituras.find(c=>c.id===H.cartasReceita[11]);vez(g,p);assert.ok(AR.jogar(p,aurora));resolve(AR,g);assert.equal(AR.atk(u),antes[1]+1);assert.equal(p.capital,12);
 }
 // Espelho: escolha uma unidade que não seja a última; valide antes de pagar e reative o Grito de Guerra.
+// Novas receitas: oito efeitos distintos, alvos explícitos e defesa na pilha.
+{
+  for(const seq of H.receitas.slice(12)){
+    const g=inicio(),[p,q]=g.jog;
+    p.capital=12;q.capital=18;
+    const aliado=AR.invocar(p,'a_kr_2'),outro=AR.invocar(p,'a_kr_0'),inimigo=AR.invocar(q,'a_br_sambista'),rival=AR.invocar(q,'a_br_zumbi');
+    AR.buff(aliado,0,6,false);AR.dano(aliado,4);AR.buff(inimigo,0,6,false);
+    const va=AR.vida(aliado),vb=AR.vida(inimigo),aa=AR.atk(aliado),deck=p.deck.length;
+    const c=preparar(H,p,seq);
+    assert.equal(p.deck.length,deck-1);
+    assert.equal(AR.vida(aliado),va);assert.equal(AR.vida(inimigo),vb);
+    const alvo=c.d.alvo?.quem==='inimigo'?inimigo:c.d.alvo?aliado:null;
+    if(alvo)assert.equal(AR.jogar(p,c),false,'Escolha de alvo obrigatória '+seq);
+    assert.ok(AR.jogar(p,c,alvo));resolve(AR,g);
+    if(seq==='FVL'){assert.equal(AR.vida(inimigo),vb-3);assert.equal(q.capital,17);}
+    if(seq==='ATV'){assert.equal(AR.vida(aliado),va+4);assert.equal(p.capital,14);}
+    if(seq==='VSL'){assert.ok(AR.temKw(aliado,'barreira'));assert.equal(AR.vida(aliado),va+1);assert.ok(!AR.temKw(outro,'barreira'));}
+    if(seq==='TAS'){assert.ok(AR.temKw(aliado,'robusto'));assert.equal(AR.vida(aliado),va+3);}
+    if(seq==='SFT'){assert.ok(inimigo.atordoado);assert.equal(AR.vida(inimigo),vb-1);}
+    if(seq==='LAV'){assert.equal(p.deck.length,deck-3);assert.equal(p.capital,13);}
+    if(seq==='TFV'){assert.equal(AR.atk(aliado),aa+2);assert.equal(AR.vida(aliado),va+1);assert.equal(aliado.permAtk,2);}
+    if(seq==='ASL'){assert.equal(p.capital,14);assert.equal(AR.vida(rival),rival.d.vida-2);}
+  }
+}
+{
+  const g=inicio(),[p,q]=g.jog;
+  const alvo=AR.invocar(p,'a_kr_0'),c=preparar(H,p,'VSL');
+  vez(g,q);const a=mao(AR,q,'a_kr_29');assert.ok(AR.jogar(q,a,alvo));
+  assert.ok(AR.podeJogar(p,c));p.ia=true;assert.ok(IA.instinto(p));
+  assert.equal(g.pilha.at(-1).c.id,'a_kr_31');
+  resolve(AR,g);assert.ok(p.campo.includes(alvo));assert.equal(AR.vida(alvo),alvo.d.vida+1);
+}
 {
   const g=inicio(),[p,q]=g.jog;p.mortos.push('a_kr_2','a_kr_7');const c=mao(AR,p,'a_kr_13'),inf=p.inf,deck=p.deck.length;
   assert.equal(AR.quantidadeReviver(p,c),1);assert.equal(AR.jogar(p,c),false);
@@ -144,4 +184,4 @@ const vez=(g,p)=>{g.vez=p.i;g.fase='acao';};
   cem.onclick({target:{closest:()=>({dataset:{reviver:'a_kr_2'}})},stopPropagation(){}});
   assert.ok(!cem.open);assert.equal(p.escrituras.length,0);assert.equal(p.inf,8);resolve(v.AR,g);assert.equal(p.campo[0].id,'a_kr_2');
 }
-console.log('Coreia: FFF manual, mão cheia, 12 receitas, Espelho, Lótus, Gritos de Guerra, Decreto, IA, rede e controladores da interface OK.');
+console.log('Coreia: reserva manual, 216 combinações, 20 receitas, Espelho, Lótus, Gritos de Guerra, Decreto, IA, rede e controladores da interface OK.');

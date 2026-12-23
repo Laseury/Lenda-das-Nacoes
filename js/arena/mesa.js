@@ -624,8 +624,9 @@ const AR_MESA = (() => {
   function painelNacao(q=eu(),compacto=false){
     const g=G();if(!g||!q)return '';
     const n=AR_NUCLEOS.dados(q,g),a=n.metricas[0],b=n.metricas[1];
-    const opalas=q.deckId==='au'&&['leito','galeria'].filter(k=>auPodeReanimar(q,k)).length,manuais=AR.ativacoesPreparadas(q).length,prontas=q.escrituras?.length||opalas||manuais;
-    return `<button type="button" class="ar-nucleo-card n-${q.nacao} ${compacto?'compacto':''} ${prontas?'prontas':''}" data-ar="nacao" data-nucleo="${q.i}" aria-haspopup="dialog" style="${nucleoEstilo(n)}" title="${esc(n.titulo)} — ${esc(q.nome)}">${compacto?'<span class="ar-nuc-lado">'+esc(E.assistindo?q.nome:q.i===EU?'Seu':'Rival')+'</span>':''}<span class="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</span><span class="ar-nuc-valor">${esc(String(a.valor))}</span><span class="ar-nuc-rotulo">${esc(a.rotulo)}</span>${nucleoProgresso(a)}${opalas?'<small>✦ '+opalas+' reanimação(ões) pronta(s)</small>':manuais?'<small>✦ '+manuais+' poder(es) preparado(s)</small>':b?'<small>'+esc(b.rotulo)+': '+esc(String(b.valor))+'</small>':''}<span class="ar-nuc-abrir" aria-hidden="true">↗</span></button>`;
+    const reservada=q.deckId==='kr'&&Horizontes.receitaPronta(q);
+    const opalas=q.deckId==='au'&&['leito','galeria'].filter(k=>auPodeReanimar(q,k)).length,manuais=AR.ativacoesPreparadas(q).length,prontas=reservada||q.escrituras?.length||opalas||manuais;
+    return `<button type="button" class="ar-nucleo-card n-${q.nacao} ${compacto?'compacto':''} ${prontas?'prontas':''}" data-ar="nacao" data-nucleo="${q.i}" aria-haspopup="dialog" style="${nucleoEstilo(n)}" title="${esc(n.titulo)} — ${esc(q.nome)}">${compacto?'<span class="ar-nuc-lado">'+esc(E.assistindo?q.nome:q.i===EU?'Seu':'Rival')+'</span>':''}<span class="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</span><span class="ar-nuc-valor">${esc(String(a.valor))}</span><span class="ar-nuc-rotulo">${esc(a.rotulo)}</span>${nucleoProgresso(a)}${reservada?'<small>✦ Receita pronta para compor</small>':opalas?'<small>✦ '+opalas+' reanimação(ões) pronta(s)</small>':manuais?'<small>✦ '+manuais+' poder(es) preparado(s)</small>':b?'<small>'+esc(b.rotulo)+': '+esc(String(b.valor))+'</small>':''}<span class="ar-nuc-abrir" aria-hidden="true">↗</span></button>`;
   }
   function assinaturaNucleo(g,q,p,n){return JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),q.dominioEscolhido,q.vinculoRodada,q.usosDominio,q.tinta,q.posicao,q.tracos,q.auLeitoPronto,q.auGaleriaPronta,AR.ativacoesPreparadas(q).map(c=>c.uid),q.continuas.map(c=>c.id),g.log?.length]);}
   function painelNacaoCompacto(){return '<div class="ar-nucleo-dock">'+painelNacao(cpu(),true)+painelNacao(eu(),true)+'</div>';}
@@ -656,12 +657,16 @@ const AR_MESA = (() => {
       a+='</div></section>';
     }
     if(id==='kr'){
-      const casas=Horizontes.casas(q),livres=Horizontes.livres(q),pos=Horizontes.casaPincel(q),comp=Horizontes.compativeis(casas);
+      const casas=Horizontes.casas(q),livres=Horizontes.livres(q),pos=Horizontes.casaPincel(q),comp=Horizontes.compativeis(casas),pronta=Horizontes.receitaPronta(q);
       a+='<section class="ar-nuc-section"><h3>Escritura atual</h3><div class="ar-kr-tracos"><div class="ar-kr-casas">'+casas.map((t,j)=>meu?'<button type="button" class="btn ar-kr-casa '+(j===pos?'sel':'')+'" value="casa-'+j+'" aria-pressed="'+(j===pos)+'" aria-label="Casa '+(j+1)+', '+(t==='-'?'vazia':Horizontes.elementos[t])+'" '+(vez&&t==='-'?'':'disabled')+'><small>Casa '+(j+1)+'</small><strong>'+esc(t==='-'?'·':t)+'</strong></button>':'<span>'+esc(t==='-'?'·':t)+'</span>').join('')+'</div><small>'+(!comp.length?'⚠ Não corresponde a nenhuma receita. Corrija com Retificação Celestial ou limpe a escrita.':(livres.length===3?'Escolha qualquer casa vazia e uma tinta para o Pincel Real.':'Receitas compatíveis: '+comp.join(' · ')))+'</small>'+(meu&&q.tracos?botao('limpar-escrita','Limpar escrita'):'')+'</div>';
-      a+='<h3>Magias prontas ('+(q.escrituras?.length||0)+')</h3><p>O custo é pago apenas ao ativar a composição.</p><div class="ar-kr-magias">';
+      if(pronta){
+        const c=AR_CARTAS[pronta.id];
+        a+=`<article class="ar-kr-magia ar-kr-reserva"><span class="ar-kr-arte" ${bg(c.arte)}></span><div><small>✦ RECEITA COMPLETA · ${pronta.seq}</small><b>${esc(c.nome)}</b><p>${esc(c.texto)}</p><small>◆${c.custo} · ${c.velocidade==='rapida'?'Rápida':'Lenta'}</small><p>As letras ficam reservadas até você compor. Nenhuma magia é criada automaticamente.</p></div>${meu?botao('compor-escritura','Compor Escritura · grátis'):''}</article>`;
+      }
+      a+='<h3>Magias prontas ('+(q.escrituras?.length||0)+')</h3><p>Componha quando quiser. A magia fica guardada aqui; pague o custo somente ao ativá-la.</p><div class="ar-kr-magias">';
       a+=(q.escrituras||[]).map(c=>{
-        const ok=meu&&vez&&AR.podeJogar(p,c),motivo=!meu||ok?'':!vez?'Aguarde sua vez e a Pilha vazia.':c.d.ressurreicao&&!AR.quantidadeReviver(p,c)?(p.campo.length>=AR.CAMPO_MAX?'Campo cheio.':'Cemitério vazio.'):'Influência insuficiente.';
-        return `<article class="ar-kr-magia"><span class="ar-kr-arte" ${bg(c.d.arte)}></span><div><b>${esc(c.d.nome)}</b><small>${esc(c.seq||'')} · ◆${AR.custo(q,c)}</small><p>${esc(c.d.texto)}</p>${motivo?'<small>'+esc(motivo)+'</small>':''}</div>${meu?'<button type="button" class="btn pequeno primario" value="escritura-'+c.uid+'" '+(ok?'':'disabled')+'>Ativar</button>':''}</article>`;
+        const ok=meu&&podeAgir()&&AR.podeJogar(p,c),motivo=!meu||ok?'':AR.motivoCarta(p,c)||'Aguarde uma oportunidade de jogar.';
+        return `<article class="ar-kr-magia"><span class="ar-kr-arte" ${bg(c.d.arte)}></span><div><b>${esc(c.d.nome)}</b><small>${esc(c.seq||'')} · ◆${AR.custo(q,c)} · ${c.d.velocidade==='rapida'?'Rápida':'Lenta'}</small><p>${esc(c.d.texto)}</p>${motivo?'<small>'+esc(motivo)+'</small>':''}</div>${meu?'<button type="button" class="btn pequeno primario" value="escritura-'+c.uid+'" '+(ok?'':'disabled')+'>Ativar</button>':''}</article>`;
       }).join('')||'<p>Nenhuma magia preparada.</p>';
       a+='</div>';
       if(meu){
@@ -670,7 +675,7 @@ const AR_MESA = (() => {
         if(livres.length)a+=botao('abrir-poder','Adicionar '+(p.tinta||'F')+' na casa '+(pos+1)+' · ◆'+AR.custoPoder(p),null,AR.podePoder(p));
         a+='</div>';
       }
-      a+='<details class="ar-kr-receitas"><summary>Consultar as '+Horizontes.receitas.length+' receitas</summary><div class="ar-nuc-lista">'+Horizontes.receitas.map((seq,j)=>{const c=AR_CARTAS[Horizontes.cartasReceita[j]];return `<article class="ar-nuc-item"><span class="ar-kr-arte" ${bg(c.arte)}></span><div><b>${esc(seq)} · ${esc(c.nome)} · ◆${c.custo}</b><p>${esc(c.texto)}</p></div></article>`;}).join('')+'</div></details></section>';
+      a+='<details class="ar-kr-receitas"><summary>Consultar as '+Horizontes.receitas.length+' receitas</summary><div class="ar-nuc-lista">'+Horizontes.receitas.map((seq,j)=>{const c=AR_CARTAS[Horizontes.cartasReceita[j]];return `<article class="ar-nuc-item"><span class="ar-kr-arte" ${bg(c.arte)}></span><div><b>${esc(seq)} · ${esc(c.nome)} · ◆${c.custo} · ${c.velocidade==='rapida'?'Rápida':'Lenta'}</b><p>${esc(c.texto)}</p></div></article>`;}).join('')+'</div></details></section>';
     }
     if(id==='mx'&&meu){
       a+='<section class="ar-nuc-section"><h3>Administre a dívida</h3><div class="ar-nuc-acoes">'+botao('quitar','Quitar 1 · ◆1',null,p.inf>=1&&p.divida>0)+'</div><h4>Ritual de sacrifício</h4><div class="ar-nuc-acoes">';
@@ -713,12 +718,13 @@ const AR_MESA = (() => {
     dlg.onclick=e=>{
       const b=e.target.closest('button');if(!b||b.disabled)return;
       if(b.value==='fechar'){dlg.close();return;}
-      if(g!==G()||!vez||(!meu&&b.value!=='drenar'))return;
+      if(g!==G())return;
+      if(b.value.startsWith('escritura-')){const c=(p.escrituras||[]).find(x=>String(x.uid)===b.value.slice(10));if(meu&&podeAgir()&&c&&AR.podeJogar(p,c)){dlg.close();limparModo();clicarMao(c);}return;}
+      if(!vez||(!meu&&b.value!=='drenar'))return;
       dlg.close();
-      if(b.value.startsWith('escritura-')){const c=(p.escrituras||[]).find(x=>String(x.uid)===b.value.slice(10));if(c){limparModo();clicarMao(c);}return;}
       if(b.value==='abrir-oferenda'||b.value==='abrir-poder'){clicarBotao(b.value==='abrir-oferenda'?'oferenda':'poder');return;}
       acao(()=>AR.acaoNacao(p,b.value,[...AR.todas(),...(p.expedicoes||[]).map(e=>e.u)].find(u=>String(u.uid)===b.dataset?.alvo)));
-      if(['sentido','limpar-escrita','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||b.value.startsWith('casa-')||b.value.startsWith('papel-')||b.value.startsWith('dom-escolher-'))abrirNacao(i);
+      if(['sentido','compor-escritura','limpar-escrita','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||b.value.startsWith('casa-')||b.value.startsWith('papel-')||b.value.startsWith('dom-escolher-'))abrirNacao(i);
     };
     if(!dlg.open)dlg.showModal();
     guiarNucleo(dlg);
@@ -1952,7 +1958,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 20;
+  const VERSAO = 21;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;

@@ -13,7 +13,7 @@ for(const id of ['kr','nl','mx']){
   for(const d of Object.values(C).filter(x=>!x.suporte&&x.id.startsWith('a_'+id+'_')))artes.add(d.arte);
   artes.add('ce_'+id);artes.add('sg_'+id);
 }
-assert.equal(artes.size,71);
+assert.equal(artes.size,79);
 for(const id of artes){
   const bytes=fs.readFileSync(path.join(__dirname,'../arte/'+id+'.jpg'));
   assert.equal(bytes.readUInt16BE(0),0xffd8,id);
@@ -22,11 +22,13 @@ for(const id of artes){
 const iniciar=(a,b)=>AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:101});
 {
   const g=iniciar('kr','nl'),[p,q]=g.jog;
+  AR.manterMao(p);AR.manterMao(q);g.vez=p.i;g.fase='acao';
   p.mao=[];
   const u=AR.invocar(p,'a_kr_5');
   for(const [i,seq] of H.receitas.entries()){
     if(i<6)p.mao=[];
     for(const s of seq)H.escrita(p,s);
+    assert.ok(AR.acaoNacao(p,'compor-escritura'));
     assert.ok(p.escrituras.some(c=>c.id===H.cartasReceita[i]));
   }
   assert.equal(u.id,'a_kr_21');
@@ -40,6 +42,7 @@ const iniciar=(a,b)=>AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:101}
   const terra=Array.from({length:3},()=>AR.invocar(p,'a_kr_1'));
   assert.equal(AR.filtrarMare([...terra,navio]).length,3);
   q.mortos.push('a_nl_7');
+  p.mao=[]; // mantenha espaço para a devolução causada pela cheia
   H.mare(1);
   assert.equal(g.mare,2);
   assert.equal(AR.vida(q.campo.find(x=>x.id==='a_nl_7')),3);
@@ -84,4 +87,4 @@ const iniciar=(a,b)=>AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:101}
   assert.equal(b.estado().jog[0].tinta,'V');
   assert.equal(a.resumo(),b.resumo());
 }
-console.log('71 artes, mapa, 12 receitas, transformação, maré, crédito, sacrifício, ascensões e Coroa OK.');
+console.log('79 artes, mapa, 20 receitas, transformação, maré, crédito, sacrifício, ascensões e Coroa OK.');

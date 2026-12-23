@@ -57,6 +57,8 @@ for(const id of Object.keys(D)){
   const g=inicio('kr','kr'),[p,q]=g.jog;
   for(const s of 'FFF')H.escrita(p,s);
   for(const s of 'LFA')H.escrita(q,s);
+  M.abrirNacao(0);assert.match(nac.innerHTML,/value="compor-escritura"/);assert.ok(!nac.innerHTML.includes('value="escritura-'));
+  nac.onclick({target:{closest:()=>({value:'compor-escritura',dataset:{}})}});
   M.abrirNacao(0);assert.match(nac.innerHTML,/value="escritura-/);
   M.abrirNacao(1);assert.ok(!nac.innerHTML.includes('value="escritura-'));assert.match(nac.innerHTML,/Lótus do Retorno/);
 }

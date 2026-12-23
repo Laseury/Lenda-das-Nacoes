@@ -39,7 +39,7 @@
   suporte('rm','Dê Desafio a um aliado nesta rodada.',{nome:'Ordem da legião',ataque:true,alvo:aliado,efeito:(p,u)=>AR.darKw(u,'desafio')});
   suporte('ma','Avance todas as caravanas aliadas.',{nome:'Apressar a caravana',tipo:'caravana',pode:p=>maComboios(p).some(u=>u.etapas<3),efeito:p=>maComboios(p).forEach(maAvancar)});
   suporte('mn','Dê +2/+0 ao aliado escolhido nesta rodada.',{nome:'Impulso da horda',ataque:true,alvo:aliado,efeito:(p,u)=>AR.buff(u,2,0)});
-  suporte('kr','Componha um símbolo Fogo (F).',{nome:'Traçar Fogo',tipo:'escritura',efeito:p=>Horizontes.escrita(p,'F')});
+  suporte('kr','Adicione um símbolo Fogo (F) quando não houver uma receita completa reservada.',{nome:'Traçar Fogo',tipo:'escritura',pode:p=>!Horizontes.receitaPronta(p),efeito:p=>Horizontes.escrita(p,'F')});
   suporte('nl','Escolha subir ou baixar 1 de maré.',AR_CARTAS.a_nl_8.manual);
   suporte('ca','Adiante uma viagem em uma rodada.',{nome:'Apressar expedição',tipo:'viagem',pode:p=>p.expedicoes?.length>0,efeito:p=>NovasRotas.adiantar(p)});
   suporte('vn','Dê +1/+0 a todos os aliados nesta rodada.',{nome:'Ordem de avanço',ataque:true,efeito:p=>AR.aliados(p).forEach(u=>AR.buff(u,1,0))});
