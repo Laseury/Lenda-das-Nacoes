@@ -59,7 +59,7 @@ function navegador(){
   }
   async function vez(){await ate(()=>G()&&G().vez===0&&!G().pilha.length&&G().fase==='acao'&&!G().pendente&&!q('#ar-leitura:not([hidden]) [data-ar="leu"]')&&!q('#ar-cine:not([hidden]) [data-ar="pular-cine"]'),{rot:'vez de jogar'});}
   function alvo(u){if(!u)throw Error('Alvo inválido');click(carta(u));}
-  function recurso(n){if(document.querySelector('#ar-cemiterio').open){const b=q('#ar-cemiterio [data-gasto="'+(n??0)+'"]');if(b)click(b);else {const rev=q('#ar-cemiterio [data-reviver]:not([data-reviver="cancelar"])');if(rev)click(rev);else throw Error('Escolha de recurso sem botão');}}}
+  function recurso(n){if(document.querySelector('#ar-cemiterio').open){if(q('#ar-cemiterio [data-ret-pos]')){const p=Horizontes.desCorrecao(n).pos;click('#ar-cemiterio [data-ret-pos="'+p+'"]');click('#ar-cemiterio [data-retificar="'+n+'"]');return;}const b=q('#ar-cemiterio [data-gasto="'+(n??0)+'"]');if(b)click(b);else {const rev=q('#ar-cemiterio [data-reviver]:not([data-reviver="cancelar"])');if(rev)click(rev);else throw Error('Escolha de recurso sem botão');}}}
   function play(id,a,op={}){
     const c=P().mao.find(x=>x.id===id);if(!c)throw Error('Carta ausente '+id);
     click(mao(c));if(q('#ar-foco [data-foco="jogar"]'))click('#ar-foco [data-foco="jogar"]');
@@ -135,7 +135,8 @@ function navegador(){
 }
 async function main(){
  const b=await abrir();await b.evalua('('+navegador.toString()+')()');
- const ids=process.argv[2]==='--visao'||process.argv[2]==='--curva'||process.argv[2]==='--assist'||process.argv[2]==='--contra'?[]:process.argv[2]?.split(',')||await b.evalua('Object.keys(AR_DECKS)');
+ if(process.argv.includes('--mobile')){await b.call('Emulation.setDeviceMetricsOverride',{width:process.argv.includes('--paisagem')?844:390,height:process.argv.includes('--paisagem')?390:844,deviceScaleFactor:1,mobile:true});await b.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});console.log('EDGE mobile: '+(process.argv.includes('--paisagem')?'844 × 390':'390 × 844')+', toque habilitado');}
+ const ids=process.argv.includes('--somente-correcoes')?[]:process.argv[2]==='--mobile'?await b.evalua('Object.keys(AR_DECKS)'):process.argv[2]==='--correcoes'?[]:process.argv[2]==='--visao'||process.argv[2]==='--curva'||process.argv[2]==='--assist'||process.argv[2]==='--contra'?[]:process.argv[2]?.split(',')||await b.evalua('Object.keys(AR_DECKS)');
  let total=0;
  if(process.env.CAPTURA_ACADEMIA){await b.evalua("window.__academiaE2E.click('[data-academia]');window.__academiaE2E.click('[data-mapa=kr]');true");await sleep(180);let img=await b.call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(process.env.CAPTURA_ACADEMIA,Buffer.from(img.data,'base64'));console.log('Captura Academia: '+process.env.CAPTURA_ACADEMIA);}
  for(const id of ids){const n=await b.evalua('window.__academiaE2E.run('+JSON.stringify(id)+')');total+=n;console.log('EDGE '+id+': '+n+' etapas OK');}
@@ -188,6 +189,51 @@ async function main(){
    const prev=await b.evalua("(()=>{const e=window.__academiaE2E;e.click('[data-assist-close]');const g=AR.estado(),p=g.jog[0];g.vez=0;g.estandarte=0;g.atacou=false;p.inf=0;AR_MESA.render();const c=p.mao[0];const motivo=AR.motivoCarta(p,c);const m=[...document.querySelectorAll('#ar-mao-eu [data-uid]')].find(x=>+x.dataset.uid===c.uid);e.click(m);const explicacao=document.querySelector('.ar-motivo-carta')?.innerText||document.querySelector('.ar-toast')?.innerText||m.getAttribute('aria-label');e.click('[data-foco=fechar]',false);const u=p.campo[0];e.click([...document.querySelectorAll('#ar-fila-eu [data-uid]')].find(x=>+x.dataset.uid===u.uid));e.click('[data-ar=prever-combate]');return {motivo,explicacao,txt:document.querySelector('#ar-assist-modal').innerText};})()");assert.match(prev.motivo,/Influência/);assert.match(prev.explicacao,/Influência/);assert.match(prev.txt,/Previsão de Combate/);assert.match(prev.txt,/Capital rival/);
    const pos=await b.evalua("(async()=>{const e=window.__academiaE2E;e.click('[data-assist-close]');const g=AR.estado();AR.desistir(g.jog[1]);AR_MESA.render();await e.ate(()=>!document.querySelector('#ar-fim').hidden,{andar:false,rot:'relatório'});return {fim:!document.querySelector('#ar-fim').hidden,analise:document.querySelector('.ar-analise')?.innerText};})()");assert.ok(pos.fim);assert.match(pos.analise,/Relatório tático/);const replay=await b.evalua("(()=>{const e=window.__academiaE2E;const b=document.querySelector('.ar-analise [data-ar=replay-momento]');if(!b)return false;e.click(b);return document.querySelector('#ar-jogo').classList.contains('replay');})()");assert.ok(replay);
    console.log('EDGE: laboratório, Atlas das Eras, glossário, conselho persistente, explicação, combate e análise pós-partida OK.');
+ }
+
+ if((process.argv.includes('--mobile')||process.argv.includes('--correcoes'))&&!process.argv.includes('--somente-academia')){
+   const touch=async sel=>{
+     const hit=await b.evalua("(()=>{const x=[...document.querySelectorAll("+JSON.stringify(sel)+")].find(x=>x.getClientRects().length&&!x.disabled&&x.getBoundingClientRect().width>0);if(!x||x.disabled)throw Error('controle ausente: '+ "+JSON.stringify(sel)+");x.scrollIntoView({block:'center',inline:'nearest'});const r=x.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;return {x:cx,y:cy,vis:!!document.elementFromPoint(cx,cy)&&x.contains(document.elementFromPoint(cx,cy)),w:innerWidth,h:innerHeight,top:document.elementFromPoint(cx,cy)?.outerHTML.slice(0,350),target:x.outerHTML.slice(0,200)};})()");
+     if(!hit.vis){const img=await b.call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(os.tmpdir(),'lendas-mobile-falha.png'),Buffer.from(img.data,'base64'));}assert.ok(hit.vis,sel+' controle encoberto '+JSON.stringify(hit));
+     if(process.argv.includes('--mobile')){await b.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:hit.x,y:hit.y}]});await b.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+     else {await b.call('Input.dispatchMouseEvent',{type:'mousePressed',x:hit.x,y:hit.y,button:'left',clickCount:1});await b.call('Input.dispatchMouseEvent',{type:'mouseReleased',x:hit.x,y:hit.y,button:'left',clickCount:1});}
+     await sleep(70);
+   };
+   await b.evalua(`(()=>{const e=window.__academiaE2E;if(AR.estado())AR_MESA.abrir('kr');else if(document.body.dataset.tela!=='arena')e.click('[data-academia]');e.click('[data-mapa=kr]');e.click('[data-ar=modo][data-v=laboratorio]');e.click('#ar-jogo-btn');e.click('[data-assist-close]');return true;})()`);
+   const ctx=await b.evalua("(()=>{const g=AR.estado(),[p,r]=g.jog;Object.assign(g,{rodada:5,vez:0,estandarte:0,fase:'acao',mundo:null,pilha:[],pendente:null,passes:0,atacou:false});for(const q of [p,r]){q.inf=q.maxInf=10;q.reserva=0;q.campo=[];q.mao=[];q.continuas=[];q.segredos=[];}p.tracos='';p.posicao=null;p.lider.usado=-1;p.lider.usos=0;AR_MESA.render();return {id:p.deckId};})()");assert.equal(ctx.id,'kr');
+   await touch('[data-ar="nacao"][data-nucleo="0"]');
+   await touch('#ar-nacao button[value="casa-2"]');
+   await touch('#ar-nacao button[value="A"]');
+   await touch('#ar-nacao button[value="abrir-poder"]');
+   assert.equal(await b.evalua('AR.estado().pilha.length'),1);
+   await b.evalua("(()=>{const g=AR.estado();AR.passar(g.jog[g.vez]);g.vez=0;const p=g.jog[0];Horizontes.escrita(p,'F');Horizontes.escrita(p,'F');AR.paraMao(p,'a_kr_28');AR_MESA.render();return p.tracos;})()").then(x=>assert.equal(x,'FFA'));
+   const ret=await b.evalua("(()=>{const p=AR.estado().jog[0];return {uid:p.mao.find(c=>c.id==='a_kr_28').uid,magias:p.escrituras.length};})()");assert.equal(ret.magias,0);
+   await touch('#ar-mao-eu [data-uid="'+ret.uid+'"]');
+   if(await b.evalua("!!window.__academiaE2E.q('#ar-foco [data-foco=jogar]')"))await touch('#ar-foco [data-foco=jogar]');
+   await touch('#ar-cemiterio [data-ret-pos="2"]');
+   await touch('#ar-cemiterio [data-retificar="13"]');
+   const ff=await b.evalua("(()=>{const g=AR.estado(),p=g.jog[0];AR.passar(g.jog[g.vez]);g.vez=0;AR_MESA.render();return {tracos:p.tracos,seq:p.escrituras[0]?.seq};})()");assert.deepEqual(ff,{tracos:'',seq:'FFF'});
+   console.log('EDGE: Pincel na terceira casa, FFA inválido, Retificação por toque/clique e FFF correto.');
+   const us=await b.evalua("(()=>{const g=AR.estado(),[p,r]=g.jog;g.vez=g.estandarte=0;g.fase='acao';g.atacou=false;g.pilha=[];p.campo=[];r.campo=[];const a=AR.invocar(p,'a_kr_3'),b=AR.invocar(p,'a_kr_3'),x=AR.invocar(r,'a_br_sambista'),y=AR.invocar(r,'a_br_capoeirista');AR_MESA.render();return [a.uid,b.uid,x.uid,y.uid];})()");
+   for(const id of us)await touch('#ar-tab [data-uid="'+id+'"]');
+   assert.equal(await b.evalua("document.querySelectorAll('#ar-luta .ar-col .desafiado').length"),2);
+   await touch('#ar-ok [data-ar="confirmar-ataque"]');
+   const pares=await b.evalua("AR.estado().combate.pares.map(x=>[x.a.uid,x.b?.uid,x.desafio])");assert.deepEqual(pares,[[us[0],us[2],true],[us[1],us[3],true]]);
+   console.log('EDGE: dois Desafios no mesmo ataque por toque/clique, sem recomeçar.');
+   // Registra várias mudanças de Capital para tornar o relatório comprido.
+   await b.evalua("(()=>{const g=AR.estado(),[p,r]=g.jog;for(let i=0;i<8;i++){g.rodada=i+5;AR.danoCapital(r,2);AR_MESA.render();AR.curarCapital(r,2);AR_MESA.render();}AR.desistir(r);AR_MESA.render();return true;})()");
+   await b.evalua("window.__academiaE2E.ate(()=>!document.querySelector('#ar-fim').hidden,{andar:false,rot:'relatório'})");
+   const validar=async(label)=>{
+     const dims=await b.evalua("(()=>{const body=document.querySelector('#ar-fim .ar-resultado-scroll'),fechar=document.querySelector('#ar-fim .ar-resultado-fechar'),footer=document.querySelector('#ar-fim .janela-botoes');if(!body)throw Error('relatório ausente');const r=footer.getBoundingClientRect(),f=fechar.getBoundingClientRect(),b=body.getBoundingClientRect();return {ch:body.clientHeight,sh:body.scrollHeight,footer:r.bottom,fx:f.x,fy:f.y,fh:f.height,vh:innerHeight,vw:innerWidth,bodyTop:b.top,bodyBottom:b.bottom};})()");
+     assert.ok(dims.ch>0&&dims.sh>dims.ch,label+' corpo rolável '+JSON.stringify(dims));assert.ok(dims.footer<=dims.vh+1&&dims.fy>=0&&dims.fx>=0,label+' botões visíveis '+JSON.stringify(dims));
+     if(process.argv.includes('--mobile')){const x=dims.vw/2,y=Math.min(dims.bodyBottom-20,dims.bodyTop+dims.ch*.8);await b.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=5;i++){await b.call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*Math.min(30,dims.ch*.1)}]});await sleep(30);}await b.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(160);}
+     else await b.evalua("document.querySelector('#ar-fim .ar-resultado-scroll').scrollTop=180");
+     if(process.argv.includes('--mobile')&&!(await b.evalua("document.querySelector('#ar-fim .ar-resultado-scroll').scrollTop>0"))){const x=Math.round(dims.vw/2),y=Math.round(dims.bodyTop+dims.ch*.65);const hit=await b.evalua("document.elementFromPoint("+x+","+y+")?.outerHTML.slice(0,300)");console.log('Scroll hit',label,JSON.stringify(dims),hit);await b.call('Input.synthesizeScrollGesture',{x,y,yDistance:-Math.min(250,Math.round(dims.ch*.65)),speed:450,gestureSourceType:'touch'});await sleep(250);}
+     assert.ok(await b.evalua("document.querySelector('#ar-fim .ar-resultado-scroll').scrollTop>0"),label+' rolagem');console.log('EDGE: relatório rolável e ações visíveis '+label);
+   };
+   await validar(process.argv.includes('--mobile')?'retrato 390×844':'desktop');
+   if(process.argv.includes('--mobile')){await b.call('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:true});await b.evalua("document.querySelector('#ar-fim .ar-resultado-scroll').scrollTop=0");await sleep(150);await validar('paisagem 844×390');}
+   await touch('#ar-fim .ar-resultado-fechar');assert.ok(await b.evalua("document.querySelector('#ar-fim').hidden"));
  }
  assert.deepEqual(b.erros,[]);
 }

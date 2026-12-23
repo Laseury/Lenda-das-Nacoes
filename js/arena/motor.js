@@ -1050,6 +1050,7 @@ const AR = (() => {
   // O jogador declara o gasto opcional ANTES da ação; a carta só o consome se resolver.
   api.opcoesRecurso=(p,d,alvo=null)=>{
     const r=d?.recurso;if(!r)return [0];
+    if(r.tipo==='tinta')return Horizontes.opcoesCorrecao(p);
     const saldo=r.tipo==='ouro'?(p.moedas||0):r.tipo==='veio'?(p.auVeios?.length||0):0;
     if(r.variavel)return alvo?Array.from({length:Math.min(r.custo,saldo)+1},(_,i)=>i):[0];
     return saldo>=r.custo?[0,r.custo]:[0];
@@ -1202,7 +1203,7 @@ const AR = (() => {
     item.id = uid++;
     G.pilha.push(item);
     const nome = nomeItem(item);
-    log(`${p.nome} usa ${nome}${item.alvo ? ` em ${item.alvo.d.nome}` : ''}${item.recurso?' (gasto opcional: '+item.recurso+')':''}. O rival pode responder.`, 'tatica');
+    log(`${p.nome} usa ${nome}${item.alvo ? ` em ${item.alvo.d.nome}` : ''}${item.recurso?(item.c?.d.recurso?.tipo==='tinta'?' (casa '+(Horizontes.desCorrecao(item.recurso).pos+1)+' → '+Horizontes.desCorrecao(item.recurso).tinta+')':' (gasto opcional: '+item.recurso+')'):''}. O rival pode responder.`, 'tatica');
     fx(item.tipo === 'poder' ? 'poder' : 'tatica', { p, c: item.c, P: item.P, alvo: item.alvo });
     if (item.alvo && item.alvo.kw && item.alvo.dono !== p.i) fx('mira', { p, u: item.alvo, nome: nome.replace('o Poder ', '') });
     fx('pilha', { p, item });
@@ -1437,7 +1438,7 @@ const AR = (() => {
     try {
       if(!original.combate&&pn.deckId==='vn'){
         const xs=pares.map(x=>x.a),{roles,completa}=NovasRotas.analise(xs),dragao=completa&&xs.some(u=>u.d.dragaoFormacao);
-        xs.forEach((u,i)=>{alteradas.push([u,u.tempAtk,u.tempVida,u.kwTemp]);u.kwTemp=new Set(u.kwTemp);if(completa)u.tempAtk+=1+Number(dragao)+Number((pn.formacoes||0)===2);if(i===0&&roles[i]==='vanguarda')u.tempVida+=2;if(i===0&&pn.formacaoPreparada===G.rodada){u.tempAtk++;u.tempVida++;}if(roles[i]==='flanco'&&roles[i-1]==='vanguarda')u.kwTemp.add('rapido');if(roles[i]==='retaguarda'&&roles[i-1]==='flanco')u.kwTemp.add('esmagar');});
+        xs.forEach((u,i)=>{alteradas.push([u,u.tempAtk,u.tempVida,u.kwTemp]);u.kwTemp=new Set(u.kwTemp);if(completa){u.tempAtk+=NovasRotas.bonusFormacao()+Number(dragao)+Number((pn.formacoes||0)===2);u.tempVida+=NovasRotas.vidaFormacao();}else if(NovasRotas.bonusPar(roles,completa,i)){u.tempAtk++;u.tempVida++;}if(i===0&&roles[i]==='vanguarda')u.tempVida+=2;if(i===0&&pn.formacaoPreparada===G.rodada){u.tempAtk++;u.tempVida++;}if(roles[i]==='flanco'&&roles[i-1]==='vanguarda')u.kwTemp.add('rapido');if(roles[i]==='retaguarda'&&roles[i-1]==='flanco')u.kwTemp.add('esmagar');});
       }
       const ginga = !original.combate && pares.length >= GINGA_MIN;
       for (const {a,b} of pares) {
@@ -2170,8 +2171,8 @@ const AR = (() => {
     }
     if(p.deckId==='kr'){
       if(Object.hasOwn(Horizontes.elementos,k)) {p.tinta=k;return true;}
-      if(k==='pos'){p.posicao=p.posicao?0:1;return true;}
-      if(k==='inverter'&&p.lider.nivel>=2&&p.tracos?.length===2){p.tracos=p.tracos[1]+p.tracos[0];return true;}
+      if(/^casa-[0-2]$/.test(k)){const i=Number(k.at(-1));if(!Horizontes.livres(p).includes(i))return false;p.posicao=i;return true;}
+      if(k==='limpar-escrita'&&p.tracos){p.tracos='';p.posicao=null;log(p.nome+' limpa a Escritura atual.','saga');return true;}
     }
     if(k==='opala-leito'||k==='opala-galeria'){
       if(!api.podeReanimarOpala(p,k.slice(6))||!auAtivarReanimacao(p,k.slice(6)))return false;
@@ -2211,7 +2212,7 @@ const AR = (() => {
     if ('C' in v) return acharCarta(v.C);
     return Object.fromEntries(Object.entries(v.O || {}).map(([k, x]) => [k, des(x)]));
   };
-  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')+':'+(x.recurso||0)).join(','), ...G.jog.map(p => [p.ultimaCompraNegro??-99,p.oferta||0,p.ofertaEvolucao||0,p.auLeitoPronto||0,p.auGaleriaPronta||0,[...p.campo,...p.continuas].filter(c=>c.d.manual).map(c=>c.uid+":"+ (c.manualRodada||0)).join(","),(p.auVeios||[]).join(','),(p.auEspecies||[]).join(','),p.dominioEscolhido||'',p.vinculoRodada||0,p.efeitosDominio||0,JSON.stringify(p.vinculos||{}),JSON.stringify(p.usosDominio||{}),[...(p.tiposDominio||[])].join(','),p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + (u.primeiraMascara?1:0)+(u.primeiraIlha?1:0)+(u.primeiroComercio?1:0)+':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')).join(',')].join('-'))].join('|') : '';
+  api.resumo = () => G ? [G.rodada, G.vez, G.fase, uid, G.mare||0, G.negro?.join(), G.mercado.map(x=>x.id).join(), G.pilha.map(x=>x.id+':'+x.p+':'+(x.reviver||[]).join(',')+':'+(x.recurso||0)).join(','), ...G.jog.map(p => [p.ultimaCompraNegro??-99,p.oferta||0,p.ofertaEvolucao||0,p.auLeitoPronto||0,p.auGaleriaPronta||0,[...p.campo,...p.continuas].filter(c=>c.d.manual).map(c=>c.uid+":"+ (c.manualRodada||0)).join(","),(p.auVeios||[]).join(','),(p.auEspecies||[]).join(','),p.dominioEscolhido||'',p.vinculoRodada||0,p.efeitosDominio||0,JSON.stringify(p.vinculos||{}),JSON.stringify(p.usosDominio||{}),[...(p.tiposDominio||[])].join(','),p.votos||0,p.votoPreparado||0,p.viagemRodada||0,p.viagens||0,p.expSelecionada||0,[...(p.rotasVisitadas||[])].join(","),(p.expedicoes||[]).map(e=>[e.u.uid,e.rota,e.volta,e.u.permAtk,e.u.permVida,e.u.dano,[...e.u.kw].join(",")].join(":")).join(","),p.formacoes||0,p.formacaoPreparada||0,p.papelEscolhido||"",p.moedas,p.saques,p.tracos,p.tinta,p.posicao,(p.escrituras||[]).map(c=>c.uid+':'+c.id+':'+c.seq).join(','),p.mortos.join(','),[...(p.obras||[])].join(','),(p.ultimas||[]).join(','),p.baixar,p.divida,p.quitados,p.coroa,p.cheias,p.obras?.size,p.capital, p.inf, p.reserva, p.mao.length, p.deck.length, p.campo.map(u => u.uid + ':' + (u.primeiraMascara?1:0)+(u.primeiraIlha?1:0)+(u.primeiroComercio?1:0)+':' + api.atk(u) + '/' + api.vida(u) + ':' + (u.papelRodada===G.rodada?u.papelTemp:'')+':'+(u.votosGuerreiro||0)).join(',')].join('-'))].join('|') : '';
   const DA_TROCA = ['trocarMao', 'manterMao'];
   const resumoTroca = p => [p.i, p.mao.map(c => c.uid).join(','), p.deck.map(c => c.uid).join(',')].join('|');
   let recebendo = false, dentro = 0;

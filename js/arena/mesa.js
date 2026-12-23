@@ -338,6 +338,7 @@ const AR_MESA = (() => {
   // A decisão de gasto pertence à ação, não a um modo persistente.
   function confirmarRecurso(d,alvo,executar){
     const p=eu(),g=G(),xs=AR.opcoesRecurso(p,d,alvo);
+    if(d.recurso?.tipo==='tinta')return escolherRetificacao(d,xs,executar);
     if(xs.length<=1)return executar(0);
     const dlg=$('#ar-cemiterio');if(!dlg)return;
     const r=d.recurso,ouro=r.tipo==='ouro',saldo=ouro?p.moedas:p.auVeios.length;
@@ -356,6 +357,16 @@ const AR_MESA = (() => {
       const n=passo?.[passo[0]==='jogar'?3:2]?.recurso;
       if(n!=null)dlg.querySelector('[data-gasto="'+n+'"]')?.classList.add('ar-tut-foco');
     }
+  }
+  function escolherRetificacao(d,xs,executar){
+    if(!xs.length)return toast('Não há uma letra para corrigir.');
+    const p=eu(),g=G(),dlg=$('#ar-cemiterio'),casas=Horizontes.casas(p);
+    let pos=Horizontes.desCorrecao(xs[0]).pos;
+    const desenhar=()=>{
+      dlg.innerHTML='<div class="ar-gasto-painel ar-kr-retificar"><div class="ar-revive-topo"><div><small>Alfabeto Celestial</small><h2 id="ar-cem-titulo">'+esc(d.nome)+'</h2></div><button type="button" class="btn pequeno" data-retificar="cancelar">Cancelar</button></div><p>1. Escolha a casa escrita.</p><div class="ar-kr-casas">'+casas.map((t,i)=>'<button type="button" class="btn '+(pos===i?'primario':'')+'" data-ret-pos="'+i+'" '+(t==='-'?'disabled':'')+' aria-pressed="'+(pos===i)+'"><small>Casa '+(i+1)+'</small><strong>'+esc(t==='-'?'·':t)+'</strong></button>').join('')+'</div><p>2. Escolha a nova tinta. A alteração ocorrerá se a magia resolver.</p><div class="ar-kr-tintas">'+xs.filter(n=>Horizontes.desCorrecao(n).pos===pos).map(n=>{const {tinta}=Horizontes.desCorrecao(n),a=casas.slice();a[pos]=tinta;const receita=Horizontes.receitas.indexOf(a.join(''));return '<button type="button" class="btn" data-retificar="'+n+'">'+esc(Horizontes.elementos[tinta])+(receita>=0?'<small>✓ '+esc(AR_CARTAS[Horizontes.cartasReceita[receita]].nome)+'</small>':'')+'</button>';}).join('')+'</div></div>';
+    };
+    dlg.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.retPos!=null){pos=Number(b.dataset.retPos);desenhar();return;}if(b.dataset.retificar==null)return;dlg.close();dlg.onclick=null;if(b.dataset.retificar!=='cancelar'&&g===G()&&podeAgir()&&AR.opcoesRecurso(p,d).includes(Number(b.dataset.retificar)))executar(Number(b.dataset.retificar));};
+    desenhar();dlg.showModal();
   }
   function jogarComRecurso(p,c,a=null,b=null,op={}){
     return confirmarRecurso(c.d,a,n=>acao(()=>AR.jogar(p,c,a,b,{...op,recurso:n})));
@@ -452,13 +463,20 @@ const AR_MESA = (() => {
     B.mapa[x.a.uid] = u;
     B.slot = null;
   }
+  function desafioPendente(A){return [...A.sel].find(id=>{const u=AR.acharUnidade(id);return !!u&&!A.desafios[id]&&AR.temKw(u,'desafio');})??null;}
+  function removerAtacante(u){
+    const A=E.ataque;if(!A)return;
+    A.sel.delete(u.uid);delete A.desafios[u.uid];
+    if(A.ultimo===u.uid)A.ultimo=desafioPendente(A);
+    if(!A.sel.size)E.ataque=null;
+  }
   function alternarAtacante(u) {
     if (!AR.podeSerAtacante(u)) { toast(`${u.d.nome} não pode atacar agora.`); return; }
     const A = E.ataque;
-    if (A.sel.has(u.uid)) { A.sel.delete(u.uid); delete A.desafios[u.uid]; if (A.ultimo === u.uid) A.ultimo = null; }
+    if (A.sel.has(u.uid)) { if(AR.temKw(u,'desafio')&&A.ultimo!==u.uid)A.ultimo=u.uid;else removerAtacante(u); }
     else if (AR.filtrarMare([...ordemDoAtaque(),u]).length<=A.sel.size) {toast('Na maré 4, até dois terrestres podem atacar.');return;}
     else if (A.sel.size >= AR.limiteAtaque(eu())) { const n = AR.limiteAtaque(eu()); toast(`Agora só dá para atacar com ${n} ${n > 1 ? 'unidades' : 'unidade'} por vez.`); return; }
-    else { A.sel.add(u.uid); A.ultimo = AR.temKw(u, 'desafio') ? u.uid : null; }
+    else { A.sel.add(u.uid); if(!A.ultimo)A.ultimo=desafioPendente(A); }
     if (!A.sel.size) E.ataque = null;
   }
   function clicarUnidade(u) {
@@ -499,9 +517,10 @@ const AR_MESA = (() => {
     if (E.ataque) {
       if (u.dono === EU) alternarAtacante(u);
       else if (E.ataque.ultimo && !u.atordoado && cpu().campo.includes(u)) {
-        for (const k of Object.keys(E.ataque.desafios)) if (E.ataque.desafios[k] === u) delete E.ataque.desafios[k];
-        E.ataque.desafios[E.ataque.ultimo] = u;
-        E.ataque.ultimo = null;
+        const A=E.ataque,atacante=A.ultimo;
+        if(Object.keys(A.desafios).some(k=>Number(k)!==atacante&&A.desafios[k]===u)){toast('Este rival já está reservado por outro Desafio.');render();return;}
+        if(A.desafios[atacante]===u)delete A.desafios[atacante];else A.desafios[atacante]=u;
+        A.ultimo=desafioPendente(A);
       }
       render();
       return;
@@ -575,13 +594,15 @@ const AR_MESA = (() => {
         extra:Object.keys(E.bloqueio?.mapa || {}).length ? '<button class="btn pequeno" data-ar="limpar-defesa">Limpar defesa</button>' : ''};
     }
     if (E.ataque) {
+      const A=E.ataque,des=ordemDoAtaque().filter(u=>AR.temKw(u,'desafio')),ativo=A.ultimo&&AR.acharUnidade(A.ultimo);
+      const extras=des.map(u=>'<button class="btn pequeno ar-desafio-seletor '+(A.ultimo===u.uid?'ativo':'')+'" data-ar="desafio-'+u.uid+'" aria-pressed="'+(A.ultimo===u.uid)+'" title="Escolher ou alterar o alvo de '+esc(u.d.nome)+'">🎯 '+esc(u.d.nome)+' → '+esc(A.desafios[u.uid]?.d.nome||'Escolher alvo')+'</button>').join('');
       if(p.deckId==='vn'){
         const xs=ordemDoAtaque(),a=NovasRotas.analise(xs);
         const seq=a.roles.map((k,i)=>(i+1)+'. '+(NovasRotas.papeis[k]||'Sem função')).join(' → ');
-        return {txt: (seq?'<b>'+esc(seq)+'</b> · ':'Selecione os atacantes em ordem · ')+(a.completa?'Formação completa: +1/+0 aos atacantes.':'Vanguarda → Flanco → Retaguarda para completar.'),extra:'<button class="btn pequeno" data-ar="todos">Todas</button><button class="btn pequeno" data-ar="cancelar">Cancelar</button>'};
+        return {txt: (seq?'<b>'+esc(seq)+'</b> · ':'Selecione os atacantes em ordem · ')+(a.completa?'Formação completa: +'+NovasRotas.bonusFormacao()+'/+'+NovasRotas.vidaFormacao()+' aos atacantes.':a.roles.some((_,i)=>NovasRotas.bonusPar(a.roles,a.completa,i))?'Formação parcial: +1/+1 aos pares consecutivos.':'Vanguarda → Flanco → Retaguarda para completar.'),extra:'<button class="btn pequeno" data-ar="todos">Todas</button><button class="btn pequeno" data-ar="cancelar">Cancelar</button>'+extras};
       }
-      return {txt:E.ataque.ultimo ? '🎯 Escolha um rival para <b>Desafio</b> ou confirme o ataque.' : 'Ajuste os atacantes e confirme em <b>Atacar</b>.',
-        extra:'<button class="btn pequeno" data-ar="todos">Todas</button><button class="btn pequeno" data-ar="cancelar">Cancelar</button>'};
+      return {txt:ativo?'🎯 <b>'+esc(ativo.d.nome)+'</b>: escolha um rival livre.':'Ajuste os atacantes e confirme em <b>Atacar</b>.',
+        extra:'<button class="btn pequeno" data-ar="todos">Todas</button><button class="btn pequeno" data-ar="cancelar">Cancelar</button>'+extras};
     }
     if (g.fase === 'janela') {
       return {txt:p.mao.some(c=>AR.podeJogar(p,c)) ? 'Use uma <b>Rápida ou Instantânea</b> ou passe.' : 'Passe para resolver os golpes.'};
@@ -606,7 +627,7 @@ const AR_MESA = (() => {
     const opalas=q.deckId==='au'&&['leito','galeria'].filter(k=>auPodeReanimar(q,k)).length,manuais=AR.ativacoesPreparadas(q).length,prontas=q.escrituras?.length||opalas||manuais;
     return `<button type="button" class="ar-nucleo-card n-${q.nacao} ${compacto?'compacto':''} ${prontas?'prontas':''}" data-ar="nacao" data-nucleo="${q.i}" aria-haspopup="dialog" style="${nucleoEstilo(n)}" title="${esc(n.titulo)} — ${esc(q.nome)}">${compacto?'<span class="ar-nuc-lado">'+esc(E.assistindo?q.nome:q.i===EU?'Seu':'Rival')+'</span>':''}<span class="ar-nuc-titulo">${n.icone} ${esc(n.titulo)}</span><span class="ar-nuc-valor">${esc(String(a.valor))}</span><span class="ar-nuc-rotulo">${esc(a.rotulo)}</span>${nucleoProgresso(a)}${opalas?'<small>✦ '+opalas+' reanimação(ões) pronta(s)</small>':manuais?'<small>✦ '+manuais+' poder(es) preparado(s)</small>':b?'<small>'+esc(b.rotulo)+': '+esc(String(b.valor))+'</small>':''}<span class="ar-nuc-abrir" aria-hidden="true">↗</span></button>`;
   }
-  function assinaturaNucleo(g,q,p,n){return JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),q.dominioEscolhido,q.vinculoRodada,q.usosDominio,q.auLeitoPronto,q.auGaleriaPronta,AR.ativacoesPreparadas(q).map(c=>c.uid),q.continuas.map(c=>c.id),g.log?.length]);}
+  function assinaturaNucleo(g,q,p,n){return JSON.stringify([g.rodada,g.vez,g.fase,g.pilha.length,n.metricas,n.itens,q.lider.nivel,q.lider.prog,p.inf,podeAgir(),q.dominioEscolhido,q.vinculoRodada,q.usosDominio,q.tinta,q.posicao,q.tracos,q.auLeitoPronto,q.auGaleriaPronta,AR.ativacoesPreparadas(q).map(c=>c.uid),q.continuas.map(c=>c.id),g.log?.length]);}
   function painelNacaoCompacto(){return '<div class="ar-nucleo-dock">'+painelNacao(cpu(),true)+painelNacao(eu(),true)+'</div>';}
   function nucleoEspecial(q,g){
     if(q.deckId==='mx'){
@@ -635,7 +656,8 @@ const AR_MESA = (() => {
       a+='</div></section>';
     }
     if(id==='kr'){
-      a+='<section class="ar-nuc-section"><h3>Escritura atual</h3><div class="ar-kr-tracos"><div>'+Array.from({length:3},(_,j)=>'<span>'+esc((q.tracos||'')[j]||'·')+'</span>').join('')+'</div><small>Complete três símbolos para preparar uma magia.</small></div>';
+      const casas=Horizontes.casas(q),livres=Horizontes.livres(q),pos=Horizontes.casaPincel(q),comp=Horizontes.compativeis(casas);
+      a+='<section class="ar-nuc-section"><h3>Escritura atual</h3><div class="ar-kr-tracos"><div class="ar-kr-casas">'+casas.map((t,j)=>meu?'<button type="button" class="btn ar-kr-casa '+(j===pos?'sel':'')+'" value="casa-'+j+'" aria-pressed="'+(j===pos)+'" aria-label="Casa '+(j+1)+', '+(t==='-'?'vazia':Horizontes.elementos[t])+'" '+(vez&&t==='-'?'':'disabled')+'><small>Casa '+(j+1)+'</small><strong>'+esc(t==='-'?'·':t)+'</strong></button>':'<span>'+esc(t==='-'?'·':t)+'</span>').join('')+'</div><small>'+(!comp.length?'⚠ Não corresponde a nenhuma receita. Corrija com Retificação Celestial ou limpe a escrita.':(livres.length===3?'Escolha qualquer casa vazia e uma tinta para o Pincel Real.':'Receitas compatíveis: '+comp.join(' · ')))+'</small>'+(meu&&q.tracos?botao('limpar-escrita','Limpar escrita'):'')+'</div>';
       a+='<h3>Magias prontas ('+(q.escrituras?.length||0)+')</h3><p>O custo é pago apenas ao ativar a composição.</p><div class="ar-kr-magias">';
       a+=(q.escrituras||[]).map(c=>{
         const ok=meu&&vez&&AR.podeJogar(p,c),motivo=!meu||ok?'':!vez?'Aguarde sua vez e a Pilha vazia.':c.d.ressurreicao&&!AR.quantidadeReviver(p,c)?(p.campo.length>=AR.CAMPO_MAX?'Campo cheio.':'Cemitério vazio.'):'Influência insuficiente.';
@@ -643,10 +665,9 @@ const AR_MESA = (() => {
       }).join('')||'<p>Nenhuma magia preparada.</p>';
       a+='</div>';
       if(meu){
-        a+='<h3>Escolher tinta</h3><p>Selecione a tinta e depois use o Poder do Líder.</p><div class="ar-nuc-acoes">';
+        a+='<h3>Escolher tinta</h3><p>Escolha uma tinta e uma casa vazia. Use Pincel Real para adicionar a letra.</p><div class="ar-nuc-acoes">';
         for(const [k,nome] of Object.entries(Horizontes.elementos))a+=botao(k,((p.tinta||'F')===k?'✓ ':'')+nome);
-        a+=botao('pos','Traço '+((p.posicao||0)+1)+' ↔',null,p.tracos?.length===2);
-        if(p.lider.nivel>=2)a+=botao('inverter','Inverter',null,p.tracos?.length===2);
+        if(livres.length)a+=botao('abrir-poder','Adicionar '+(p.tinta||'F')+' na casa '+(pos+1)+' · ◆'+AR.custoPoder(p),null,AR.podePoder(p));
         a+='</div>';
       }
       a+='<details class="ar-kr-receitas"><summary>Consultar as '+Horizontes.receitas.length+' receitas</summary><div class="ar-nuc-lista">'+Horizontes.receitas.map((seq,j)=>{const c=AR_CARTAS[Horizontes.cartasReceita[j]];return `<article class="ar-nuc-item"><span class="ar-kr-arte" ${bg(c.arte)}></span><div><b>${esc(seq)} · ${esc(c.nome)} · ◆${c.custo}</b><p>${esc(c.texto)}</p></div></article>`;}).join('')+'</div></details></section>';
@@ -697,7 +718,7 @@ const AR_MESA = (() => {
       if(b.value.startsWith('escritura-')){const c=(p.escrituras||[]).find(x=>String(x.uid)===b.value.slice(10));if(c){limparModo();clicarMao(c);}return;}
       if(b.value==='abrir-oferenda'||b.value==='abrir-poder'){clicarBotao(b.value==='abrir-oferenda'?'oferenda':'poder');return;}
       acao(()=>AR.acaoNacao(p,b.value,[...AR.todas(),...(p.expedicoes||[]).map(e=>e.u)].find(u=>String(u.uid)===b.dataset?.alvo)));
-      if(['sentido','pos','inverter','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||(b.value.startsWith('papel-')||b.value.startsWith('dom-escolher-')))abrirNacao(i);
+      if(['sentido','limpar-escrita','exp-selecionar',...Object.keys(Horizontes.elementos)].includes(b.value)||b.value.startsWith('casa-')||b.value.startsWith('papel-')||b.value.startsWith('dom-escolher-'))abrirNacao(i);
     };
     if(!dlg.open)dlg.showModal();
     guiarNucleo(dlg);
@@ -734,7 +755,8 @@ const AR_MESA = (() => {
     if (k === 'pausa') { E.pausa = !E.pausa; parar(); render(); proximo(); return; }
     if (k === 'cancelar') { limparModo(); render(); return; }
     if (k === 'passar') return acao(() => AR.passar(p));
-    if (k === 'todos') { if (!E.ataque) E.ataque = { sel: new Set(), desafios: {}, ultimo: null }; for (const u of NovasRotas.ordenar(p,p.campo.filter(AR.podeSerAtacante).sort((a, b) => AR.atk(b) - AR.atk(a)))) if (AR.podeSerAtacante(u) && E.ataque.sel.size < AR.limiteAtaque(p) && AR.filtrarMare([...ordemDoAtaque(),u]).length>E.ataque.sel.size) E.ataque.sel.add(u.uid); E.ataque.ultimo = null; render(); return; }
+    if (k === 'todos') { if (!E.ataque) E.ataque = { sel: new Set(), desafios: {}, ultimo: null }; for (const u of NovasRotas.ordenar(p,p.campo.filter(AR.podeSerAtacante).sort((a, b) => AR.atk(b) - AR.atk(a)))) if (AR.podeSerAtacante(u) && E.ataque.sel.size < AR.limiteAtaque(p) && AR.filtrarMare([...ordemDoAtaque(),u]).length>E.ataque.sel.size) E.ataque.sel.add(u.uid); E.ataque.ultimo = desafioPendente(E.ataque); render(); return; }
+    if(k.startsWith("desafio-")&&E.ataque){const id=Number(k.slice(8)),u=AR.acharUnidade(id);if(E.ataque.sel.has(id)&&u&&AR.temKw(u,"desafio")){E.ataque.ultimo=id;render();}return;}
     if (k === 'confirmar-ataque') {
       const sel = ordemDoAtaque();
       const des = E.ataque.desafios;
@@ -878,7 +900,7 @@ const AR_MESA = (() => {
         else if (E.bloqueio?.slot) cls.push('defensor-invalido');
         else if (!E.bloqueio && g.fase === 'acao' && AR.podeAtacar(eu()) && AR.podeSerAtacante(u)) cls.push('pode');
       }
-      if (E.ataque && E.ataque.ultimo && u.dono !== EU) cls.push('desafiavel');
+      if (E.ataque && E.ataque.ultimo && u.dono !== EU&&!u.atordoado) cls.push('desafiavel');
       if (E.modo && E.modo.tipo === 'fusao') { if (E.modo.a === u) cls.push('escolhido'); else if (E.modo.a && AR.receitaFusao(E.modo.a, u)) cls.push('receita'); }
       return htmlCarta(u, { classes: cls.join(' ') });
     }).join('') + '<span class="ar-vaga"></span>'.repeat(AR_DECKS[p.deckId].soCampeao ? 0 : vagas);
@@ -895,7 +917,7 @@ const AR_MESA = (() => {
     const cols = pares.length ? pares.map(x=>{
       const a=x.a, b=x.b || E.bloqueio?.mapa[a.uid], r=pv.resultado.get(a.uid);
       const meu=a.dono===EU, marca=!!(souDef && E.bloqueio.slot===a.uid);
-      const card=(u,tipo)=>htmlCarta(u,{classes:tipo+(alvos.has(u.uid)?' alvo':'')+(marca && u===a?' escolhido':''),
+      const card=(u,tipo)=>htmlCarta(u,{classes:tipo+(alvos.has(u.uid)?' alvo':'')+((marca || E.ataque?.ultimo===a.uid) && u===a?' escolhido':''),
         prev:pv.vidas.get(u.uid)>0?'vive':'morre'});
       const ataque=card(a,g.combate?'atacante':'atacando');
       const defesa=b ? card(b,x.desafio?'bloqueador desafiado':'bloqueador') : souDef && !x.bloqueado
@@ -917,7 +939,7 @@ const AR_MESA = (() => {
     const pilha = g.pilha.length ? `<div class="ar-pilha-zona"><span class="ar-pilha-rot">Resolve do 1º em diante</span>${g.pilha.map((it, k) => {
       const d = it.gae ? {nome:it.P.nome,icone:'🔱',arte:'a_ie_gaebulg_asc'} : it.tipo === 'poder' ? { nome: it.P.nome, icone: G().jog[it.p].lider.d.icone, arte: AR_CARTAS[G().jog[it.p].lider.d.carta].arte } : it.c.d;
       const recurso=it.P?.recurso||it.c?.d.recurso;
-      return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}${recurso?' · '+(it.recurso||0)+(recurso.tipo==='ouro'?' ouro':' veio(s)'):''}</small></span></div>`;
+      return `<div class="ar-pilha-item ${it.p === EU ? 'meu' : 'cpu'} ${k === g.pilha.length - 1 ? 'topo' : ''}" data-pilha="${it.id}" title="Passe o mouse (ou toque) para ver o efeito"><strong>${g.pilha.length-k}º</strong><span class="ar-pilha-ico ${temFoto(d.arte) ? 'com-foto' : ''}" ${bg(d.arte)}>${temFoto(d.arte) ? '' : d.icone}</span><span><b>${esc(d.nome)}</b><small>${E.assistindo ? g.jog[it.p].nome : it.p === EU ? 'Você' : 'CPU'}${it.alvo ? ` → ${esc(it.alvo.d.nome)}` : ''}${recurso?(recurso.tipo==='tinta'?' · casa '+(Horizontes.desCorrecao(it.recurso).pos+1)+' → '+Horizontes.desCorrecao(it.recurso).tinta:' · '+(it.recurso||0)+(recurso.tipo==='ouro'?' ouro':' veio(s)')):''}</small></span></div>`;
     }).join('')}${!E.replay&&typeof AR_VISAO!=='undefined'?AR_VISAO.botao():''}</div>` : '';
     return `${pilha}<div class="ar-luta-cols">${cols}</div>${dicaHtml}`;
   }
@@ -1051,7 +1073,7 @@ const AR_MESA = (() => {
     };
     if (AR.temKw(u,'desafio')) for (const alvo of cpu().campo)
       if (!alvo.atordoado) por(elUid(alvo.uid),()=>atacar(alvo));
-    if (escolhido) por(banco,()=>{alternarAtacante(u); render();});
+    if (escolhido) por(banco,()=>{removerAtacante(u); render();});
     else {
       por($('#ar-luta'),()=>atacar());
       por($('#ar-capital-1'),()=>atacar());
@@ -1609,12 +1631,14 @@ const AR_MESA = (() => {
   function fecharLeitura(antes) {
     const g = G();
     if (!g || !E.lerNovas.length) return;
+    if(g.vencedor!==null){E.lerNovas=[];E.leituras=[];return;}
     const itens=E.lerNovas.splice(0),linhas=AR_ASSIST.filtrar(g.log.slice(antes),itens);
     E.leituras.push({itens,linhas});
   }
   function renderLeitura() {
     const el = $('#ar-leitura');
     if (!el) return;
+    if(G()?.vencedor!==null&&!E.replay){E.leituras=[];E.lerNovas=[];el.hidden=true;return;}
     const L = E.leituras[0];
     if (!L) { el.hidden = true; return; }
     el.innerHTML = `<div class="ar-leitura-caixa">
@@ -1795,6 +1819,7 @@ const AR_MESA = (() => {
     return `<div class="ar-painel-in n-${D.nacao}" style="--cor:${AR_MAPA.PAISES[id].cor}">
       <div class="ar-painel-topo" style="background-image:url('${cena(id)}')">${retrato(L, 'grande')}<div><em>${bandeira(D.nacao)} ${esc(nomePais(id))}</em><strong>${esc(D.nome)}</strong><small>Líder: ${esc(L.nome)}</small></div></div>
       <div class="ar-painel-corpo">
+        <p><b>${D.arquetipo==="aggro"?"Aggro · pressão nas rodadas 2–5":D.arquetipo==="midrange"?"Midrange · pico nas rodadas 4–7":"Combo/Controle · preparação para as rodadas 7–10+"}</b></p>
         <p>${esc(D.resumo)}</p>
         <div class="ar-painel-herois">${(D.herois || []).map(b => { const H = AR_HEROIS[b]; return `<button class="ar-painel-heroi" data-heroi="${b}" type="button"><span>${H.niveis.map((x, k) => {
           const forma = AR_CARTAS[x], arte = H.campeao ? ['a_ie_cu', 'a_ie_cu5', 'a_ie_cu10'][k] : forma.arte;
@@ -1927,7 +1952,7 @@ const AR_MESA = (() => {
    * No claude.ai usa o recurso "room" do Artifact; fora dele, a ligação direta de js/arena/rede.js (as duas têm o mesmo jeito). Cada um guarda na própria presença as jogadas ainda não confirmadas, numeradas;
    * o outro aplica em ordem e confirma (ack), e elas saem da lista. Presença sempre chega: nada se perde. */
   const ON = { room: null, tentouRoom: false, rede: null, via: null, conv: null, abrirConv: false, sala: null, codigo: '', papel: null, outro: null, env: [], seq: 0, receb: 0, jogo: null, status: '', ocupado: false };
-  const VERSAO = 18;
+  const VERSAO = 20;
   const codigoNovo = () => Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   function publicarSala(extra = {}) {
     if (!ON.sala) return;
@@ -2266,6 +2291,8 @@ const AR_MESA = (() => {
   function fimDeJogo() {
     const g = G();
     if (!g || g.vencedor === null || E.replay) return;
+    parar();E.leituras=[];E.lerNovas=[];E.cines=[];$('#ar-leitura').hidden=true;
+    const fimEl=$('#ar-fim');if(fimEl._resultado===g&&!fimEl.hidden)return;
     limparEfeitos();
     gravar(g);
     if(E.tutorial){
@@ -2277,9 +2304,10 @@ const AR_MESA = (() => {
     const venci = E.assistindo || g.vencedor === EU;
     const ganhouTerra=campanha && g.expedicao && venci;
     const tit = ganhouTerra?(campanha.alvos().length?'⚑ '+nomePais(g.decks[1])+' conquistado':'🏆 Mundo conquistado!'):E.assistindo ? `🏆 ${g.jog[g.vencedor].nome} venceu: ${AR_DECKS[g.jog[g.vencedor].deckId].nome}` : venci ? '🏆 Vitória!' : 'Derrota';
-    $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela ar-resultado ${venci ? 'vitoria' : 'derrota'}">${ambiente.resumo(g,EU,tit)}${AR_ASSIST.analiseHtml(E.quadros,g,EU)}
+    $('#ar-fim').innerHTML = `<div class="janela ar-fim-janela ar-resultado ${venci ? 'vitoria' : 'derrota'}"><button type="button" class="ar-resultado-fechar" data-ar="menu-arena" aria-label="Fechar relatório e voltar ao mapa" title="Voltar ao mapa">×</button><div class="ar-resultado-scroll" tabindex="0" aria-label="Relatório da partida">${ambiente.resumo(g,EU,tit)}${AR_ASSIST.analiseHtml(E.quadros,g,EU)}</div>
       <div class="janela-botoes"><button class="btn" data-ar="menu-arena" ${ganhouTerra?'hidden':''}>Voltar ao mapa</button>${E.quadros && E.quadros.length > 1 ? '<button class="btn" data-ar="replay">🎬 Replay</button>' : ''}<button class="btn primario" data-ar="${ganhouTerra?'menu-arena':'revanche'}">${ganhouTerra?(campanha.escolherPremio?'Escolher recompensa':'Ver conquistas'):E.assistindo ? 'Assistir de novo' : emOnline() ? (ON.papel === 'anfitriao' ? 'Revanche' : 'Esperar revanche') : 'Jogar de novo'}</button></div></div>`;
-    $('#ar-fim').hidden = false;
+    fimEl._resultado=g;fimEl.hidden=false;
+    fimEl.querySelector('.ar-resultado-fechar')?.focus({preventScroll:true});
   }
   /* ───────── Como Jogar: abas com as regras gerais e uma por nação ───────── */
   function htmlRegrasNacao(id) {
@@ -2511,6 +2539,7 @@ const AR_MESA = (() => {
     /* o que a pessoa cola no Convite direto não some quando a tela redesenha */
     document.addEventListener('input', e => { if (e.target.id === 'ar-conv-colar' && ON.conv) ON.conv.colado = e.target.value; if (e.target.dataset && e.target.dataset.rp === 'pos') controleReplay('pos', e.target); });
     document.addEventListener('keydown', e => {
+      if(e.key==='Escape'&&!$('#ar-fim').hidden&&$('#ar-fim').querySelector('.ar-resultado-fechar')&&!document.querySelector('dialog[open]')){e.preventDefault();$('#ar-fim .ar-resultado-fechar').click();return;}
       if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('#ar-mao-eu [data-uid]')&&G()&&!E.replay){e.preventDefault();const c=eu().mao.find(x=>x.uid===+e.target.dataset.uid);if(c)abrirFoco(c);return;}
       if (e.key === 'Enter' && e.target.id === 'ar-sala-cod') { entrarSala(false); return; }
       const g = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#ar-mapa [data-mapa]');

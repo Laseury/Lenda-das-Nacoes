@@ -53,13 +53,16 @@ const NovasRotas = (() => {
     const completa=roles.some((r,i)=>r==='vanguarda'&&roles[i+1]==='flanco'&&roles[i+2]==='retaguarda');
     return {roles,completa};
   }
+  const bonusFormacao=()=>rodada()>=4&&rodada()<=7?2:1;
+  const vidaFormacao=()=>rodada()>=4&&rodada()<=7?1:0;
+  const bonusPar=(roles,completa,i)=>!completa&&vidaFormacao()>0&&((roles[i]==='vanguarda'&&roles[i+1]==='flanco')||(roles[i]==='flanco'&&(roles[i-1]==='vanguarda'||roles[i+1]==='retaguarda'))||(roles[i]==='retaguarda'&&roles[i-1]==='flanco'));
   function formacao(p,xs){
     if(p.deckId!=='vn')return;
     const {roles,completa}=analise(xs);
     xs.forEach((u,i)=>{if(i===0&&roles[i]==='vanguarda')AR.buff(u,0,2);if(roles[i]==='flanco'&&roles[i-1]==='vanguarda'&&!AR.temKw(u,'rapido'))AR.darKw(u,'rapido');if(roles[i]==='retaguarda'&&roles[i-1]==='flanco'&&!AR.temKw(u,'esmagar'))AR.darKw(u,'esmagar');});
     if(p.formacaoPreparada===rodada()&&xs.length){AR.buff(xs[0],1,1);p.formacaoPreparada=0;}
-    if(!completa)return;
-    xs.forEach(u=>AR.buff(u,1,0));
+    if(!completa){xs.forEach((u,i)=>{if(bonusPar(roles,completa,i))AR.buff(u,1,1);});return;}
+    xs.forEach(u=>AR.buff(u,bonusFormacao(),vidaFormacao()));
     if(xs.some(u=>u.d.dragaoFormacao))xs.forEach(u=>AR.buff(u,1,0));
     p.formacoes=(p.formacoes||0)+1;AR.log('Formação completa: Vanguarda → Flanco → Retaguarda.','saga');marco(p,Math.min(5,p.formacoes));
   }
@@ -124,7 +127,7 @@ const NovasRotas = (() => {
   const comando={nome:'Reorganizar',custo:1,alvo:{quem:'aliado'},texto:'Atribua a função escolhida no painel a um aliado nesta rodada.',efeito:(p,u)=>atribuir(u,p.papelEscolhido||'vanguarda')};
   const V=conjunto('vn','Vietnã','A Rebelião dos Dragões','#68b98b','🐉','Minh, General do Dragão',comando,{...comando,nome:'Comando do Dragão',custo:0,texto:comando.texto+' Dê +1/+1 nesta rodada.',efeito:(p,u)=>{comando.efeito(p,u);AR.buff(u,1,1);}},3,[
     ['Primeiras Fileiras','Complete 1 formação.','Compre 1 carta.',p=>compra(p)],['Rebelião','Complete 2 formações.','Cure 2 da Capital.',p=>cura(p,2)],['General do Dragão','Complete 3 formações.','Aliados recebem +1/+0 permanente.',p=>p.campo.forEach(u=>AR.buff(u,1,0,false))],['União do Delta','Complete 4 formações.','Compre 2 cartas.',p=>compra(p,2)],['Estandarte','Complete 5 formações.','Receba o Estandarte.',null]
-  ],['Selecione os atacantes na ordem de ataque. Vanguarda na primeira posição: +0/+2. Flanco imediatamente após Vanguarda: Golpe Rápido. Retaguarda imediatamente após Flanco: Esmagar.','Três funções consecutivas Vanguarda → Flanco → Retaguarda concedem +1/+0 aos atacantes uma vez por ataque, nesta rodada.','O líder permite alterar a função de um aliado por rodada. Oferenda Nacional: +1/+1 ao primeiro atacante no próximo ataque desta rodada.'],'Organize as fileiras e transforme guerreiros modestos numa ofensiva coordenada.',['A Marcha do Dragão','Estandarte do Dragão']);
+  ],['Selecione os atacantes na ordem de ataque. Vanguarda na primeira posição: +0/+2. Flanco imediatamente após Vanguarda: Golpe Rápido. Retaguarda imediatamente após Flanco: Esmagar.','Três funções consecutivas Vanguarda → Flanco → Retaguarda concedem +1/+0 aos atacantes uma vez por ataque, nesta rodada (+2/+1 da rodada 4 até a 7). Nessas rodadas, pares consecutivos Vanguarda → Flanco ou Flanco → Retaguarda sem formação completa também recebem +1/+1.','O líder permite alterar a função de um aliado por rodada. Oferenda Nacional: +1/+1 ao primeiro atacante no próximo ataque desta rodada.'],'Organize as fileiras e transforme guerreiros modestos numa ofensiva coordenada.',['A Marcha do Dragão','Estandarte do Dragão']);
   const rol=(papel,extra={})=>({papel,...extra});
   V.u(0,'Guardião do Bambu',1,2,2,[],'Vanguarda.',rol('vanguarda'));
   V.u(1,'Batedora do Delta',2,3,2,[],'Flanco.',rol('flanco'));
@@ -144,5 +147,5 @@ const NovasRotas = (() => {
   V.t(15,'Onda de Lances',4,'Cause 2 a todos os inimigos.',u=>AR.inimigos(dono(u)).forEach(a=>AR.dano(a,2,u)));
   V.u(16,'Dragão Esmeralda',7,8,7,['lenda','esmagar'],'Retaguarda. Se atacar em formação completa, todos os atacantes recebem +1/+0 adicional nesta rodada.',rol('retaguarda',{lendaria:true,dragaoFormacao:true}));
   V.t(17,'Estandarte do Dragão',5,'Aliados ganham +2/+1 permanente e Golpe Rápido nesta rodada.',u=>dono(u).campo.forEach(a=>{AR.buff(a,2,1,false);AR.darKw(a,'rapido');}),null,'lenta',{ficha:true,climax:true,lendaria:true});
-  return {rotas,papeis,papel,atribuir,analise,formacao,ordenar,oferenda,podeExpedicao,partir,retornar,adiantar,podeAdiantar};
+  return {rotas,papeis,papel,atribuir,analise,bonusFormacao,vidaFormacao,bonusPar,formacao,ordenar,oferenda,podeExpedicao,partir,retornar,adiantar,podeAdiantar};
 })();

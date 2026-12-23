@@ -13,7 +13,7 @@ for(const id of ['kr','nl','mx']){
   for(const d of Object.values(C).filter(x=>!x.suporte&&x.id.startsWith('a_'+id+'_')))artes.add(d.arte);
   artes.add('ce_'+id);artes.add('sg_'+id);
 }
-assert.equal(artes.size,70);
+assert.equal(artes.size,71);
 for(const id of artes){
   const bytes=fs.readFileSync(path.join(__dirname,'../arte/'+id+'.jpg'));
   assert.equal(bytes.readUInt16BE(0),0xffd8,id);
@@ -84,4 +84,4 @@ const iniciar=(a,b)=>AR.iniciar(a,b,{ia:[true,true],nomes:['A','B'],semente:101}
   assert.equal(b.estado().jog[0].tinta,'V');
   assert.equal(a.resumo(),b.resumo());
 }
-console.log('70 artes, mapa, 12 receitas, transformação, maré, crédito, sacrifício, ascensões e Coroa OK.');
+console.log('71 artes, mapa, 12 receitas, transformação, maré, crédito, sacrifício, ascensões e Coroa OK.');

@@ -15,7 +15,7 @@ const Horizontes = (() => {
       const simbolo=id==='kr'&&i<14?'FVATLASFLAVTSL'[i]:'';
       const d={id:carta(i),arte:carta(i),nacao,nome,custo,icone,simbolo,
         texto:(simbolo?elementos[simbolo]+' · ':'')+texto,...extra};
-      if(atk==='magia') arTatica({...d,velocidade:'lenta',efeito:(o,u,reviver)=>vida(dono(o),u,reviver)});
+      if(atk==='magia') arTatica({...d,velocidade:extra.velocidade||'lenta',efeito:(o,u,reviver)=>vida(dono(o),u,reviver)});
       else if(atk==='reliquia') arContinua({...d,ouvir:vida});
       else arUnidade({...d,atk,vida,kw});
     };
@@ -31,8 +31,9 @@ const Horizontes = (() => {
   }
 
   const elementos={F:'🔥 Fogo',A:'💧 Água',V:'🌪 Vento',T:'🪨 Terra',S:'🌑 Sombra',L:'☀ Luz'};
-  const receitas=['FFF','AAL','VFV','TTL','SSS','LFA','FAF','AAA','VVV','TTT','SLS','LLL'];
-  const cartasReceita=receitas.map((_,i)=>'a_kr_'+(i<6?14+i:22+i-6));
+  const receitas=['FFF','AAL','VFV','TTL','SSS','LFA','FAF','AAA','VVV','TTT','SLS','LLL','FVL','ATV','VSL','TAS','SFT','LAV','TFV','ASL'];
+  // 28 é Retificação Celestial: preserve os IDs originais das escrituras.
+  const cartasReceita=receitas.map((_,i)=>'a_kr_'+(i<6?14+i:i<12?22+i-6:29+i-12));
   const retorno=(p,_,ids)=>{if(ids?.[0]&&!voltar(p,ids[0],2,true))AR.log('Ressurreição não encontra o alvo no cemitério ou o campo está cheio.','tatica');};
   const efeitos=[
     ['Cometa Rubro',2,'Cause 5 ao inimigo mais forte.',p=>ferir(p,5)],
@@ -46,23 +47,68 @@ const Horizontes = (() => {
     ['Passo das Nuvens',2,'Dê Elusivo e +1/+0 ao aliado mais forte nesta rodada.',p=>{const u=amigos(p)[0];if(u){AR.darKw(u,'elusivo');AR.buff(u,1,0);}}],
     ['Fortaleza de Pedra',2,'Dê +0/+2 permanente e Robusto nesta rodada ao aliado mais forte.',p=>{const u=amigos(p)[0];if(u){AR.buff(u,0,2,false);AR.darKw(u,'robusto');}}],
     ['Selo da Lua Negra',3,'Atordoe o inimigo mais forte e cause 2 de dano a ele.',p=>{const u=forte(p);if(u){AR.atordoar(u);AR.dano(u,2);}}],
-    ['Aurora Celestial',3,'Dê +1/+1 aos aliados nesta rodada e cure 2 da Capital.',p=>{p.campo.forEach(u=>AR.buff(u,1,1));AR.curarCapital(p,2);}]
+    ['Aurora Celestial',3,'Dê +1/+1 aos aliados nesta rodada e cure 2 da Capital.',p=>{p.campo.forEach(u=>AR.buff(u,1,1));AR.curarCapital(p,2);}],
+    ['Lança das Estrelas',3,'Cause 3 de dano ao inimigo escolhido e 1 à Capital rival.',(p,a)=>{const u=a||forte(p);if(u){AR.dano(u,3);AR.danoCapital(AR.oponente(p),1);}}, {alvo:{quem:'inimigo'}}],
+    ['Rio da Restauração',2,'Cure 4 do aliado escolhido e 2 da sua Capital.',(p,a)=>{const u=a||amigos(p).sort((x,y)=>y.dano-x.dano)[0];if(u)AR.curar(u,4);AR.curarCapital(p,2);}, {alvo:{quem:'aliado'}}],
+    ['Cortina de Névoa',2,'Conceda Barreira e +0/+1 ao aliado escolhido nesta rodada.',(p,a)=>{const u=a||amigos(p)[0];if(u){AR.darKw(u,'barreira');AR.buff(u,0,1);}}, {alvo:{quem:'aliado'},velocidade:'rapida'}],
+    ['Muralha de Joseon',2,'Dê +0/+3 e Robusto ao aliado escolhido nesta rodada.',(p,a)=>{const u=a||amigos(p)[0];if(u){AR.buff(u,0,3);AR.darKw(u,'robusto');}}, {alvo:{quem:'aliado'},velocidade:'rapida'}],
+    ['Selo do Silêncio',3,'Atordoe o inimigo escolhido e cause 1 de dano.',(p,a)=>{const u=a||forte(p);if(u){AR.atordoar(u);AR.dano(u,1);}}, {alvo:{quem:'inimigo'}}],
+    ['Farol das Estrelas',3,'Compre 2 cartas e cure 1 da sua Capital.',p=>{AR.comprar(p,2);AR.curarCapital(p,1);}],
+    ['Forja dos Dragões',3,'Dê +2/+1 permanente ao aliado escolhido.',(p,a)=>{const u=a||amigos(p)[0];if(u)AR.buff(u,2,1,false);}, {alvo:{quem:'aliado'}}],
+    ['Equilíbrio das Luas',2,'Cause 2 de dano ao inimigo mais forte e cure 2 da sua Capital.',p=>{ferir(p,2);AR.curarCapital(p,2);}]
   ];
-  function escrita(p,s) {
-    if(!s||p.deckId!=='kr'||jogo().vencedor!==null)return;
-    p.tracos=(p.tracos||'')+s;
-    AR.log('Pincel de '+p.nome+' · '+p.tracos);
-    if(p.tracos.length<3)return;
-    const seq=p.tracos; p.tracos='';
-    const exata=receitas.indexOf(seq), i=exata<0?'FAVTSL'.indexOf(seq[0]):exata;
-    const id=cartasReceita[i];
+  // Três casas fixas: '-' representa uma casa ainda vazia, inclusive entre letras.
+  const casas=p=>(p.tracos||'').padEnd(3,'-').slice(0,3).split('');
+  const livres=p=>casas(p).map((s,i)=>s==='-'?i:-1).filter(i=>i>=0);
+  const casaPincel=p=>livres(p).includes(p.posicao)?p.posicao:livres(p)[0];
+  const compativeis=xs=>receitas.filter(r=>xs.every((s,i)=>s==='-'||r[i]===s));
+  const receitaPronta=p=>{const i=receitas.indexOf(casas(p).join(''));return i<0?null:{i,seq:receitas[i],id:cartasReceita[i]};};
+  const desCorrecao=n=>({pos:Math.floor((n-1)/6),tinta:Object.keys(elementos)[(n-1)%6]});
+  const opcoesCorrecao=p=>casas(p).flatMap((s,i)=>s==='-'?[]:Object.keys(elementos).flatMap((t,j)=>s===t?[]:[1+i*6+j]));
+  const alterar=(xs,n)=>{const {pos,tinta}=desCorrecao(n);const copia=xs.slice();copia[pos]=tinta;return copia;};
+  function registrar(p,xs){
+    p.tracos=xs.join('').replace(/-+$/,'');
+    p.posicao=null;
+    const seq=xs.join(''),i=receitas.indexOf(seq);
+    AR.log('Pincel de '+p.nome+' · '+seq.replace(/-/g,'·'));
+    if(xs.includes('-'))return true;
+    if(i<0){AR.log(seq+' não corresponde a nenhuma receita. Corrija com Retificação Celestial ou reinicie a escrita.','saga');return true;}
+    AR.log(seq+' está completa. '+efeitos[i][0]+' aguardando sua decisão de compor.','saga');
+    return true;
+  }
+  function compor(p){
+    if(p.deckId!=='kr'||!AR.minhaVez(p)||jogo().fase!=='acao'||jogo().pilha.length)return false;
+    const pronta=receitaPronta(p);if(!pronta)return false;
+    const {i,seq,id}=pronta;
+    p.tracos='';p.posicao=null;
     AR.prepararEscritura(p,id,seq);
     AR.log(seq+' compõe '+efeitos[i][0]+'. Pronta para ativação manual nas Escrituras.','saga');
-    if(exata>=0)AR.comprar(p,1);
+    AR.comprar(p,1);
     p.ultimas=[...(p.ultimas||[]),i].slice(-2);
     p.obras=new Set(p.obras).add(i);
     for(const u of p.campo) if(u.id==='a_kr_5') imugi(u);
     avancar(p,p.obras.size);
+    return true;
+  }
+  function escrita(p,s,pos=null) {
+    if(!Object.hasOwn(elementos,s)||p.deckId!=='kr'||jogo().vencedor!==null)return false;
+    let xs=casas(p);
+    // Uma receita válida permanece reservada até o jogador compor ou limpar.
+    if(pos===null&&!xs.includes('-')){
+      if(receitaPronta(p)){AR.log('A Escritura completa foi preservada; a nova tinta não encontra casa livre.','saga');return false;}
+      AR.log('A escrita inválida foi descartada para iniciar outra.','saga');xs=['-','-','-'];
+    }
+    const i=pos===null?xs.indexOf('-'):pos;
+    if(!Number.isInteger(i)||i<0||i>2||xs[i]!=='-')return false;
+    xs[i]=s;return registrar(p,xs);
+  }
+  function corrigir(p,n){
+    if(!opcoesCorrecao(p).includes(n))return false;
+    return registrar(p,alterar(casas(p),n));
+  }
+  function escolherCorrecao(p,xs){
+    const a=casas(p),nota=n=>{const v=alterar(a,n);const r=compativeis(v);return (receitas.includes(v.join(''))?20:0)+r.length+Number(r.some(r=>!p.obras?.has(receitas.indexOf(r))))*2;};
+    return xs.slice().sort((x,y)=>nota(y)-nota(x)||x-y)[0];
   }
   function imugi(u){
     const n=Math.min(6,dono(u).obras?.size||0);
@@ -73,19 +119,15 @@ const Horizontes = (() => {
       AR.log('Imugi desperta como Yong.');
     }
   }
-  const pincel=custo=>({nome:'Pincel Real',custo,texto:'Substitua o símbolo selecionado. Sem símbolos, inicie a escrita.',efeito:p=>{
-    const i=p.posicao||0,s=p.tinta||'F',t=p.tracos||'';
-    p.tracos=t?t.slice(0,Math.min(i,t.length-1))+s+t.slice(i+1):s;
-    AR.log('Pincel Real · '+p.tracos);
-  }});
+  const pincel=custo=>({nome:'Pincel Real',custo,texto:'Adicione a tinta escolhida a uma casa vazia da Escritura. Ao ascender, o custo é zero.',pode:p=>livres(p).length>0,efeito:p=>escrita(p,p.tinta||'F',casaPincel(p))});
   const kr=conjunto('kr','O Alfabeto Celestial','Coreia do Sul','#416baf','🖌️','Seo-yeon',pincel(1),pincel(0),4,{
     nome:'O Manuscrito Celestial',resumo:'Em Joseon, Seo-yeon recompõe o manuscrito roubado pelo Dragão Negro.',
     marcos:etapas('kr',['Tinta','Traço','Verso','Escriba','Oráculo','Céu'],n=>'Crie '+n+' magias diferentes.'),
     climaxNome:'Decreto Celestial',climaxTexto:'Receba o Decreto que repete as duas últimas composições.',climax:p=>AR.paraMao(p,'a_kr_20')
-  },'Combine três símbolos e ative as magias preparadas no painel de Escrituras.',['Comece pelo elemento da magia desejada.','Acerte a ordem para comprar mais uma carta.','Desperte Imugi com seis obras diferentes.'],
-    ['Há 12 receitas de três símbolos. A composição prepara uma magia fora da mão; abra Escrituras no tabuleiro e pague o custo para ativá-la.',
-    'Fogo, Água, Vento, Terra, Sombra e Luz. O Pincel muda um traço. Ao ascender, inverta dois gratuitamente.',
-    'Uma sequência inexata ainda cria a magia básica do primeiro símbolo, sem compra extra. A Saga termina com 6 obras diferentes.']);
+  },'Combine três símbolos, reserve a receita e escolha quando compor e ativar a magia.',['Escolha uma receita e preencha suas três casas.','Quando quiser, clique em Compor Escritura para criá-la e comprar uma carta.','Desperte Imugi com seis obras diferentes.'],
+    ['Há 20 receitas de três símbolos. Uma receita completa fica reservada. Na sua ação com Pilha vazia, clique em Compor Escritura para criar a magia fora da mão, comprar uma carta e avançar a Saga. Depois pague o custo para ativá-la.',
+    'Fogo, Água, Vento, Terra, Sombra e Luz. O Pincel Real preenche uma casa vazia escolhida; ao ascender custa 0. Cartas com símbolo preenchem a primeira casa vazia.',
+    'Somente receitas exatas podem ser compostas. Uma receita válida completa nunca é substituída automaticamente: novas tintas são ignoradas enquanto não houver casa livre. Corrija uma letra com Retificação Celestial ou limpe a escrita inválida; uma nova letra natural reinicia uma escrita inválida cheia. Escrituras Rápidas preparadas podem responder a outros efeitos.']);
   kr(0,'Aprendiz da Tinta',1,3,2,[]);
   kr(1,'Arqueira de Joseon',2,3,3,['rapido']);
   kr(2,'Erudito de Jade',3,3,4,[],'Compre 1.',{grito:u=>AR.comprar(dono(u),1)});
@@ -101,13 +143,18 @@ const Horizontes = (() => {
   magia(kr,11,'Selo de Jade',1,'Dê +1/+2 permanente ao aliado mais forte.',p=>{if(p.campo.length)AR.buff(amigos(p)[0],1,2,false);});
   magia(kr,12,'Talismãs Ardentes',4,'Cause 2 a todos os inimigos em campo.',efeitos[2][3]);
   magia(kr,13,'Espelho de Prata',2,efeitos[5][2],retorno,{ressurreicao:true});
-  const artesNovas=['a_kr_sup_9','a_kr_sup_10','a_kr_sup_13','a_kr_sup_11','a_kr_sup_15','a_kr_sup_12'];
-  efeitos.forEach(([n,c,t,e],i)=>magia(kr,Number(cartasReceita[i].split('_').at(-1)),n,c,t,e,{ficha:true,escritura:true,...(i===5?{ressurreicao:true}:{}),...(i>=6?{arte:artesNovas[i-6]}:{})}));
+  const artesNovas=['a_kr_sup_9','a_kr_sup_10','a_kr_sup_13','a_kr_sup_11','a_kr_sup_15','a_kr_sup_12','a_kr_sup_6','a_kr_sup_4','a_kr_sup_14','a_kr_sup_2','a_kr_sup_5','a_kr_sup_17','a_kr_sup_3','a_kr_sup_16'];
+  efeitos.forEach(([n,c,t,e,extra],i)=>magia(kr,Number(cartasReceita[i].split('_').at(-1)),n,c,t,e,{ficha:true,escritura:true,...(i===5?{ressurreicao:true}:{}),...(i>=6?{arte:artesNovas[i-6]}:{}),...extra}));
   magia(kr,20,'Decreto Celestial',1,'Repita as últimas duas composições. Escolha os alvos de ressurreição, se houver.',(p,_,ids)=>{
     const alvos=[...(ids||[])];
     for(const i of p.ultimas||[]){if(jogo().vencedor!==null)break;if(i===5)retorno(p,null,[alvos.shift()]);else efeitos[i]?.[3](p);}
   },{ficha:true,repetirObras:true});
   kr(21,'Yong',10,10,12,['esmagar','barreira'],'Dragão celeste.',{ficha:true});
+  arTatica({id:'a_kr_28',nacao:'KR',arte:'a_kr_sup_20',icone:'🖌️',nome:'Retificação Celestial',custo:1,velocidade:'lenta',
+    texto:'Escolha uma casa preenchida e substitua sua letra por outra tinta. Uma receita exata fica reservada até você decidir compor.',
+    recurso:{tipo:'tinta'},pode:p=>opcoesCorrecao(p).length>0,efeito:(o,a,r,n)=>corrigir(dono(o),n)});
+  AR_DECKS.kr.cartas=AR_DECKS.kr.cartas.map(([id,n])=>[id,['a_kr_8','a_kr_11'].includes(id)?n-1:n]).concat([['a_kr_28',2]]);
+
 
   const terra=u=>!u.d.aquatico&&!u.d.anfibio&&!dono(u).flutuante;
   function mare(n){
@@ -217,5 +264,5 @@ const Horizontes = (() => {
   magia(mx,15,'Trilha Dourada',1,'Invoque a Borboleta.',p=>AR.invocar(p,'a_mx_16'),{ficha:true});
   mx(16,'Borboleta Monarca',1,1,1,['elusivo'],'Último Suspiro · quite 1.',{ficha:true,ultimo:u=>divida(dono(u),-1)});
   magia(mx,17,'Caveira de Jade',2,'Quite 2 e compre 1.',p=>{divida(p,-2);AR.comprar(p,1);},{ficha:true});
-  return {terra,mare,divida,sacrificar,escrita,elementos,receitas,cartasReceita};
+  return {terra,mare,divida,sacrificar,escrita,compor,receitaPronta,casas,livres,casaPincel,compativeis,desCorrecao,opcoesCorrecao,escolherCorrecao,elementos,receitas,cartasReceita};
 })();

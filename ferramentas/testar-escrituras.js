@@ -27,12 +27,51 @@ const vez=(g,p)=>{g.vez=p.i;g.fase='acao';};
   assert.equal(AR.vida(u),vida);assert.equal(p.escrituras.length,0);resolve(AR,g);assert.equal(AR.vida(u),vida-5);
   vez(g,p);assert.equal(AR.jogar(p,c),false,'Não pode gastar a mesma escritura duas vezes.');
 }
-// Mão cheia: a composição fica armazenada fora dela; uma sequência inexata continua produzindo a magia básica.
+// Mão cheia: a composição fica armazenada fora dela; uma sequência inexata não prepara magia.
 {
   const g=inicio(),p=g.jog[0];
   for(let i=0;i<16;i++)AR.paraMao(p,'a_kr_0');const n=p.mao.length;
   const c=preparar(H,p,'FFF');assert.equal(c.id,'a_kr_14');assert.equal(p.mao.length,n);assert.equal(p.escrituras.length,1);
-  assert.equal(preparar(H,p,'FAT').id,'a_kr_14');assert.equal(p.escrituras.length,2);
+  preparar(H,p,'FFA');assert.equal(p.escrituras.length,1);assert.equal(p.tracos,'FFA');
+  assert.equal(p.obras.size,1);assert.equal(p.mao.length,n);
+}
+// Pincel permite escolher cada casa vazia, mas nunca sobrescrever uma letra.
+{
+  const g=inicio(),p=g.jog[0];
+  assert.ok(AR.acaoNacao(p,'casa-2'));assert.ok(AR.acaoNacao(p,'A'));assert.ok(AR.usarPoder(p));resolve(AR,g);
+  assert.equal(p.tracos,'--A');assert.deepEqual(H.livres(p),[0,1]);vez(g,p);
+  assert.equal(AR.acaoNacao(p,'casa-2'),false);
+  H.escrita(p,'F');H.escrita(p,'F');assert.equal(p.tracos,'FFA');assert.equal(p.escrituras.length,0);
+  assert.equal(p.obras?.size||0,0);g.rodada++;vez(g,p);assert.equal(AR.podePoder(p),false);
+  const c=mao(AR,p,'a_kr_28'),inf=p.inf;
+  assert.equal(AR.jogar(p,c),false);assert.equal(p.inf,inf);
+  assert.ok(AR.opcoesRecurso(p,c.d).includes(13)); // terceira casa -> F
+  assert.ok(AR.jogar(p,c,null,null,{recurso:13}));assert.equal(p.tracos,'FFA');assert.equal(p.inf,inf-1);
+  resolve(AR,g);assert.equal(p.tracos,'');assert.equal(p.escrituras[0].id,'a_kr_14');
+  assert.equal(p.escrituras[0].seq,'FFF');assert.equal(p.obras.size,1);
+}
+// Todas as 216 sequências: somente as doze receitas legítimas preparam magias.
+{
+  const g=inicio(),p=g.jog[0],alf=Object.keys(H.elementos);
+  for(const a of alf)for(const b of alf)for(const c of alf){
+    p.tracos='';p.escrituras=[];const seq=a+b+c;
+    for(const l of seq)H.escrita(p,l);
+    assert.equal(p.escrituras.length,Number(H.receitas.includes(seq)),seq);
+    if(!H.receitas.includes(seq))assert.equal(p.tracos,seq);
+  }
+}
+// O Pincel e a Retificação transmitem a casa, tinta e escolha pela rede.
+{
+  const x=load(),y=load(),a=inicio(x.AR,{eu:0}),b=inicio(y.AR,{eu:1}),p=a.jog[0],q=b.jog[0];
+  x.AR.rede={enviar:m=>assert.equal(y.AR.receber(JSON.parse(JSON.stringify(m))),'ok')};
+  y.AR.rede={enviar:m=>assert.equal(x.AR.receber(JSON.parse(JSON.stringify(m))),'ok')};
+  assert.ok(x.AR.acaoNacao(p,'casa-2'));assert.ok(x.AR.acaoNacao(p,'A'));assert.ok(x.AR.usarPoder(p));
+  assert.ok(y.AR.passar(b.jog[1]));assert.equal(p.tracos,'--A');assert.equal(q.tracos,'--A');
+  vez(a,p);vez(b,q);
+  for(const [h,v] of [[x.H,p],[y.H,q]]){h.escrita(v,'F');h.escrita(v,'F');}
+  const c=mao(x.AR,p,'a_kr_28');mao(y.AR,q,'a_kr_28');
+  assert.ok(x.AR.jogar(p,c,null,null,{recurso:13}));assert.ok(y.AR.passar(b.jog[1]));
+  assert.equal(p.escrituras[0].seq,'FFF');assert.equal(q.escrituras[0].seq,'FFF');assert.equal(x.AR.resumo(),y.AR.resumo());
 }
 // Todas as receitas têm ids diferentes, custo e arte válidos; efeitos não são executados ao preparar.
 {

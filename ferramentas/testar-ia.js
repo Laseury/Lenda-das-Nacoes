@@ -94,7 +94,7 @@ for (const anular of [false,true]) {
   assert.ok(AR.passar(g.jog[g.vez]));
   assert.equal(r.capital,vida-(anular?0:7));
   assert.ok(AR.passar(r));
-  assert.equal(p.inf,6,'A Barca custa 4, mesmo quando é anulada.');
+  assert.equal(p.inf,4,'A Barca custa 6, mesmo quando é anulada.');
   assert.equal(AR.jogar(p,p.mao[0]),false);
   assert.equal(p.mao.length,1);
   assert.ok(AR.passar(p));

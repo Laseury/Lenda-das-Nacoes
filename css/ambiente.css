@@ -88,6 +88,22 @@
 .ar-balanco td {font-weight:700;width:24%;color:#fff}
 .ar-balanco tr:nth-child(even){background:#ffffff08}
 #ar-fim .ar-resultado .janela-botoes {margin:0;padding:12px 6px;flex-wrap:wrap;gap:7px;justify-content:center;border-top:1px solid #b18f5a4d}
+/* Um único corpo rolável, sem comprimir o cabeçalho nem esconder os botões. */
+#ar-fim.sobreposicao {z-index:100}
+#ar-fim .ar-resultado {position:relative;min-height:0;max-height:min(94dvh,100%);isolation:isolate}
+#ar-fim .ar-resultado-scroll {flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:stable;scrollbar-color:#ba9a5c #081921;-webkit-overflow-scrolling:touch}
+#ar-fim .ar-resultado-scroll:focus-visible {outline:2px solid #ffe2a4;outline-offset:-2px}
+#ar-fim .ar-resultado-scroll .ar-balanco {max-height:none;overflow:visible}
+#ar-fim .ar-resultado .janela-botoes {flex:0 0 auto;background:#081921;z-index:1}
+#ar-fim .ar-resultado-fechar {position:absolute;top:9px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid #dec48d;color:#fff;background:#081921e8;font-size:26px;cursor:pointer;display:grid;place-items:center}
+#ar-fim .ar-resultado-fechar:focus-visible {outline:2px solid #ffe2a4;outline-offset:2px}
+@media(max-width:600px),(max-height:540px){
+ #ar-fim.sobreposicao {padding:6px}
+ #ar-fim .ar-resultado {width:100%;max-width:100%;max-height:calc(100dvh - 12px);border-radius:13px}
+ #ar-fim .ar-resultado .janela-botoes {padding:7px;gap:5px}
+ #ar-fim .ar-resultado .janela-botoes .btn {min-height:40px;flex:1 1 auto}
+ #ar-fim .ar-resultado-scroll {scrollbar-gutter:auto}
+}
 @media(max-width:550px),(max-height:540px){
  .ar-balanco table {font-size:13px}
  #ar-fim .ar-resultado .btn {font-size:12px;padding:7px}

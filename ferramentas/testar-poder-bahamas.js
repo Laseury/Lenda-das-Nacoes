@@ -18,7 +18,7 @@ function resolve(a,g){assert.ok(g.pilha.length);assert.ok(a.passar(g.jog[g.vez])
   assert.ok(AR.temKw(u,'saquear'));assert.equal(AR.poderAtual(p).nome,'Moedas de Ouro');
   assert.ok(AR.podePoder(p));assert.ok(AR.alvos(p,AR.poderAtual(p).alvo).includes(u));
   assert.equal(AR.usarPoder(p,b),false,'Não pode escolher um inimigo.');
-  assert.ok(AR.usarPoder(p,u));assert.equal(p.inf,2);assert.equal(p.moedas,0,'Só recebe ao resolver.');
+  assert.ok(AR.usarPoder(p,u));assert.equal(p.inf,3,"O poder inicial de Barba Negra custa 0.");assert.equal(p.moedas,0,'Só recebe ao resolver.');
   resolve(AR,g);assert.equal(p.moedas,1);assert.equal(p.saques,0);assert.equal(p.lider.prog,0);
   g.vez=0;assert.equal(AR.podePoder(p),false,'Limite de uma vez por rodada.');
 }

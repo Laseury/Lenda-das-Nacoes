@@ -173,7 +173,9 @@ const AR_IA = (() => {
     if (cand.length > limite) { cand.sort((a, b) => atk(b) - atk(a)); cand.length = limite; }
     if(p.deckId==='vn'){
       const ord=NovasRotas.ordenar(p,cand);
-      if(NovasRotas.analise(ord).completa&&(ord.reduce((s,u)=>s+atk(u),0)+ord.length>=r.campo.reduce((s,u)=>s+atk(u),0)||(p.formacoes||0)<3))return ord;
+      const {roles,completa}=NovasRotas.analise(ord);
+      if(!completa&&roles.some((_,i)=>NovasRotas.bonusPar(roles,completa,i))&&ord.reduce((s,u,i)=>s+atk(u)+Number(NovasRotas.bonusPar(roles,completa,i)),0)>=r.campo.reduce((s,u)=>s+atk(u),0))return ord;
+      if(completa&&(ord.reduce((s,u)=>s+atk(u),0)+ord.length*NovasRotas.bonusFormacao()>=r.campo.reduce((s,u)=>s+atk(u),0)||(p.formacoes||0)<3))return ord;
     }
     const est = (u, n) => atk(u) + (temKw(u, 'ginga') && n >= AR.GINGA_MIN ? 1 : 0);
     const total = cand.reduce((s, u) => s + est(u, cand.length), 0);
@@ -209,6 +211,10 @@ const AR_IA = (() => {
   function valeLenta(p, c) {
     const r = AR.oponente(p);
     switch (c.id) {
+      case 'a_kr_28': {const xs=Horizontes.opcoesCorrecao(p),n=Horizontes.escolherCorrecao(p,xs);if(!n)return false;const a=Horizontes.casas(p),{pos,tinta}=Horizontes.desCorrecao(n);const antes=Horizontes.compativeis(a).length;a[pos]=tinta;return Horizontes.receitas.includes(a.join(''))||(!antes&&Horizontes.compativeis(a).length>0);}
+      case 'a_bs_bandeira': return AR.ataqueNormal(p)&&p.campo.some(AR.podeSerAtacante)&&(AR.estado().rodada<=5||p.campo.some(u=>!AR.temKw(u,'saquear')));
+      case 'a_bs_mapa': return p.mao.length<=6&&p.deck.length>2;
+      case 'a_bs_bau': return p.moedas<2&&p.capital>=12&&p.mao.some(x=>x.d.recurso?.tipo==='ouro');
       case 'a_mx_8': return !(p.divida>1)&&p.mao.length<=5;
       case 'a_mx_10': return p.mortos.length>=2&&p.campo.length<AR.CAMPO_MAX&&AR.ataqueNormal(p);
       case 'a_mx_11': return p.divida>=2||p.capital<=10;
@@ -261,6 +267,7 @@ const AR_IA = (() => {
   // O Instinto guarda recursos se o bônus não mudar a situação; o Mestre
   // também simula TODAS as quantidades declaradas (inclusive zero).
   ia.recurso=(p,d,a,xs)=>{
+    if(d.recurso?.tipo==='tinta')return Horizontes.escolherCorrecao(p,xs);
     const max=xs.at(-1)||0;if(!max)return 0;
     const v=a?vida(a):0;
     switch(d.id){
@@ -297,7 +304,7 @@ const AR_IA = (() => {
     if(m.tipo==='sol'||m.tipo==='viagem'||m.tipo==='vinculo')return 3;
     if(m.tipo==='sangue')return AR.noite()?4:p.capital<AR_AJUSTES.capital?1:0;
     if(m.tipo==='caravana')return p.campo.some(x=>x.id==='a_ma_caravana'&&x.etapas>0&&x.etapas<3)?4:0;
-    if(m.tipo==='escritura')return !p.tracos||p.tracos.length<2||Horizontes.receitas.includes(p.tracos+'F')?3:0;
+    if(m.tipo==='escritura'){const a=Horizontes.casas(p),i=a.indexOf('-');if(i<0)return 0;a[i]='F';return Horizontes.compativeis(a).length?3:0;}
     return u&&!u.atordoado&&(AR.ataqueNormal(p)||AR.ataqueNormal(r))?2+atk(u)+Number(temKw(u,'elusivo')):0;
   }
   function escolhaNacional(p){
@@ -331,19 +338,21 @@ const AR_IA = (() => {
     }
     if(r.deckId==='nl'&&g.mare>=3&&p.dreno!==g.rodada&&p.inf>=2&&p.campo.filter(Horizontes.terra).length>=2&&AR.ataqueNormal(p))return {k:'drenar'};
     if(p.deckId==='nl'&&g.mare===4&&AR.podePoder(p)&&r.campo.some(Horizontes.terra)&&!p.campo.some(Horizontes.terra))return {k:'poder'};
-    if(p.deckId==='kr'&&AR.podePoder(p)&&!p.tracos&&p.inf>=2){
-      const s=tintaOferta(p);
-      return {k:'pincel',s};
+    if(p.deckId==='kr'&&AR.podePoder(p)){
+      const xs=Horizontes.casas(p),i=xs.indexOf('-'),livres=Horizontes.livres(p).length;
+      const cartasComp=p.mao.some(c=>{if(!c.d.simbolo||!AR.podeJogar(p,c))return false;const v=xs.slice();v[i]=c.d.simbolo;return Horizontes.compativeis(v).length>0;});
+      if(Horizontes.compativeis(xs).length&&(p.lider.nivel>=2||livres===1||p.inf>=4||p.inf>=2&&!cartasComp&&p.campo.length)){const s=tintaOferta(p,i);return {k:'pincel',s,pos:i};}
     }
   }
   function acao(p) {
     const G = AR.estado();
     const r = AR.oponente(p);
+    if(p.deckId==='kr'){const c=p.mao.find(c=>c.id==='a_kr_28'&&AR.podeJogar(p,c)&&valeLenta(p,c));if(c&&AR.jogar(p,c))return true;}
     const especial=escolhaNacional(p);
     if(especial&&executar(p,especial))return true;
     const jogaveis = AR.cartasDisponiveis(p).filter(c => AR.podeJogar(p, c)&&!(c.d.credito&&AR.custo(p,c)>p.inf&&(p.divida||0)+AR.custo(p,c)-p.inf>5));
-    if(p.tracos?.length===2){
-      const exata=jogaveis.find(c=>c.d.simbolo&&Horizontes.receitas.includes(p.tracos+c.d.simbolo)&&valeLenta(p,c));
+    if(p.deckId==='kr'&&Horizontes.livres(p).length===1){
+      const exata=jogaveis.find(c=>{if(!c.d.simbolo||!valeLenta(p,c))return false;const xs=Horizontes.casas(p);xs[xs.indexOf('-')]=c.d.simbolo;return Horizontes.receitas.includes(xs.join(''));});
       if(exata&&AR.jogar(p,exata))return true;
     }
     // Não gaste Influência no mercado antes de uma sequência de dano direto.
@@ -506,12 +515,13 @@ const AR_IA = (() => {
   const notaMao = (p, c) => (c.d.tipo === 'unidade' ? c.d.custo * 1.5 + c.d.atk + c.d.vida : c.d.custo * 2 + ((DANO[c.id] || AR_CARTAS[c.id]?.danoSuporte) ? 2 : 0)) - (c.d.custo > p.maxInf + 3 ? 10 : 0) + (c.d.palo ? 6 : 0) + (c.d.doLider ? 10 : 0) + ((c.d.kw || []).includes('lenda') ? 3 : 0)
     + (AR_DECKS[p.deckId].estrategia?.chave?.includes(c.id) ? 4 : 0)
     + (c.d.evolui && p.campo.some(u => c.d.evolui.includes(u.id)) ? 5 : 0);
-  const tintaOferta = p => {
-    const prefixo=p.tracos||'',r=AR.oponente(p);
-    const receitas=Horizontes.receitas.map((s,i)=>({s,i})).filter(x=>x.s.startsWith(prefixo));
+  const tintaOferta = (p,pos=null) => {
+    let xs=Horizontes.casas(p);if(!xs.includes('-'))xs=['-','-','-'];
+    const i=pos??xs.indexOf('-'),r=AR.oponente(p);
+    const receitas=Horizontes.compativeis(xs).map(s=>({s,i:Horizontes.receitas.indexOf(s)}));
     const ordem=r.campo.length>=2?[2,0,4,10,11,6,9,8,1,7,3,5]:r.campo.length?[0,4,10,2,6,8,9,11,1,7,3,5]:[1,7,5,6,8,9,11,3,2,4,10,0];
     receitas.sort((a,b)=>Number(!!p.obras?.has(a.i))-Number(!!p.obras?.has(b.i))||ordem.indexOf(a.i)-ordem.indexOf(b.i));
-    return receitas[0]?.s[prefixo.length]||p.tinta||'F';
+    return receitas[0]?.s[i]||p.tinta||'F';
   };
   function ofertasIA(p,limite=2) {
     if(!AR.podeOfertar(p))return [];
@@ -770,7 +780,7 @@ const AR_IA = (() => {
   function executar(p, j) {
     switch (j.k) {
       case 'manual': return AR.acaoNacao(p,j.s,achar(j.a));
-      case 'pincel': return AR.acaoNacao(p,j.s)&&AR.usarPoder(p);
+      case 'pincel': return AR.acaoNacao(p,j.s)&&(j.pos==null||AR.acaoNacao(p,'casa-'+j.pos))&&AR.usarPoder(p);
     case 'expedicao': return AR.acaoNacao(p,'exp-'+j.rota,achar(j.a));
       case 'dominio': if(j.poder&&AR.acaoNacao(p,'dom-escolher-'+j.slot)&&AR.usarPoder(p,achar(j.a)))return true;return AR.acaoNacao(p,'dom-atribuir-'+j.slot,achar(j.a));
     case 'opala-leito': case 'opala-galeria': case 'ritual': case 'quitar': case 'drenar': return AR.acaoNacao(p,j.k,achar(j.a));

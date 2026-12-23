@@ -47,6 +47,18 @@ for(const id of ['in','ca','vn']){
   assert.ok(AR.atacar(p,[a,b,c]));assert.equal(p.formacoes,1);assert.equal(AR.atk(a),atk+1);assert.equal(AR.vida(a),vida+2);assert.ok(AR.temKw(b,'rapido'));assert.ok(AR.temKw(c,'esmagar'));
 }
 {
+  const g=iniciar('vn'),[p]=g.jog;g.rodada=5;const a=AR.invocar(p,'a_vn_0'),b=AR.invocar(p,'a_vn_1');
+  const base=AR.atk(a)+AR.atk(b),av=AR.vida(a),bv=AR.vida(b);
+  const pares=[a,b].map(a=>({a,b:null}));
+  assert.equal(AR.preverCombate(0,pares).capital,base+2);assert.equal(AR.atk(a)+AR.atk(b),base);
+  assert.ok(AR.atacar(p,[a,b]));assert.equal(AR.atk(a)+AR.atk(b),base+2);assert.equal(AR.vida(a),av+3);assert.equal(AR.vida(b),bv+1);assert.equal(p.formacoes,undefined);
+}
+{
+  const g=iniciar('vn'),[p]=g.jog;g.rodada=8;const a=AR.invocar(p,'a_vn_0'),b=AR.invocar(p,'a_vn_1');
+  const base=AR.atk(a)+AR.atk(b);assert.equal(AR.preverCombate(0,[a,b].map(a=>({a,b:null}))).capital,base);
+  assert.ok(AR.atacar(p,[a,b]));assert.equal(AR.atk(a)+AR.atk(b),base);
+}
+{
   const g=iniciar('vn'),[p]=g.jog,u=AR.invocar(p,'a_vn_0');assert.equal(N.papel(u),'vanguarda');assert.ok(AR.acaoNacao(p,'papel-retaguarda'));assert.ok(AR.usarPoder(p,u));while(g.pilha.length)assert.ok(AR.passar(g.jog[g.vez]));assert.equal(N.papel(u),'retaguarda');g.rodada++;assert.equal(N.papel(u),'vanguarda');
 }
 for(const id of ['in','ca','vn']){

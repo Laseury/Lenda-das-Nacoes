@@ -306,6 +306,11 @@ body.ar-em-jogo { overflow: hidden; }
 .ar-escudo { animation: ar-brilho-ouro .7s ease-out; }
 .ar-tonto { animation: ar-gira .6s ease-in-out; }
 .ar-entra { animation: ar-entra .55s cubic-bezier(.2, 1.4, .5, 1); }
+/* No celular, a entrada não desloca a carta para cima da fila de relíquias. */
+@keyframes ar-entra-mobile { from {opacity:.45;box-shadow:0 0 18px #fff8} to {opacity:1} }
+@media (max-width:760px),(max-height:540px) {
+  #ar-tab .ar-entra {animation:ar-entra-mobile .35s ease-out}
+}
 .ar-evolui { animation: ar-evolui 1s ease-out; }
 .ar-treme { animation: ar-treme .5s ease-in-out; }
 .ar-treme b { color: #ff6b5b !important; }
@@ -1726,6 +1731,18 @@ html { touch-action: manipulation; }
 #ar-nacao .ar-kr-tracos {display:grid;gap:6px;padding:12px;border:1px solid #426489;border-radius:10px;background:#172b42;margin:12px 0 18px}
 .ar-kr-tracos>div {display:flex;gap:8px}
 .ar-kr-tracos>div>span {display:grid;place-items:center;min-width:38px;height:38px;border:1px solid #a78d63;border-radius:8px;background:#0d1d2e;font-weight:800;font-size:20px;color:#ffe2a0}
+.ar-kr-casas {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ar-kr-casas .btn {display:grid;place-items:center;gap:2px;min-height:64px;padding:8px 4px;background:#0d1d2e;color:#ebd8a6;border:1px solid #637f9e;border-radius:9px}
+.ar-kr-casas .btn small {font-size:11px;line-height:1.1}
+.ar-kr-casas .btn strong {font-size:24px;line-height:1.1}
+.ar-kr-casas .btn.sel,.ar-kr-casas .btn.primario {border-color:#e6bf75;background:#224165;box-shadow:0 0 0 1px #e6bf75 inset;color:#ffe4a5}
+.ar-kr-casas .btn:disabled {opacity:.8;cursor:default}
+.ar-kr-tintas {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ar-kr-tintas .btn {min-height:44px;white-space:normal;display:grid;gap:4px;place-items:center}
+.ar-kr-tintas .btn small {font-size:11px;color:#b6e4c1}
+.ar-desafio-seletor {white-space:normal;max-width:100%;font-size:11px}
+.ar-desafio-seletor.ativo {border-color:#ffb68b;color:#ffe2c7;box-shadow:0 0 0 1px #ff8a61 inset}
+@media(max-width:600px){.ar-kr-casas .btn{min-height:55px}.ar-kr-tintas .btn,.ar-desafio-seletor{min-height:40px}}
 .ar-kr-magias {display:grid;gap:8px;margin-bottom:18px}
 .ar-kr-magia {display:grid;grid-template-columns:53px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border:1px solid #496482;border-radius:10px;background:#182b40}
 .ar-kr-arte {display:block;height:72px;background-size:cover;background-position:center;border-radius:6px;border:1px solid #b29058}
